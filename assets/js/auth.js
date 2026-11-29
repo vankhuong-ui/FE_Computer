@@ -9,6 +9,63 @@ import { api, setAccessToken } from './api.js';
 import { CONFIG } from './config.js';
 import { toast } from './toast.js';
 
+function decodeJwtPayload(token) {
+    try {
+        const base64Url = token.split('.')[1];
+        if (!base64Url) return null;
+        const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+        const jsonPayload = decodeURIComponent(
+            atob(base64)
+                .split('')
+                .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+                .join('')
+        );
+        return JSON.parse(jsonPayload);
+    } catch (_) {
+        return null;
+    }
+}
+
+function consumeOAuthCallbackFromUrl() {
+    if (typeof window === 'undefined') return;
+    const hash = window.location.hash || '';
+    if (hash.includes('accessToken=')) {
+        const params = new URLSearchParams(hash.replace(/^#/, ''));
+        const token = params.get('accessToken');
+        if (token) {
+            setAccessToken(token);
+            const payload = decodeJwtPayload(token) || {};
+            const gmail = params.get('gmail') || payload.sub || '';
+            const accountname = params.get('accountname') || payload.accountname || (gmail ? gmail.split('@')[0] : 'Khách hàng');
+            const id = Number(params.get('id') || payload.id || 0) || null;
+            const role = params.get('role') || payload.role || 'USER';
+            const userObj = {
+                id,
+                gmail,
+                accountname,
+                role,
+                enabled: true
+            };
+            sessionStorage.setItem('accountInfo', JSON.stringify(userObj));
+            if (window.history && window.history.replaceState) {
+                window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
+            }
+            setTimeout(() => {
+                toast.success('Đăng nhập Google thành công! Xin chào ' + accountname);
+                window.dispatchEvent(new CustomEvent('hk:auth-changed', { detail: userObj }));
+            }, 150);
+        }
+    }
+    const searchParams = new URLSearchParams(window.location.search || '');
+    if (searchParams.get('error') === 'account_disabled') {
+        setTimeout(() => {
+            toast.error('Tài khoản của bạn đã bị khóa hoặc vô hiệu hóa.');
+        }, 150);
+    }
+}
+
+consumeOAuthCallbackFromUrl();
+
 function isAdminPortalPage() {
     const path = (window.location.pathname || '').toLowerCase();
     return path.includes('admin');
@@ -374,6 +431,7 @@ export const auth = {
     },
 
     initHeaderNav() {
+        consumeOAuthCallbackFromUrl();
         mountCustomerAuthModal();
         const user = this.getUser();
         const authNavArea = document.getElementById('authNavArea');
