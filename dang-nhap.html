@@ -340,7 +340,7 @@
             const email = document.getElementById('forgotEmail').value.trim();
             if (!email) { toast.warning('Vui lòng nhập email.'); return; }
             try {
-                await api.post(`${CONFIG.ENDPOINTS.AUTH.SEND_OTP}?gmail=${encodeURIComponent(email)}`);
+                await api.post(CONFIG.ENDPOINTS.AUTH.SEND_OTP, { gmail: email });
                 toast.success('Đã gửi mã OTP về email.');
                 document.getElementById('displayTargetEmail').textContent = email;
                 step1.classList.add('hidden');
@@ -354,7 +354,7 @@
             const newPassword = document.getElementById('resetNewPassword').value.trim();
             if (!code || !newPassword) { toast.warning('Vui lòng nhập đủ OTP và mật khẩu mới.'); return; }
             try {
-                await api.put(`${CONFIG.ENDPOINTS.AUTH.FORGOT_PASSWORD}?gmail=${encodeURIComponent(email)}&code=${encodeURIComponent(code)}&newPassword=${encodeURIComponent(newPassword)}`);
+                await api.put(CONFIG.ENDPOINTS.AUTH.FORGOT_PASSWORD, { gmail: email, code, newPassword });
                 toast.success('Đặt lại mật khẩu thành công! Vui lòng đăng nhập.');
                 forgotModal.classList.remove('active');
                 step1.classList.remove('hidden');

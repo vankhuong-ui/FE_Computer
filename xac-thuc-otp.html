@@ -94,7 +94,7 @@
             btnVerify.textContent = 'Đang kiểm tra...';
 
             try {
-                const account = await api.post(`${CONFIG.ENDPOINTS.AUTH.CHECK_OTP}?gmail=${encodeURIComponent(gmail)}&code=${encodeURIComponent(code)}`);
+                const account = await api.post(CONFIG.ENDPOINTS.AUTH.CHECK_OTP, { gmail, code });
                 if (account) {
                     sessionStorage.setItem('accountInfo', JSON.stringify(account));
                     sessionStorage.removeItem('pendingVerifyGmail');
@@ -118,7 +118,7 @@
             }
             btnResendOtp.disabled = true;
             try {
-                await api.post(`${CONFIG.ENDPOINTS.AUTH.SEND_OTP}?gmail=${encodeURIComponent(gmail)}`);
+                await api.post(CONFIG.ENDPOINTS.AUTH.SEND_OTP, { gmail });
                 toast.success('Đã gửi lại mã OTP mới.');
             } catch (err) {
                 toast.error(err.message || 'Không thể gửi lại mã.');

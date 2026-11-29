@@ -220,7 +220,7 @@ function mountCustomerAuthModal() {
             await api.post(CONFIG.ENDPOINTS.AUTH.REGISTER, { accountname, gmail, password });
             pendingOtpEmail = gmail;
             sessionStorage.setItem('pendingVerifyGmail', gmail);
-            api.post(`${CONFIG.ENDPOINTS.AUTH.SEND_OTP}?gmail=${encodeURIComponent(gmail)}`).catch(() => {});
+            api.post(CONFIG.ENDPOINTS.AUTH.SEND_OTP, { gmail }).catch(() => {});
             document.getElementById('hkOtpDesc').innerHTML = `Mã xác thực đã được gửi tới <b>${gmail}</b>.`;
             toast.success('Đăng ký thành công! Vui lòng nhập mã OTP gửi về email.');
             setMode('otp');
@@ -240,7 +240,7 @@ function mountCustomerAuthModal() {
         btn.disabled = true;
         btn.textContent = 'Đang xác thực...';
         try {
-            await api.post(`${CONFIG.ENDPOINTS.AUTH.CHECK_OTP}?gmail=${encodeURIComponent(pendingOtpEmail)}&code=${encodeURIComponent(code)}`);
+            await api.post(CONFIG.ENDPOINTS.AUTH.CHECK_OTP, { gmail: pendingOtpEmail, code });
             toast.success('Xác thực thành công! Hãy đăng nhập để nhận ưu đãi & mua hàng.');
             document.getElementById('hkLoginEmail').value = pendingOtpEmail;
             document.getElementById('hkLoginPass').value = '';
@@ -256,7 +256,7 @@ function mountCustomerAuthModal() {
     document.getElementById('btnHkResendOtp')?.addEventListener('click', async () => {
         if (!pendingOtpEmail) return;
         try {
-            await api.post(`${CONFIG.ENDPOINTS.AUTH.SEND_OTP}?gmail=${encodeURIComponent(pendingOtpEmail)}`);
+            await api.post(CONFIG.ENDPOINTS.AUTH.SEND_OTP, { gmail: pendingOtpEmail });
             toast.info('Đã gửi lại mã OTP mới.');
         } catch (err) {
             toast.error(err.message || 'Không thể gửi lại mã OTP.');

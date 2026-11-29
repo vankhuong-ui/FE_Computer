@@ -230,7 +230,7 @@
             try {
                 await api.post(CONFIG.ENDPOINTS.AUTH.REGISTER, { accountname, gmail, password });
                 sessionStorage.setItem('pendingVerifyGmail', gmail);
-                api.post(`${CONFIG.ENDPOINTS.AUTH.SEND_OTP}?gmail=${encodeURIComponent(gmail)}`).catch(() => {});
+                api.post(CONFIG.ENDPOINTS.AUTH.SEND_OTP, { gmail }).catch(() => {});
                 toast.success('Đăng ký thành công! Vui lòng nhập mã OTP gửi về email.');
                 setTimeout(() => {
                     window.location.href = `xac-thuc-otp.html?gmail=${encodeURIComponent(gmail)}`;
