@@ -482,10 +482,11 @@
             if (!auth.isAuthenticated()) {
                 myCardsContainer.innerHTML = `
                     <div class="card" style="grid-column: 1 / -1; text-align: center; padding: 36px;">
-                        <p style="font-size: var(--text-sm); margin-bottom: 12px;">Vui lòng đăng nhập để xem thiết bị bảo hành điện tử và gửi yêu cầu xử lý trực tuyến.</p>
-                        <a href="dang-nhap.html" class="btn btn-primary btn-sm">Đăng nhập ngay</a>
+                        <p style="font-size: var(--text-sm); margin: 0 auto 14px; max-width: 480px;">Vui lòng đăng nhập để xem thiết bị bảo hành điện tử và gửi yêu cầu xử lý trực tuyến.</p>
+                        <button type="button" id="btnLoginFromWarranty" class="btn btn-primary btn-sm">Đăng nhập ngay</button>
                     </div>
                 `;
+                document.getElementById('btnLoginFromWarranty')?.addEventListener('click', () => auth.openAuthModal('login'));
                 myClaimsList.innerHTML = `
                     <div class="card" style="text-align: center; padding: 24px; color: var(--text-secondary);">Đăng nhập để theo dõi tiến độ bảo hành của bạn.</div>
                 `;

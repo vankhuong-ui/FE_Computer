@@ -188,7 +188,7 @@ function mountCustomerAuthModal() {
             auth.initHeaderNav();
             window.dispatchEvent(new CustomEvent('hk:auth-changed', { detail: acc }));
             const p = window.location.pathname.toLowerCase();
-            if (p.includes('cart') || p.includes('gio-hang') || p.includes('checkout') || p.includes('thanh-toan') || p.includes('order') || p.includes('don-hang')) {
+            if (p.includes('cart') || p.includes('gio-hang') || p.includes('checkout') || p.includes('thanh-toan') || p.includes('order') || p.includes('don-hang') || p.includes('warranty') || p.includes('bao-hanh') || p.includes('profile') || p.includes('tai-khoan')) {
                 window.location.reload();
             }
         } catch (err) {

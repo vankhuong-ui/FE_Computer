@@ -131,8 +131,8 @@
             if (!auth.isAuthenticated()) {
                 cartContainer.innerHTML = `
                     <div class="card" style="text-align: center; padding: 64px 24px;">
-                        <h3 style="font-size: var(--text-lg); margin-bottom: 8px;">Vui lòng đăng nhập để xem giỏ hàng</h3>
-                        <p style="font-size: var(--text-xs); color: var(--text-secondary); margin-bottom: 20px;">Giỏ hàng được đồng bộ trực tiếp theo tài khoản để đảm bảo tồn kho chính xác tại từng chi nhánh.</p>
+                        <h3 style="font-size: var(--text-lg); margin: 0 auto 8px;">Vui lòng đăng nhập để xem giỏ hàng</h3>
+                        <p style="font-size: var(--text-xs); color: var(--text-secondary); margin: 0 auto 20px; max-width: 460px;">Giỏ hàng được đồng bộ trực tiếp theo tài khoản để đảm bảo tồn kho chính xác tại từng chi nhánh.</p>
                         <button type="button" id="btnLoginFromCart" class="btn btn-primary btn-sm">Đăng nhập ngay</button>
                     </div>
                 `;

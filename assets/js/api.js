@@ -161,11 +161,14 @@ export async function request(endpoint, options = {}) {
                     sessionStorage.removeItem('accountInfo');
                     // Redirect to login if user was in a protected route
                     const path = window.location.pathname;
-                    if (path.includes('admin') || path.includes('profile') || path.includes('checkout') || path.includes('order')) {
-                        toast.error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+                    if (path.includes('admin')) {
+                        toast.error('Phiên đăng nhập quản trị đã hết hạn. Vui lòng đăng nhập lại.');
                         setTimeout(() => {
-                            window.location.href = CONFIG.ROUTES.LOGIN;
-                        }, 1200);
+                            window.location.href = CONFIG.ROUTES.ADMIN_LOGIN;
+                        }, 1000);
+                    } else if (path.includes('profile') || path.includes('checkout') || path.includes('order') || path.includes('cart')) {
+                        toast.error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+                        window.openHkAuthModal?.('login');
                     }
                     throw refreshErr;
                 } finally {

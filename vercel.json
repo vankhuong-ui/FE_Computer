@@ -3,7 +3,10 @@
   "trailingSlash": false,
   "redirects": [
     { "source": "/trangchu.html", "destination": "/", "permanent": true },
-    { "source": "/trangchu", "destination": "/", "permanent": true }
+    { "source": "/trangchu", "destination": "/", "permanent": true },
+    { "source": "/dang-nhap", "destination": "/", "permanent": false },
+    { "source": "/dang-ky", "destination": "/", "permanent": false },
+    { "source": "/xac-thuc-otp", "destination": "/", "permanent": false }
   ],
   "rewrites": [
     { "source": "/san-pham/:slug", "destination": "/detailproductuser.html" },
@@ -15,9 +18,6 @@
     { "source": "/bao-hanh", "destination": "/warranty.html" },
     { "source": "/tai-khoan", "destination": "/profile.html" },
     { "source": "/doi-mat-khau", "destination": "/setpassword.html" },
-    { "source": "/dang-nhap", "destination": "/dang-nhap.html" },
-    { "source": "/dang-ky", "destination": "/dang-ky.html" },
-    { "source": "/xac-thuc-otp", "destination": "/xac-thuc-otp.html" },
     { "source": "/ket-qua-thanh-toan", "destination": "/payment-result.html" },
     { "source": "/admin/dang-nhap", "destination": "/dang-nhap-admin.html" },
     { "source": "/admin/san-pham", "destination": "/admin-product.html" },

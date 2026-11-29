@@ -234,8 +234,8 @@ export const CONFIG = {
 
     ROUTES: {
         HOME: isLocalhost ? 'index.html' : '/',
-        LOGIN: isLocalhost ? 'dang-nhap.html' : '/dang-nhap',
-        REGISTER: isLocalhost ? 'dang-ky.html' : '/dang-ky',
+        LOGIN: isLocalhost ? 'index.html' : '/',
+        REGISTER: isLocalhost ? 'index.html' : '/',
         CART: isLocalhost ? 'cart.html' : '/gio-hang',
         CHECKOUT: isLocalhost ? 'checkout.html' : '/thanh-toan',
         PROFILE: isLocalhost ? 'profile.html' : '/tai-khoan',
