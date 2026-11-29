@@ -148,6 +148,9 @@ export const CONFIG = {
             CREATE: '/api/products/create',
             UPDATE: (id) => `/api/products/${id}/update`,
             DELETE: (id) => `/api/products/${id}/delete`,
+            EXCEL_TEMPLATE: '/api/products/excel/template',
+            EXCEL_EXPORT: '/api/products/excel/export',
+            EXCEL_IMPORT: '/api/products/excel/import',
         },
         BRANDS: {
             LIST: '/api/brands',

@@ -89,8 +89,20 @@ export async function request(endpoint, options = {}) {
     const timeoutMs = typeof options.timeout === 'number' ? options.timeout : DEFAULT_TIMEOUT_MS;
     const callerSignal = options.signal;
 
+    const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+    const isBlobResponse = options.responseType === 'blob';
+    const parseResult = async (res) => {
+        if (isBlobResponse && res.ok) {
+            return {
+                blob: await res.blob(),
+                contentDisposition: res.headers.get('Content-Disposition') || ''
+            };
+        }
+        return handleResponse(res);
+    };
+
     const headers = {
-        'Content-Type': 'application/json',
+        ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
         ...(options.headers || {})
     };
 
@@ -98,7 +110,7 @@ export async function request(endpoint, options = {}) {
         headers['Authorization'] = `Bearer ${accessToken}`;
     }
 
-    const { retries: _r, timeout: _t, signal: _s, ...fetchOptions } = options;
+    const { retries: _r, timeout: _t, signal: _s, responseType: _rt, ...fetchOptions } = options;
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
         const config = {
@@ -119,7 +131,7 @@ export async function request(endpoint, options = {}) {
                         failedQueue.push({ resolve, reject });
                     }).then(token => {
                         config.headers['Authorization'] = `Bearer ${token}`;
-                        return fetch(url, config).then(handleResponse);
+                        return fetch(url, config).then(parseResult);
                     });
                 }
 
@@ -139,7 +151,7 @@ export async function request(endpoint, options = {}) {
                             setAccessToken(newToken);
                             processQueue(null, newToken);
                             config.headers['Authorization'] = `Bearer ${newToken}`;
-                            return await fetch(url, config).then(handleResponse);
+                            return await fetch(url, config).then(parseResult);
                         }
                     }
                     throw new Error('Session expired');
@@ -166,7 +178,7 @@ export async function request(endpoint, options = {}) {
                 continue;
             }
 
-            return await handleResponse(response);
+            return await parseResult(response);
         } catch (err) {
             if (isIdempotentGet && attempt < maxRetries && isRetryableNetworkError(err, callerSignal)) {
                 await sleep(1500 * (attempt + 1), callerSignal);
@@ -255,5 +267,43 @@ export const api = {
 
     delete(endpoint) {
         return request(endpoint, { method: 'DELETE' });
+    },
+
+    upload(endpoint, formData, options = {}) {
+        return request(endpoint, {
+            ...options,
+            method: 'POST',
+            body: formData
+        });
+    },
+
+    async download(endpoint, params = {}, fallbackFilename = 'export.xlsx') {
+        const queryString = new URLSearchParams(
+            Object.entries(params).filter(([_, v]) => v !== undefined && v !== null && v !== '')
+        ).toString();
+        const fullUrl = queryString ? `${endpoint}?${queryString}` : endpoint;
+        const { blob, contentDisposition } = await request(fullUrl, {
+            method: 'GET',
+            responseType: 'blob',
+            retries: 1
+        });
+
+        let filename = fallbackFilename;
+        const match = contentDisposition && contentDisposition.match(/filename="?([^";]+)"?/i);
+        if (match && match[1]) {
+            filename = match[1];
+        }
+
+        if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+            const objUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = objUrl;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(objUrl), 1500);
+        }
+        return { blob, filename };
     }
 };

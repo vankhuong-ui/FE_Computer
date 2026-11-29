@@ -20,12 +20,17 @@
             <header id="adminTopbar"></header>
 
             <main class="admin-content-body">
-                <div class="table-toolbar">
+                <div class="table-toolbar" style="flex-wrap: wrap; gap: 12px;">
                     <div>
                         <h1 style="font-size: var(--text-2xl);">Danh mục Sản phẩm (Laptop · PC · Phụ kiện)</h1>
-                        <p style="font-size: var(--text-xs);">Thêm mới, chỉnh sửa cấu hình, giá bán và khởi tạo tồn kho ban đầu tại các cơ sở.</p>
+                        <p style="font-size: var(--text-xs);">Thêm mới, chỉnh sửa cấu hình, nhập/xuất hàng loạt bằng Excel (.xlsx) và quản lý tồn kho tại 3 cơ sở.</p>
                     </div>
-                    <button type="button" id="btnAdd" class="btn btn-primary btn-sm">+ Thêm sản phẩm mới</button>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <button type="button" id="btnExcelTemplate" class="btn btn-secondary btn-sm" title="Tải file Excel mẫu (.xlsx)">Tải mẫu Excel</button>
+                        <button type="button" id="btnExcelImportOpen" class="btn btn-secondary btn-sm" title="Nhập sản phẩm & tồn kho từ file .xlsx">Nhập Excel</button>
+                        <button type="button" id="btnExcelExport" class="btn btn-secondary btn-sm" title="Xuất danh sách hiện tại ra file .xlsx">Xuất Excel</button>
+                        <button type="button" id="btnAdd" class="btn btn-primary btn-sm">+ Thêm sản phẩm mới</button>
+                    </div>
                 </div>
 
                 <div class="prod-filter-bar">
@@ -142,6 +147,35 @@
                 <button type="button" id="btnCloseReviewsModal" style="background:none; border:none; font-size:20px; cursor:pointer;">×</button>
             </div>
             <div id="reviewsModalBody" style="max-height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;"></div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="excelImportModal">
+        <div class="modal-box" style="max-width: 600px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px;">
+                <div>
+                    <h3 style="font-size: var(--text-lg); margin: 0;">Nhập Sản phẩm &amp; Tồn kho từ Excel (.xlsx)</h3>
+                    <p style="font-size: 12px; color: var(--text-secondary); margin: 3px 0 0;">Hỗ trợ thêm mới hàng loạt hoặc cập nhật giá/tồn kho theo Slug (không lo nhân đôi sản phẩm).</p>
+                </div>
+                <button type="button" id="btnCloseExcelModal" style="background:none; border:none; font-size:20px; cursor:pointer;">×</button>
+            </div>
+
+            <form id="excelImportForm">
+                <div style="padding: 14px; border: 1px dashed var(--border); border-radius: 8px; background: var(--surface-subtle); margin-bottom: 14px;">
+                    <label class="form-label" for="excelFileInput">Chọn file Excel chuẩn (.xlsx)</label>
+                    <input type="file" id="excelFileInput" accept=".xlsx" class="input" style="padding: 8px;" required />
+                    <div style="font-size: 11.5px; color: var(--text-secondary); margin-top: 8px;">
+                        Chưa có file chuẩn? Bấm <button type="button" id="btnInlineDownloadTemplate" style="background:none; border:none; color:#288AD6; font-weight:700; cursor:pointer; padding:0;">Tải file mẫu (.xlsx)</button> có sẵn ví dụ và hướng dẫn.
+                    </div>
+                </div>
+
+                <div id="excelImportResultBox" style="display:none; margin-bottom: 14px; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-subtle); font-size: 12.5px;"></div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                    <button type="button" id="btnCancelExcelModal" class="btn btn-secondary btn-sm">Đóng</button>
+                    <button type="submit" id="btnSubmitExcelImport" class="btn btn-primary btn-sm">Bắt đầu nhập dữ liệu</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -387,6 +421,89 @@
             initAdminLayout({ active: 'products', title: 'Quản lý Sản phẩm' });
             await loadDropdowns();
             loadProducts(0);
+        });
+
+        const excelImportModal = document.getElementById('excelImportModal');
+        const excelResultBox = document.getElementById('excelImportResultBox');
+        const excelFileInput = document.getElementById('excelFileInput');
+
+        const handleDownloadTemplate = async () => {
+            try {
+                await api.download(CONFIG.ENDPOINTS.PRODUCTS.EXCEL_TEMPLATE, {}, 'mau-nhap-san-pham-hkcomputer.xlsx');
+                toast.success('Đã tải xuống file Excel mẫu.');
+            } catch (err) {
+                toast.error(err.message || 'Không thể tải file mẫu.');
+            }
+        };
+
+        document.getElementById('btnExcelTemplate').addEventListener('click', handleDownloadTemplate);
+        document.getElementById('btnInlineDownloadTemplate').addEventListener('click', handleDownloadTemplate);
+
+        document.getElementById('btnExcelExport').addEventListener('click', async () => {
+            try {
+                const params = filterGroup.value ? { group_type: filterGroup.value } : {};
+                await api.download(CONFIG.ENDPOINTS.PRODUCTS.EXCEL_EXPORT, params, 'danh-sach-san-pham-hkcomputer.xlsx');
+                toast.success('Đã xuất danh sách sản phẩm ra file Excel.');
+            } catch (err) {
+                toast.error(err.message || 'Không thể xuất file Excel.');
+            }
+        });
+
+        document.getElementById('btnExcelImportOpen').addEventListener('click', () => {
+            excelResultBox.style.display = 'none';
+            excelResultBox.innerHTML = '';
+            excelFileInput.value = '';
+            excelImportModal.classList.add('active');
+        });
+
+        const closeExcelModal = () => excelImportModal.classList.remove('active');
+        document.getElementById('btnCloseExcelModal').addEventListener('click', closeExcelModal);
+        document.getElementById('btnCancelExcelModal').addEventListener('click', closeExcelModal);
+        excelImportModal.addEventListener('click', (e) => { if (e.target === excelImportModal) closeExcelModal(); });
+
+        document.getElementById('excelImportForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const file = excelFileInput.files?.[0];
+            if (!file) {
+                toast.warning('Vui lòng chọn file Excel (.xlsx).');
+                return;
+            }
+            const btn = document.getElementById('btnSubmitExcelImport');
+            btn.disabled = true;
+            btn.textContent = 'Đang xử lý...';
+
+            try {
+                const fd = new FormData();
+                fd.append('file', file);
+                const res = await api.upload(CONFIG.ENDPOINTS.PRODUCTS.EXCEL_IMPORT, fd);
+                const errs = res?.errors || [];
+
+                excelResultBox.style.display = 'block';
+                excelResultBox.innerHTML = `
+                    <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 6px;">
+                        Kết quả xử lý ${res?.totalRows || 0} dòng dữ liệu:
+                    </div>
+                    <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom: ${errs.length ? '10px' : '0'};">
+                        <span class="badge badge-success">Thêm mới: ${res?.createdCount || 0}</span>
+                        <span class="badge badge-info">Cập nhật: ${res?.updatedCount || 0}</span>
+                        <span class="badge ${errs.length ? 'badge-danger' : 'badge-secondary'}">Lỗi: ${res?.failedCount || 0}</span>
+                    </div>
+                    ${errs.length ? `
+                        <div style="max-height: 160px; overflow-y: auto; border-top: 1px solid var(--border); padding-top: 8px; display:flex; flex-direction:column; gap:4px;">
+                            ${errs.map(er => `<div style="color:#B91C1C; font-size:12px;">• Dòng ${er.row} (${escapeHtml(er.productName || '')}): ${escapeHtml(er.message || '')}</div>`).join('')}
+                        </div>
+                    ` : ''}
+                `;
+
+                toast.success(`Hoàn tất: +${res?.createdCount || 0} mới, ${res?.updatedCount || 0} cập nhật.`);
+                await loadDropdowns();
+                loadProducts(0);
+            } catch (err) {
+                toast.error(err.message || 'Nhập file Excel thất bại.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Bắt đầu nhập dữ liệu';
+            }
         });
     </script>
 </body>
