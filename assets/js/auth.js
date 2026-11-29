@@ -71,7 +71,7 @@ function mountCustomerAuthModal() {
             <!-- 2. REGISTER VIEW -->
             <div id="hkAuthRegisterView" style="display:none;">
                 <div style="padding:10px 12px; border-radius:8px; background:var(--brand-green-soft); border:1px solid var(--brand-green); font-size:12px; color:var(--brand-green); margin-bottom:14px; line-height:1.45;">
-                    <b>Quyền lợi thành viên mới:</b> Tự động kích hoạt mã bảo hành điện tử ngay khi thanh toán &amp; nhận ưu đãi đơn đầu tiên.
+                    <b>Quyền lợi thành viên:</b> Lưu giỏ hàng đồng bộ, theo dõi trạng thái đơn hàng &amp; tự động kích hoạt mã bảo hành điện tử ngay khi thanh toán.
                 </div>
 
                 <form id="hkModalRegisterForm">
@@ -311,6 +311,10 @@ export const auth = {
         } finally {
             setAccessToken(null);
             sessionStorage.removeItem('accountInfo');
+            try {
+                localStorage.removeItem('cartCount');
+                localStorage.removeItem('hk_cart_guest');
+            } catch (_) {}
             toast.info('Đã đăng xuất thành công.');
             setTimeout(() => {
                 window.location.href = wasAdminPage ? CONFIG.ROUTES.ADMIN_LOGIN : CONFIG.ROUTES.HOME;

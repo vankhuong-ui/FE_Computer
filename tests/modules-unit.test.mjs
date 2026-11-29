@@ -7,6 +7,7 @@ import { loadActiveBranches, getCachedBranches, resetBranchStoreForTest } from '
 import { formatVnd, escapeHtml, isValidVietnamPhone } from '../assets/js/utils.js';
 import { splitCompareSpecs, createProductComparator } from '../assets/js/product-compare.js';
 import { inferCategoryGroup, parseSpecTags } from '../assets/js/home.js';
+import { getBranchOpenStatus } from '../assets/js/home-repair.js';
 import { formatChatMarkdown } from '../assets/js/chat-widget.js';
 import { checkReviewCommentClient } from '../assets/js/review-moderation.js';
 
@@ -133,4 +134,10 @@ test('review-moderation allows polite critiques and blocks profanity, obfuscatio
     assert.equal(checkReviewCommentClient('Xem thêm tại https://spam.example.com').valid, false);
     assert.equal(checkReviewCommentClient('Qua gearvn mua thích hơn').valid, false);
     assert.equal(checkReviewCommentClient('aaaaaaaa').valid, false);
+});
+
+test('getBranchOpenStatus computes live branch open/closed label from openingHours', () => {
+    const alwaysOpen = getBranchOpenStatus('0:00 - 23:59');
+    assert.equal(alwaysOpen.open, true);
+    assert.equal(alwaysOpen.label, 'Đang mở cửa');
 });

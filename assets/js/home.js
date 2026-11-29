@@ -8,7 +8,6 @@
  */
 
 import { api } from './api.js';
-import { cart } from './cart.js?v=7';
 import { CONFIG } from './config.js';
 import { formatVnd } from './utils.js';
 import { initStoreLayout } from './layout.js?v=11';
@@ -320,10 +319,7 @@ function mountHomeCatalog() {
                 <div class="skeleton" style="height: 18px; width: 92%;"></div>
                 <div class="skeleton" style="height: 22px; width: 75%;"></div>
                 <div class="skeleton" style="height: 24px; width: 55%; margin-top: 6px;"></div>
-                <div style="display: grid; grid-template-columns: 1fr 1.1fr; gap: 6px; margin-top: 4px;">
-                    <div class="skeleton" style="height: 32px; border-radius: 6px;"></div>
-                    <div class="skeleton" style="height: 32px; border-radius: 6px;"></div>
-                </div>
+                <div class="skeleton" style="height: 32px; border-radius: 6px; margin-top: 4px;"></div>
             </div>
         `).join('');
 
@@ -470,8 +466,8 @@ function mountHomeCatalog() {
                 }
 
                 const price = Number(p.price) || 0;
-                const discountPct = 8 + ((Number(p.id) || idx) % 9);
-                const oldPrice = price > 0 ? Math.round((price / (1 - discountPct / 100)) / 10000) * 10000 : 0;
+                const revCount = Number(p.reviewCount) || 0;
+                const realAvgRating = (revCount > 0 && p.avgRating != null) ? Number(p.avgRating).toFixed(1) : null;
                 const isCompared = comparator.isSelected(Number(p.id));
                 const brandName = p.brandsName || allBrands.find(b => Number(b.id) === Number(p.brandsId))?.nameBrands || 'Chính hãng';
 
@@ -507,42 +503,15 @@ function mountHomeCatalog() {
 
                         <div class="tgdd-price-block">
                             <div class="tgdd-price-current tabular-nums">${formatVnd(price)}</div>
-                            ${oldPrice > price ? `
-                                <div class="tgdd-price-old-row tabular-nums">
-                                    <span class="tgdd-price-old">${formatVnd(oldPrice)}</span>
-                                    <span class="tgdd-price-pct">-${discountPct}%</span>
-                                </div>
-                            ` : ''}
                         </div>
 
                         <div class="tgdd-rating-row">
-                            <span><span class="tgdd-star">★</span> 4.9 • ${stockSummaryLine}</span>
+                            <span>${realAvgRating ? `<span class="tgdd-star">★</span> ${realAvgRating} (${revCount}) • ` : ''}${stockSummaryLine}</span>
                         </div>
 
-                        ${canBuy ? `
-                            <div class="tgdd-card-actions">
-                                <button type="button" class="btn btn-cart-soft btn-add-cart"
-                                    data-id="${p.id}"
-                                    data-name="${safeName}"
-                                    data-price="${price}"
-                                    data-img="${img}"
-                                    title="Thêm vào giỏ hàng">
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
-                                    <span>Thêm giỏ</span>
-                                </button>
-                                <button type="button" class="btn btn-primary btn-buy-now"
-                                    data-id="${p.id}"
-                                    data-name="${safeName}"
-                                    data-price="${price}"
-                                    data-img="${img}">
-                                    Mua ngay
-                                </button>
-                            </div>
-                        ` : `
-                            <a href="detailproductuser.html?id=${p.id}" class="btn btn-secondary btn-sm" style="width: 100%; font-weight: 600; border-radius: 6px; padding: 7px 10px;">
-                                Xem thông số
-                            </a>
-                        `}
+                        <a href="detailproductuser.html?id=${p.id}" class="btn ${canBuy ? 'btn-primary' : 'btn-secondary'} btn-sm" style="width: 100%; font-weight: 600; border-radius: 6px; padding: 7px 10px;">
+                            ${canBuy ? 'Xem chi tiết' : 'Xem thông số'}
+                        </a>
 
                         ${groupType !== 'ACCESSORY' ? `
                             <button type="button" class="btn-compare-toggle ${isCompared ? 'active' : ''}" data-compare-id="${p.id}">
@@ -552,28 +521,6 @@ function mountHomeCatalog() {
                     </article>
                 `;
             }).join('');
-
-            productsGrid.querySelectorAll('.btn-buy-now').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    cart.buyNow({
-                        id: btn.dataset.id,
-                        name: btn.dataset.name,
-                        price: parseFloat(btn.dataset.price) || 0,
-                        image: btn.dataset.img
-                    }, 1);
-                });
-            });
-
-            productsGrid.querySelectorAll('.btn-add-cart').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    cart.addItem({
-                        id: btn.dataset.id,
-                        name: btn.dataset.name,
-                        price: parseFloat(btn.dataset.price) || 0,
-                        image: btn.dataset.img
-                    }, 1);
-                });
-            });
 
             productsGrid.querySelectorAll('[data-compare-id]').forEach(btn => {
                 btn.addEventListener('click', () => comparator.toggle(Number(btn.dataset.compareId)));

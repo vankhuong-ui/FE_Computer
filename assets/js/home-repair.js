@@ -23,6 +23,23 @@ export function syncHomeRepairBranches(branches) {
     populateRepairBranchSelect();
 }
 
+export function getBranchOpenStatus(openingHours) {
+    const raw = String(openingHours || '8:00 - 21:00');
+    const m = raw.match(/(\d{1,2})[:h](\d{2})\s*-\s*(\d{1,2})[:h](\d{2})/);
+    if (!m) return { open: true, label: 'Đang hoạt động' };
+
+    const openMins = Number(m[1]) * 60 + Number(m[2]);
+    const closeMins = Number(m[3]) * 60 + Number(m[4]);
+    const now = new Date();
+    const curMins = now.getHours() * 60 + now.getMinutes();
+    const isOpen = curMins >= openMins && curMins <= closeMins;
+    const openStr = `${m[1]}:${m[2]}`;
+    return {
+        open: isOpen,
+        label: isOpen ? 'Đang mở cửa' : `Ngoài giờ · Mở ${openStr}`
+    };
+}
+
 export function renderHomeBranches() {
     const cityFilterTabs = document.getElementById('cityFilterTabs');
     const branchListEl = document.getElementById('branchList');
@@ -47,11 +64,12 @@ export function renderHomeBranches() {
     branchListEl.innerHTML = filtered.map(b => {
         const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.address)}`;
         const hours = b.openingHours || b.hours || '8:00 - 21:00';
+        const status = getBranchOpenStatus(hours);
         return `
             <div class="store-card">
                 <div class="store-card-head">
                     <div style="font-weight: 700; font-size: var(--text-sm); color: var(--text-primary);">${escapeHtml(b.name)}</div>
-                    <span class="badge badge-success">Đang mở cửa</span>
+                    <span class="badge ${status.open ? 'badge-success' : 'badge-warning'}">${escapeHtml(status.label)}</span>
                 </div>
                 <div class="store-meta-list">
                     <div class="store-meta-line">

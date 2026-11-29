@@ -661,10 +661,6 @@
                     `;
                 }
 
-                const curPrice = Number(product.price) || 0;
-                const discountPct = 6 + ((Number(product.id) || 1) % 12);
-                const oldPrice = curPrice > 0 ? Math.round((curPrice * (100 + discountPct)) / 100000) * 1000 : 0;
-
                 const stockBadgeLabel = (loc.branchId || loc.city)
                     ? (locStock > 0
                         ? `Sẵn ${locStock} ${unitLabel} tại ${loc.label} (Tổng ${totalStock})`
@@ -727,12 +723,6 @@
                             <div class="price-banner">
                                 <div>
                                     <div class="price-main tabular-nums">${formatPrice(product.price)}</div>
-                                    ${oldPrice > curPrice ? `
-                                        <div class="price-old-row tabular-nums">
-                                            <span class="price-old-strike">${formatPrice(oldPrice)}</span>
-                                            <span class="price-discount-tag">-${discountPct}%</span>
-                                        </div>
-                                    ` : ''}
                                     <div class="price-sub">Đã bao gồm VAT 10% · Xuất hóa đơn điện tử</div>
                                 </div>
                                 <span class="badge badge-success">Chính hãng 100%</span>
@@ -743,7 +733,7 @@
                                 <ul class="perks-list">
                                     <li><span class="perks-check">✓</span><span>Kích hoạt <b>bảo hành điện tử chính hãng 12–36 tháng</b> theo mã đơn hàng</span></li>
                                     <li><span class="perks-check">✓</span><span><b>Miễn phí công lắp đặt</b> khi nâng cấp thêm RAM hoặc SSD NVMe tại hệ thống 3 chi nhánh trọng điểm</span></li>
-                                    <li><span class="perks-check">✓</span><span><b>Giảm 20.000đ</b> dịch vụ vệ sinh máy &amp; tra keo tản nhiệt khi đặt lịch trước</span></li>
+                                    <li><span class="perks-check">✓</span><span><b>Kiểm tra &amp; chẩn đoán lỗi miễn phí</b>, hỗ trợ đặt lịch sửa chữa tại cửa hàng hoặc tận nơi</span></li>
                                 </ul>
                             </div>
 
@@ -919,29 +909,13 @@
                             </a>
                             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:6px; border-top:1px solid var(--border-subtle);">
                                 <span style="font-size:11px; color:var(--brand-green); font-weight:600;">Sẵn ${stock} sản phẩm</span>
-                                <button type="button" class="btn btn-secondary btn-sm btn-add-acc"
-                                    style="height:28px; font-size:11.5px; font-weight:600;"
-                                    data-id="${a.id}"
-                                    data-name="${safeName}"
-                                    data-price="${a.price || 0}"
-                                    data-img="${img}">
-                                    + Thêm vào giỏ
-                                </button>
+                                <a href="detailproductuser.html?id=${a.id}" class="btn btn-secondary btn-sm" style="height:28px; font-size:11.5px; font-weight:600;">
+                                    Xem chi tiết →
+                                </a>
                             </div>
                         </div>
                     `;
                 }).join('');
-
-                gridEl.querySelectorAll('.btn-add-acc').forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        cart.addItem({
-                            id: btn.dataset.id,
-                            name: btn.dataset.name,
-                            price: parseFloat(btn.dataset.price) || 0,
-                            image: btn.dataset.img
-                        }, 1);
-                    });
-                });
             } catch (_) {
                 sectionEl.style.display = 'none';
             }

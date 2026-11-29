@@ -21,7 +21,7 @@ export function mountQuickRepairModal() {
                 <div>
                     <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom: 4px;">
                         <h3 style="font-size: var(--text-lg); margin: 0;">Đặt lịch sửa chữa nhanh</h3>
-                        <span class="badge badge-success">Giảm 20.000đ khi đặt lịch trước</span>
+                        <span class="badge badge-info">Tại cửa hàng &amp; tận nơi</span>
                     </div>
                     <p style="font-size: var(--text-xs);">Chọn mang máy tới cửa hàng hoặc kỹ thuật viên đến tận nhà</p>
                 </div>
