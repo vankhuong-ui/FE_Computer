@@ -42,7 +42,7 @@
         import { auth } from './assets/js/auth.js';
         import { CONFIG } from './assets/js/config.js';
         import { initAdminLayout } from './assets/js/admin-layout.js?v=6';
-        import { formatPrice } from './assets/js/utils.js';
+        import { formatPrice, formatDateTime } from './assets/js/utils.js';
 
         async function loadPayments(page = 0) {
             if (!auth.requireAdmin()) return;
@@ -72,7 +72,7 @@
                         <td><span class="badge badge-info">${formatGateway(p.paymentGateway)}</span></td>
                         <td class="tabular-nums" style="font-weight: var(--font-semibold);">${formatPrice(p.amount)}</td>
                         <td>${p.status === 'SUCCESS' ? '<span class="badge badge-success">Thành công</span>' : '<span class="badge badge-danger">Thất bại</span>'}</td>
-                        <td class="tabular-nums" style="font-size: var(--text-xs);">${p.createdAt ? new Date(p.createdAt).toLocaleString('vi-VN') : '-'}</td>
+                        <td class="tabular-nums" style="font-size: var(--text-xs);">${formatDateTime(p.createdAt)}</td>
                     </tr>
                 `).join('');
 

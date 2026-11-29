@@ -616,7 +616,7 @@
         import { CONFIG } from './assets/js/config.js';
         import { initStoreLayout } from './assets/js/layout.js?v=6';
         import { toast } from './assets/js/toast.js';
-        import { formatPrice, escapeHtml } from './assets/js/utils.js';
+        import { formatPrice, escapeHtml, parseServerDate, formatDateTime } from './assets/js/utils.js';
         import './assets/js/chat-widget.js?v=6';
 
         const ordersContainer = document.getElementById('ordersContainer');
@@ -650,7 +650,7 @@
             const u = (s || '').toUpperCase();
             return u === 'PAID' ? 'COMPLETED' : u;
         };
-        const orderTime = (o) => (o.createdAt ? new Date(o.createdAt).getTime() : 0);
+        const orderTime = (o) => { const d = parseServerDate(o.createdAt); return d ? d.getTime() : 0; };
 
         function getStatusBadge(status) {
             const s = normStatus(status);
@@ -868,9 +868,7 @@
                 const isCompleted = status === 'COMPLETED';
                 const items = order.orderItems || [];
                 const totalQty = items.reduce((s, it) => s + (it.quantity || 1), 0);
-                const createdDate = order.createdAt
-                    ? new Date(order.createdAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
-                    : 'N/A';
+                const createdDate = order.createdAt ? formatDateTime(order.createdAt) : 'N/A';
                 const isNew = order.createdAt && (now - orderTime(order)) < 24 * 60 * 60 * 1000;
 
                 const itemsHtml = items.map(item => {

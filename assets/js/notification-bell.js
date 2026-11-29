@@ -7,7 +7,7 @@ import { api } from './api.js';
 import { auth } from './auth.js';
 import { CONFIG } from './config.js';
 import { toast } from './toast.js';
-import { escapeHtml } from './utils.js';
+import { escapeHtml, parseServerDate, formatDate } from './utils.js';
 
 let stompScriptPromise = null;
 
@@ -42,7 +42,8 @@ function ensureStompClientLibs() {
 
 export function formatRelativeTime(dateInput, nowMs = Date.now()) {
     if (!dateInput) return '';
-    const ts = new Date(dateInput).getTime();
+    const parsedDate = parseServerDate(dateInput);
+    const ts = parsedDate ? parsedDate.getTime() : NaN;
     if (Number.isNaN(ts)) return '';
     const diffSec = Math.max(0, Math.floor((nowMs - ts) / 1000));
     if (diffSec < 45) return 'Vừa xong';
@@ -52,7 +53,7 @@ export function formatRelativeTime(dateInput, nowMs = Date.now()) {
     if (diffHr < 24) return `${diffHr} giờ trước`;
     const diffDay = Math.floor(diffHr / 24);
     if (diffDay < 7) return `${diffDay} ngày trước`;
-    return new Date(ts).toLocaleDateString('vi-VN');
+    return formatDate(parsedDate);
 }
 
 export function resolveNotificationTarget(rawUrl) {

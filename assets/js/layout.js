@@ -17,6 +17,41 @@ import { mountQuickRepairModal, openQuickRepairModal } from './quick-repair-moda
 import { mountMobileBottomNav, syncMobileCartBadge } from './mobile-nav.js';
 import { mountNotificationBell } from './notification-bell.js';
 
+const prefetchedUrls = new Set();
+
+function mountSmartLinkPrefetch() {
+    if (typeof document === 'undefined' || window.__hkPrefetchMounted) return;
+    window.__hkPrefetchMounted = true;
+
+    const triggerPrefetch = (anchor) => {
+        if (!anchor || !anchor.href) return;
+        try {
+            const target = new URL(anchor.href, window.location.origin);
+            if (target.origin !== window.location.origin) return;
+            if (target.pathname === window.location.pathname) return;
+            const key = target.pathname;
+            if (prefetchedUrls.has(key)) return;
+            prefetchedUrls.add(key);
+
+            const link = document.createElement('link');
+            link.rel = 'prefetch';
+            link.href = target.pathname + target.search;
+            link.as = 'document';
+            document.head.appendChild(link);
+        } catch (_) {}
+    };
+
+    document.addEventListener('pointerover', (e) => {
+        const a = e.target?.closest?.('a[href]');
+        if (a) triggerPrefetch(a);
+    }, { passive: true });
+
+    document.addEventListener('touchstart', (e) => {
+        const a = e.target?.closest?.('a[href]');
+        if (a) triggerPrefetch(a);
+    }, { passive: true });
+}
+
 export function initStoreLayout({ activeNav = 'home' } = {}) {
     const headerHost = document.getElementById('appHeader');
     if (headerHost) {
@@ -192,4 +227,5 @@ export function initStoreLayout({ activeNav = 'home' } = {}) {
     mountNotificationBell(document.getElementById('headerNotifArea'), { isAdminPortal: false });
     cart.updateHeaderBadge();
     syncMobileCartBadge();
+    mountSmartLinkPrefetch();
 }

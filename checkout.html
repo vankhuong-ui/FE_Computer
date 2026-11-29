@@ -171,6 +171,27 @@
             font-weight: var(--font-semibold);
             font-size: var(--text-lg);
         }
+        .quick-addr-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(2px);
+            z-index: 1100;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .quick-addr-backdrop.active { display: flex; }
+        .quick-addr-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            max-width: 460px;
+            width: 100%;
+            padding: 24px 26px;
+            box-shadow: var(--shadow-lg);
+        }
     </style>
 </head>
 <body>
@@ -189,6 +210,40 @@
         </div>
     </main>
 
+    <div class="quick-addr-backdrop" id="quickAddressModal">
+        <div class="quick-addr-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <div>
+                    <h3 style="font-size: var(--text-lg); margin:0;">Thêm địa chỉ giao hàng</h3>
+                    <p style="font-size: 12px; color: var(--text-secondary); margin: 3px 0 0;">Lưu xong tự động chọn để tiếp tục đặt hàng ngay</p>
+                </div>
+                <button type="button" id="btnCloseQuickAddr" style="background:none; border:none; font-size:22px; cursor:pointer; color:var(--text-secondary); line-height:1;">×</button>
+            </div>
+            <form id="quickAddressForm">
+                <div class="form-group">
+                    <label class="form-label" for="qaUsername">Họ và tên người nhận</label>
+                    <input type="text" id="qaUsername" class="input" required placeholder="Nguyễn Văn A" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="qaPhone">Số điện thoại (10 chữ số)</label>
+                    <input type="tel" id="qaPhone" class="input tabular-nums" required placeholder="09xxxxxxxx" maxlength="10" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="qaDetail">Địa chỉ nhận hàng chi tiết</label>
+                    <textarea id="qaDetail" class="textarea" rows="3" required placeholder="Số nhà, tên đường, Phường/Xã, Quận/Huyện, Tỉnh/Thành phố"></textarea>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:16px;">
+                    <input type="checkbox" id="qaDefault" checked />
+                    <label for="qaDefault" style="font-size: var(--text-sm); cursor:pointer;">Đặt làm địa chỉ mặc định</label>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:10px;">
+                    <button type="button" id="btnCancelQuickAddr" class="btn btn-secondary btn-sm">Hủy</button>
+                    <button type="submit" id="btnSaveQuickAddr" class="btn btn-primary btn-sm">Lưu &amp; Chọn địa chỉ này</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <footer id="appFooter"></footer>
 
     <script type="module">
@@ -198,7 +253,7 @@
         import { CONFIG } from './assets/js/config.js';
         import { initStoreLayout } from './assets/js/layout.js?v=9';
         import { toast } from './assets/js/toast.js';
-        import { formatPrice } from './assets/js/utils.js';
+        import { formatPrice, isValidVietnamPhone, escapeHtml } from './assets/js/utils.js';
 
         const checkoutContainer = document.getElementById('checkoutContainer');
         let selectedItems = [];
@@ -333,7 +388,10 @@
             const homeDeliveryHtml = addresses.length === 0 ? `
                 <div class="card" style="background: var(--surface-subtle); text-align: center; padding: 20px;">
                     <p style="font-size: var(--text-xs); margin-bottom: 12px;">Bạn chưa thiết lập địa chỉ giao tận nơi (hoặc có thể chọn tab <b>Nhận tại cửa hàng</b> bên cạnh).</p>
-                    <a href="profile.html" class="btn btn-primary btn-sm">+ Thêm địa chỉ nhận hàng</a>
+                    <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+                        <button type="button" id="btnOpenQuickAddrEmpty" class="btn btn-primary btn-sm">+ Thêm địa chỉ ngay tại đây</button>
+                        <a href="profile.html?returnUrl=checkout.html" class="btn btn-outline btn-sm">Mở sổ địa chỉ</a>
+                    </div>
                 </div>
             ` : `
                 <div class="address-list">
@@ -357,7 +415,7 @@
                         `;
                     }).join('')}
                 </div>
-                <a href="profile.html" class="btn btn-outline btn-sm">+ Quản lý sổ địa chỉ</a>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;"><button type="button" id="btnOpenQuickAddrMore" class="btn btn-secondary btn-sm">+ Thêm địa chỉ mới</button><a href="profile.html?returnUrl=checkout.html" class="btn btn-outline btn-sm">Quản lý sổ địa chỉ</a></div>
             `;
 
             const storePickupHtml = `
@@ -545,6 +603,8 @@
                 });
             });
 
+            document.getElementById('btnOpenQuickAddrEmpty')?.addEventListener('click', openQuickAddressModal);
+            document.getElementById('btnOpenQuickAddrMore')?.addEventListener('click', openQuickAddressModal);
             document.getElementById('btnPlaceOrder')?.addEventListener('click', handlePlaceOrder);
         }
 
@@ -619,6 +679,76 @@
                 btn.textContent = 'Xác nhận đặt hàng';
             }
         }
+
+        const quickAddrModal = document.getElementById('quickAddressModal');
+        const quickAddrForm = document.getElementById('quickAddressForm');
+
+        function openQuickAddressModal() {
+            const u = auth.getUser();
+            quickAddrForm?.reset();
+            const nameInput = document.getElementById('qaUsername');
+            if (nameInput && u?.accountname) nameInput.value = u.accountname;
+            const defCheck = document.getElementById('qaDefault');
+            if (defCheck) defCheck.checked = true;
+            quickAddrModal?.classList.add('active');
+            setTimeout(() => document.getElementById('qaPhone')?.focus(), 80);
+        }
+
+        function closeQuickAddressModal() {
+            quickAddrModal?.classList.remove('active');
+        }
+
+        document.getElementById('btnCloseQuickAddr')?.addEventListener('click', closeQuickAddressModal);
+        document.getElementById('btnCancelQuickAddr')?.addEventListener('click', closeQuickAddressModal);
+        quickAddrModal?.addEventListener('click', (e) => {
+            if (e.target === quickAddrModal) closeQuickAddressModal();
+        });
+
+        let isSavingQuickAddr = false;
+        quickAddrForm?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (isSavingQuickAddr) return;
+            const username = document.getElementById('qaUsername').value.trim();
+            const phone = document.getElementById('qaPhone').value.trim();
+            const address = document.getElementById('qaDetail').value.trim();
+            const defaultaddress = document.getElementById('qaDefault').checked;
+
+            if (!isValidVietnamPhone(phone)) {
+                toast.warning('Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0.');
+                return;
+            }
+
+            const btnSave = document.getElementById('btnSaveQuickAddr');
+            isSavingQuickAddr = true;
+            btnSave.disabled = true;
+            btnSave.textContent = 'Đang lưu địa chỉ...';
+
+            try {
+                await api.post(CONFIG.ENDPOINTS.AUTH.USER_ADDRESS_CREATE, {
+                    username,
+                    phone,
+                    address,
+                    defaultaddress
+                });
+                const refreshed = await api.get(CONFIG.ENDPOINTS.AUTH.USER_ADDRESS_MY).catch(() => []);
+                addresses = Array.isArray(refreshed) ? refreshed : [];
+                if (addresses.length > 0) {
+                    const matched = addresses.find(a => a.address === address && a.phone === phone) || addresses[addresses.length - 1];
+                    selectedAddressId = matched.id;
+                    receiverName = matched.username || username;
+                    receiverPhone = matched.phone || phone;
+                }
+                closeQuickAddressModal();
+                toast.success('Đã thêm và chọn địa chỉ giao hàng!');
+                renderCheckout();
+            } catch (err) {
+                toast.error(err.message || 'Không thể lưu địa chỉ.');
+            } finally {
+                isSavingQuickAddr = false;
+                btnSave.disabled = false;
+                btnSave.textContent = 'Lưu & Chọn địa chỉ này';
+            }
+        });
 
         document.addEventListener('DOMContentLoaded', () => {
             initStoreLayout({ activeNav: '' });

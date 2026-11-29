@@ -7,7 +7,7 @@ import { auth } from './auth.js?v=10';
 import { CONFIG } from './config.js';
 import { getCachedBranches } from './branch-store.js';
 import { toast } from './toast.js';
-import { escapeHtml } from './utils.js';
+import { escapeHtml, getVietnamTodayIso } from './utils.js';
 
 let selectedCity = CONFIG.BRANCHES[0]?.city || 'Hà Nội';
 let currentBranches = getCachedBranches();
@@ -167,7 +167,7 @@ export function initHomeRepairCenter() {
     });
 
     const dateInput = document.getElementById('repairDate');
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getVietnamTodayIso();
     if (dateInput) {
         dateInput.min = todayStr;
         dateInput.value = todayStr;

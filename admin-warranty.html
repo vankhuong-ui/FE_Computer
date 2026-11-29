@@ -221,7 +221,7 @@
         import { CONFIG } from './assets/js/config.js';
         import { initAdminLayout } from './assets/js/admin-layout.js?v=7';
         import { toast } from './assets/js/toast.js';
-        import { escapeHtml } from './assets/js/utils.js';
+        import { escapeHtml, formatDate } from './assets/js/utils.js';
 
         const warrantyTableBody = document.getElementById('warrantyTableBody');
         const paginationBar = document.getElementById('paginationBar');
@@ -281,7 +281,7 @@
                         ${item.adminNote ? escapeHtml(item.adminNote) : '<i>Chưa có ghi chú</i>'}
                     </td>
                     <td class="tabular-nums" style="font-size: var(--text-xs);">
-                        ${item.createdAt ? new Date(item.createdAt).toLocaleDateString('vi-VN') : '-'}
+                        ${item.createdAt ? formatDate(item.createdAt) : '-'}
                     </td>
                     <td>
                         <button type="button" class="btn btn-secondary btn-sm btn-edit-claim" data-id="${item.id}">

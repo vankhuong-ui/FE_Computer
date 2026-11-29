@@ -1,6 +1,7 @@
 /**
  * utils.js - Shared Frontend Utilities (HK COMPUTER)
  * Reuses cached Intl formatters to avoid per-render instantiation overhead.
+ * Normalizes backend LocalDateTime strings to Vietnam timezone (Asia/Ho_Chi_Minh, +07:00).
  */
 
 const VND_CURRENCY_FORMATTER = new Intl.NumberFormat('vi-VN', {
@@ -10,6 +11,22 @@ const VND_CURRENCY_FORMATTER = new Intl.NumberFormat('vi-VN', {
 
 const VND_PLAIN_FORMATTER = new Intl.NumberFormat('vi-VN');
 
+const VN_DATE_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+});
+
+const VN_DATETIME_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    hour: '2-digit',
+    minute: '2-digit',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+});
+
 const HTML_ESCAPE_MAP = {
     '&': '&amp;',
     '<': '&lt;',
@@ -17,6 +34,43 @@ const HTML_ESCAPE_MAP = {
     '"': '&quot;',
     "'": '&#39;'
 };
+
+/**
+ * Parses backend LocalDateTime or ISO strings accurately in Asia/Ho_Chi_Minh (+07:00).
+ * Backend LocalDateTime serializes without offset (e.g. "2026-11-29T21:45:00");
+ * appending "+07:00" ensures consistent epoch timestamps regardless of browser timezone.
+ */
+export function parseServerDate(dateInput) {
+    if (!dateInput) return null;
+    if (dateInput instanceof Date) {
+        return Number.isNaN(dateInput.getTime()) ? null : dateInput;
+    }
+    if (typeof dateInput === 'number') {
+        const d = new Date(dateInput);
+        return Number.isNaN(d.getTime()) ? null : d;
+    }
+    const raw = String(dateInput).trim();
+    if (!raw) return null;
+    const hasZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(raw);
+    const isoCandidate = (!hasZone && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(raw))
+        ? `${raw}+07:00`
+        : raw;
+    const parsed = new Date(isoCandidate);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+export function getVietnamTodayIso() {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Ho_Chi_Minh',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+    }).formatToParts(new Date());
+    const y = parts.find(p => p.type === 'year')?.value;
+    const m = parts.find(p => p.type === 'month')?.value;
+    const d = parts.find(p => p.type === 'day')?.value;
+    return (y && m && d) ? `${y}-${m}-${d}` : new Date().toLocaleDateString('sv-SE');
+}
 
 export function formatPrice(amount) {
     return VND_CURRENCY_FORMATTER.format(Number(amount) || 0);
@@ -27,9 +81,13 @@ export function formatVnd(amount) {
 }
 
 export function formatDate(dateInput) {
-    if (!dateInput) return 'N/A';
-    const d = new Date(dateInput);
-    return Number.isNaN(d.getTime()) ? 'N/A' : d.toLocaleDateString('vi-VN');
+    const d = parseServerDate(dateInput);
+    return d ? VN_DATE_FORMATTER.format(d) : 'N/A';
+}
+
+export function formatDateTime(dateInput) {
+    const d = parseServerDate(dateInput);
+    return d ? VN_DATETIME_FORMATTER.format(d) : '-';
 }
 
 export function escapeHtml(value) {

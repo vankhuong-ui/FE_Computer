@@ -97,7 +97,7 @@
                 </div>
                 <div style="display: flex; justify-content: flex-end; gap: 10px;">
                     <button type="button" id="btnCancelModal" class="btn btn-secondary">Hủy</button>
-                    <button type="submit" class="btn btn-primary">Lưu địa chỉ</button>
+                    <button type="submit" id="btnSaveAddrSubmit" class="btn btn-primary">Lưu địa chỉ</button>
                 </div>
             </form>
         </div>
@@ -110,7 +110,7 @@
         import { auth } from './assets/js/auth.js';
         import { CONFIG } from './assets/js/config.js';
         import { toast } from './assets/js/toast.js';
-        import { escapeHtml } from './assets/js/utils.js';
+        import { escapeHtml, isValidVietnamPhone } from './assets/js/utils.js';
         import { initStoreLayout } from './assets/js/layout.js?v=12';
 
         const addressModal = document.getElementById('addressModal');
@@ -143,10 +143,10 @@
                         <div class="address-card">
                             <div>
                                 <div style="font-weight: 600; font-size: var(--text-sm); margin-bottom: 4px;">
-                                    ${a.username} • <span class="tabular-nums">${a.phone}</span>
+                                    ${escapeHtml(a.username)} • <span class="tabular-nums">${escapeHtml(a.phone)}</span>
                                     ${isDef ? '<span class="badge badge-success" style="margin-left: 6px;">Mặc định</span>' : ''}
                                 </div>
-                                <div style="font-size: var(--text-xs); color: var(--text-secondary);">${a.address}</div>
+                                <div style="font-size: var(--text-xs); color: var(--text-secondary);">${escapeHtml(a.address)}</div>
                             </div>
                             <div style="display: flex; gap: 8px;">
                                 <button type="button" class="btn btn-secondary btn-sm btn-edit-addr" data-id="${a.id}">Sửa</button>

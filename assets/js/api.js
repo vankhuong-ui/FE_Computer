@@ -110,7 +110,7 @@ export async function request(endpoint, options = {}) {
         headers['Authorization'] = `Bearer ${accessToken}`;
     }
 
-    const { retries: _r, timeout: _t, signal: _s, responseType: _rt, ...fetchOptions } = options;
+    const { retries: _r, timeout: _t, signal: _s, responseType: _rt, allowConcurrent: _ac, ...fetchOptions } = options;
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
         const config = {

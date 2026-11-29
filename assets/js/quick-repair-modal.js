@@ -7,6 +7,7 @@ import { auth } from './auth.js?v=10';
 import { CONFIG } from './config.js';
 import { getCachedBranches, loadActiveBranches } from './branch-store.js';
 import { toast } from './toast.js';
+import { getVietnamTodayIso } from './utils.js';
 
 export function mountQuickRepairModal() {
     if (document.getElementById('hkQuickRepairModal')) return;
@@ -116,7 +117,7 @@ export function mountQuickRepairModal() {
 
     document.body.appendChild(modalEl);
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getVietnamTodayIso();
     const dateEl = document.getElementById('qrDate');
     dateEl.min = todayStr;
     dateEl.value = todayStr;

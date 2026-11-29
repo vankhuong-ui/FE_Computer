@@ -157,7 +157,7 @@
         import { CONFIG } from './assets/js/config.js';
         import { initAdminLayout } from './assets/js/admin-layout.js?v=6';
         import { toast } from './assets/js/toast.js';
-        import { formatPrice } from './assets/js/utils.js';
+        import { formatPrice, parseServerDate, formatDateTime } from './assets/js/utils.js';
 
         const PAGE_SIZE = 10;
         const TABS = [
@@ -253,7 +253,7 @@
                         </td>
                         <td class="tabular-nums" style="font-weight: var(--font-semibold); color: var(--brand-orange);">${formatPrice(o.totalAmount)}</td>
                         <td>${getBadge(o.status)}</td>
-                        <td class="tabular-nums" style="font-size: var(--text-xs); color: var(--text-secondary);">${o.createdAt ? new Date(o.createdAt).toLocaleString('vi-VN') : '-'}</td>
+                        <td class="tabular-nums" style="font-size: var(--text-xs); color: var(--text-secondary);">${formatDateTime(o.createdAt)}</td>
                         <td>
                             <button type="button" class="btn btn-secondary btn-sm btn-edit" data-id="${o.id}" data-status="${o.status}">Cập nhật</button>
                         </td>
@@ -291,8 +291,8 @@
                 const raw = data?.content || [];
                 // Ensure newest orders are always at the top
                 allOrders = [...raw].sort((a, b) => {
-                    const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-                    const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+                    const ta = parseServerDate(a.createdAt)?.getTime() || 0;
+                    const tb = parseServerDate(b.createdAt)?.getTime() || 0;
                     return (tb - ta) || (b.id - a.id);
                 });
                 renderTable();

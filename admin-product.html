@@ -186,7 +186,7 @@
         import { CONFIG } from './assets/js/config.js';
         import { initAdminLayout } from './assets/js/admin-layout.js?v=8';
         import { toast } from './assets/js/toast.js';
-        import { formatPrice, escapeHtml } from './assets/js/utils.js';
+        import { formatPrice, escapeHtml, formatDateTime } from './assets/js/utils.js';
 
         const modal = document.getElementById('productModal');
         const form = document.getElementById('productForm');
@@ -364,7 +364,7 @@
                 reviewsModalBody.innerHTML = list.map(r => `
                     <div style="padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-subtle);">
                         <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">
-                            <span style="color: #D97706; font-weight: 700;">${'★'.repeat(r.rating || 5)}${'☆'.repeat(5 - (r.rating || 5))} <span style="font-size: 11.5px; color: var(--text-muted); font-weight: 500;">• Đơn #${r.orderId || '-'} • ${r.createdAt ? new Date(r.createdAt).toLocaleString('vi-VN') : ''}</span></span>
+                            <span style="color: #D97706; font-weight: 700;">${'★'.repeat(r.rating || 5)}${'☆'.repeat(5 - (r.rating || 5))} <span style="font-size: 11.5px; color: var(--text-muted); font-weight: 500;">• Đơn #${r.orderId || '-'} • ${r.createdAt ? formatDateTime(r.createdAt) : ''}</span></span>
                             <button type="button" class="btn btn-outline btn-sm text-danger btn-del-rev-admin" data-rev-id="${r.id}" style="height: 26px; padding: 0 10px; font-size: 11.5px;">Xóa</button>
                         </div>
                         <div style="font-size: 13px; color: var(--text-primary); line-height: 1.5;">${escapeHtml(r.comment || '')}</div>
