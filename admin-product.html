@@ -132,13 +132,26 @@
         </div>
     </div>
 
+    <div class="modal-backdrop" id="reviewsModal">
+        <div class="modal-box" style="max-width: 620px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px;">
+                <div>
+                    <h3 style="font-size: var(--text-lg); margin: 0;" id="reviewsModalTitle">Đánh giá sản phẩm</h3>
+                    <p style="font-size: 12px; color: var(--text-secondary); margin: 2px 0 0;" id="reviewsModalSub">Kiểm tra và gỡ bỏ các bình luận vi phạm tiêu chuẩn</p>
+                </div>
+                <button type="button" id="btnCloseReviewsModal" style="background:none; border:none; font-size:20px; cursor:pointer;">×</button>
+            </div>
+            <div id="reviewsModalBody" style="max-height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;"></div>
+        </div>
+    </div>
+
     <script type="module">
         import { api } from './assets/js/api.js';
         import { auth } from './assets/js/auth.js';
         import { CONFIG } from './assets/js/config.js';
         import { initAdminLayout } from './assets/js/admin-layout.js?v=8';
         import { toast } from './assets/js/toast.js';
-        import { formatPrice } from './assets/js/utils.js';
+        import { formatPrice, escapeHtml } from './assets/js/utils.js';
 
         const modal = document.getElementById('productModal');
         const form = document.getElementById('productForm');
@@ -217,7 +230,8 @@
                                 </span>
                             </td>
                             <td>
-                                <div style="display:flex; gap:6px;">
+                                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                    <button type="button" class="btn btn-secondary btn-sm btn-reviews" data-id="${p.id}" data-name="${escapeHtml(p.nameProduct || '')}">Đánh giá</button>
                                     <button type="button" class="btn btn-secondary btn-sm btn-edit" data-id="${p.id}">Sửa</button>
                                     <button type="button" class="btn btn-outline btn-sm text-danger btn-del" data-id="${p.id}">Xóa</button>
                                 </div>
@@ -243,6 +257,10 @@
                             modal.classList.add('active');
                         } catch (err) { toast.error(err.message); }
                     });
+                });
+
+                document.querySelectorAll('.btn-reviews').forEach(btn => {
+                    btn.addEventListener('click', () => openProductReviewsModal(btn.dataset.id, btn.dataset.name));
                 });
 
                 document.querySelectorAll('.btn-del').forEach(btn => {
@@ -291,6 +309,49 @@
         });
         document.getElementById('btnCloseModal').addEventListener('click', () => modal.classList.remove('active'));
         document.getElementById('btnCancelModal').addEventListener('click', () => modal.classList.remove('active'));
+
+        const reviewsModal = document.getElementById('reviewsModal');
+        const reviewsModalBody = document.getElementById('reviewsModalBody');
+        document.getElementById('btnCloseReviewsModal').addEventListener('click', () => reviewsModal.classList.remove('active'));
+        reviewsModal.addEventListener('click', (e) => { if (e.target === reviewsModal) reviewsModal.classList.remove('active'); });
+
+        async function openProductReviewsModal(prodId, prodName) {
+            document.getElementById('reviewsModalTitle').textContent = `Đánh giá — #${prodId} ${prodName || ''}`;
+            reviewsModalBody.innerHTML = `<p style="font-size: 13px; color: var(--text-secondary); padding: 12px 0;">Đang tải danh sách đánh giá...</p>`;
+            reviewsModal.classList.add('active');
+            try {
+                const data = await api.get(CONFIG.ENDPOINTS.REVIEW.LIST_BY_PRODUCT(prodId), { page: 0, size: 30 });
+                const list = data?.content || [];
+                if (!list.length) {
+                    reviewsModalBody.innerHTML = `<p style="font-size: 13px; color: var(--text-secondary); padding: 16px 0; text-align: center;">Sản phẩm này chưa có đánh giá nào.</p>`;
+                    return;
+                }
+                reviewsModalBody.innerHTML = list.map(r => `
+                    <div style="padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-subtle);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">
+                            <span style="color: #D97706; font-weight: 700;">${'★'.repeat(r.rating || 5)}${'☆'.repeat(5 - (r.rating || 5))} <span style="font-size: 11.5px; color: var(--text-muted); font-weight: 500;">• Đơn #${r.orderId || '-'} • ${r.createdAt ? new Date(r.createdAt).toLocaleString('vi-VN') : ''}</span></span>
+                            <button type="button" class="btn btn-outline btn-sm text-danger btn-del-rev-admin" data-rev-id="${r.id}" style="height: 26px; padding: 0 10px; font-size: 11.5px;">Xóa</button>
+                        </div>
+                        <div style="font-size: 13px; color: var(--text-primary); line-height: 1.5;">${escapeHtml(r.comment || '')}</div>
+                    </div>
+                `).join('');
+
+                reviewsModalBody.querySelectorAll('.btn-del-rev-admin').forEach(b => {
+                    b.addEventListener('click', async () => {
+                        if (!confirm('Xóa vĩnh viễn đánh giá này?')) return;
+                        try {
+                            await api.delete(CONFIG.ENDPOINTS.REVIEW.ADMIN_DELETE(b.dataset.revId));
+                            toast.success('Đã xóa đánh giá.');
+                            openProductReviewsModal(prodId, prodName);
+                        } catch (err) {
+                            toast.error(err.message || 'Không thể xóa đánh giá.');
+                        }
+                    });
+                });
+            } catch (err) {
+                reviewsModalBody.innerHTML = `<p class="text-danger" style="font-size: 13px;">${escapeHtml(err.message || 'Lỗi tải đánh giá')}</p>`;
+            }
+        }
 
         form.addEventListener('submit', async (e) => {
             e.preventDefault();

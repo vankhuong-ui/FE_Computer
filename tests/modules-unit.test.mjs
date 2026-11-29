@@ -8,6 +8,7 @@ import { formatVnd, escapeHtml, isValidVietnamPhone } from '../assets/js/utils.j
 import { splitCompareSpecs, createProductComparator } from '../assets/js/product-compare.js';
 import { inferCategoryGroup, parseSpecTags } from '../assets/js/home.js';
 import { formatChatMarkdown } from '../assets/js/chat-widget.js';
+import { checkReviewCommentClient } from '../assets/js/review-moderation.js';
 
 test('FALLBACK_BRANCHES matches backend 3 core branches 1:1 and documents fallback source', () => {
     resetBranchStoreForTest();
@@ -115,4 +116,21 @@ test('api handleResponse unwraps ApiResponse result (code 1000/1001) and throws 
     await assert.rejects(() => handleResponse(sysErrRes), {
         status: 500
     });
+});
+
+test('review-moderation allows polite critiques and blocks profanity, obfuscation, and spam links', () => {
+    assert.equal(
+        checkReviewCommentClient('Màn hình lớn sắc nét, chế độ ngủ nhanh, các cổng kết nối tốt nhưng quạt hơi ồn khi tải nặng.').valid,
+        true
+    );
+    assert.equal(
+        checkReviewCommentClient('Tai nghe đeo êm, giao hàng buổi sáng nhanh, hàng dùng rất ổn trong tầm giá.').valid,
+        true
+    );
+    assert.equal(checkReviewCommentClient('Shop làm ăn n.g.u quá, phí tiền').valid, false);
+    assert.equal(checkReviewCommentClient('Chán v@i l0n luôn').valid, false);
+    assert.equal(checkReviewCommentClient('Bán hàng lừa đảo vcl').valid, false);
+    assert.equal(checkReviewCommentClient('Xem thêm tại https://spam.example.com').valid, false);
+    assert.equal(checkReviewCommentClient('Qua gearvn mua thích hơn').valid, false);
+    assert.equal(checkReviewCommentClient('aaaaaaaa').valid, false);
 });

@@ -95,6 +95,34 @@ function mountHomeCatalog() {
     let allCategories = [];
     let allBrands = [];
     const renderedProductMap = new Map();
+    let activeCatalogController = null;
+    let catalogRequestSeq = 0;
+
+    const FILTER_CACHE_KEY = 'hk_catalog_filters_v1';
+    const FILTER_CACHE_TTL_MS = 5 * 60 * 1000;
+
+    function readFilterCache() {
+        try {
+            const raw = sessionStorage.getItem(FILTER_CACHE_KEY);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (!parsed || (Date.now() - parsed.ts) > FILTER_CACHE_TTL_MS) return null;
+            return parsed;
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function writeFilterCache(cats, brands) {
+        try {
+            if (!cats.length && !brands.length) return;
+            sessionStorage.setItem(FILTER_CACHE_KEY, JSON.stringify({
+                ts: Date.now(),
+                cats,
+                brands
+            }));
+        } catch (_) {}
+    }
 
     const productsGrid = document.getElementById('productsGrid');
     const paginationBar = document.getElementById('paginationBar');
@@ -235,15 +263,24 @@ function mountHomeCatalog() {
     }
 
     async function loadFilters() {
+        const cached = readFilterCache();
+        if (cached) {
+            if (Array.isArray(cached.cats)) allCategories = cached.cats;
+            if (Array.isArray(cached.brands)) allBrands = cached.brands;
+            renderFilterPills();
+            renderPricePills();
+        }
+
         try {
             const [cats, brands, branches] = await Promise.all([
-                api.get(CONFIG.ENDPOINTS.CATEGORIES.LIST).catch(() => []),
-                api.get(CONFIG.ENDPOINTS.BRANDS.LIST).catch(() => []),
+                api.get(CONFIG.ENDPOINTS.CATEGORIES.LIST).catch(() => null),
+                api.get(CONFIG.ENDPOINTS.BRANDS.LIST).catch(() => null),
                 loadActiveBranches()
             ]);
 
-            if (Array.isArray(cats)) allCategories = cats;
-            if (Array.isArray(brands)) allBrands = brands;
+            if (Array.isArray(cats) && cats.length > 0) allCategories = cats;
+            if (Array.isArray(brands) && brands.length > 0) allBrands = brands;
+            writeFilterCache(allCategories, allBrands);
             syncHomeRepairBranches(branches);
 
             renderFilterPills();
@@ -269,6 +306,13 @@ function mountHomeCatalog() {
         syncGroupAndSortUI();
         if (!productsGrid) return;
 
+        if (activeCatalogController) {
+            activeCatalogController.abort();
+        }
+        activeCatalogController = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const reqSeq = ++catalogRequestSeq;
+        const signal = activeCatalogController?.signal;
+
         productsGrid.innerHTML = Array(5).fill(0).map(() => `
             <div class="tgdd-product-card" style="gap: 10px;">
                 <div class="skeleton" style="height: 160px; border-radius: 6px;"></div>
@@ -282,6 +326,12 @@ function mountHomeCatalog() {
                 </div>
             </div>
         `).join('');
+
+        const slowTimer = setTimeout(() => {
+            if (reqSeq === catalogRequestSeq && catalogStatus) {
+                catalogStatus.textContent = 'Đang đánh thức máy chủ dữ liệu, vui lòng chờ trong giây lát...';
+            }
+        }, 3500);
 
         const loc = CONFIG.getSelectedLocation();
         const priceRange = getActivePriceRange();
@@ -305,16 +355,24 @@ function mountHomeCatalog() {
             let res;
             let usedUnifiedCatalog = true;
             try {
-                res = await api.get(CONFIG.ENDPOINTS.PRODUCTS.CATALOG, catalogParams);
-            } catch (_) {
-                usedUnifiedCatalog = false;
-                res = await api.get(CONFIG.ENDPOINTS.PRODUCTS.LIST, {
-                    page_no: page,
-                    page_size: pageSize,
-                    sortBy: (sortMode === 'price_asc' || sortMode === 'price_desc') ? 'price' : 'id',
-                    sortDir: sortMode === 'price_asc' ? 'asc' : 'desc'
-                });
+                res = await api.get(CONFIG.ENDPOINTS.PRODUCTS.CATALOG, catalogParams, { signal });
+            } catch (catalogErr) {
+                if (signal?.aborted || reqSeq !== catalogRequestSeq) return;
+                if (catalogErr?.status === 404 || catalogErr?.status === 405) {
+                    usedUnifiedCatalog = false;
+                    res = await api.get(CONFIG.ENDPOINTS.PRODUCTS.LIST, {
+                        page_no: page,
+                        page_size: pageSize,
+                        sortBy: (sortMode === 'price_asc' || sortMode === 'price_desc') ? 'price' : 'id',
+                        sortDir: sortMode === 'price_asc' ? 'asc' : 'desc'
+                    }, { signal });
+                } else {
+                    throw catalogErr;
+                }
             }
+
+            clearTimeout(slowTimer);
+            if (signal?.aborted || reqSeq !== catalogRequestSeq) return;
 
             const pageObj = res?.products || res;
             const items = [...(pageObj?.content || (Array.isArray(pageObj) ? pageObj : []))];
@@ -432,7 +490,7 @@ function mountHomeCatalog() {
                 return `
                     <article class="tgdd-product-card">
                         <a href="detailproductuser.html?id=${p.id}" class="tgdd-card-img-wrap">
-                            <img src="${img}" alt="${safeName}" loading="lazy" />
+                            <img src="${img}" alt="${safeName}" loading="lazy" decoding="async" />
                         </a>
 
                         <span class="tgdd-installment-tag ${topBadgeOut ? 'out' : ''}">
@@ -527,15 +585,23 @@ function mountHomeCatalog() {
                 ).join('') : '';
                 paginationBar.querySelectorAll('button').forEach(b => b.addEventListener('click', () => loadProducts(Number(b.dataset.page))));
             }
-        } catch (_) {
+        } catch (err) {
+            clearTimeout(slowTimer);
+            if (signal?.aborted || reqSeq !== catalogRequestSeq) return;
             if (catalogStatus) catalogStatus.textContent = 'Chưa kết nối máy chủ';
             productsGrid.innerHTML = `
                 <div style="grid-column: 1 / -1; text-align: center; padding: 40px 24px;">
-                    <p style="color: var(--text-primary); font-weight: 600; margin: 0 auto 8px;">Chưa kết nối được máy chủ dữ liệu</p>
-                    <button type="button" id="btnRetryCatalog" class="btn btn-secondary btn-sm">Tải lại</button>
+                    <p style="color: var(--text-primary); font-weight: 600; margin: 0 auto 6px;">Chưa kết nối được máy chủ dữ liệu</p>
+                    <p style="font-size: var(--text-xs); color: var(--text-secondary); margin: 0 auto 14px;">Máy chủ có thể đang khởi động lại sau thời gian nghỉ. Vui lòng bấm Tải lại sau vài giây.</p>
+                    <button type="button" id="btnRetryCatalog" class="btn btn-primary btn-sm">Tải lại</button>
                 </div>
             `;
-            document.getElementById('btnRetryCatalog')?.addEventListener('click', () => loadProducts(0));
+            document.getElementById('btnRetryCatalog')?.addEventListener('click', () => {
+                if (!allCategories.length || !allBrands.length) {
+                    loadFilters();
+                }
+                loadProducts(currentPage);
+            });
         }
     }
 

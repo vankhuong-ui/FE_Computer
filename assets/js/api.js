@@ -38,11 +38,57 @@ export const setAccessToken = (token) => {
 export const getStoredAccessToken = () => accessToken;
 
 /**
- * Request helper with auto-refresh mechanism
+ * Request helper with auto-refresh mechanism and GET retry for Render/Neon cold starts
  */
+const DEFAULT_TIMEOUT_MS = 45000;
+const RETRYABLE_HTTP_STATUSES = new Set([502, 503, 504]);
+
+function buildRequestSignal(callerSignal, timeoutMs) {
+    const hasTimeout = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' && timeoutMs > 0;
+    const timeoutSignal = hasTimeout ? AbortSignal.timeout(timeoutMs) : undefined;
+    if (callerSignal && timeoutSignal && typeof AbortSignal.any === 'function') {
+        return AbortSignal.any([callerSignal, timeoutSignal]);
+    }
+    return callerSignal || timeoutSignal;
+}
+
+function isRetryableNetworkError(err, callerSignal) {
+    if (callerSignal?.aborted) return false;
+    if (!err) return false;
+    if (err.name === 'TimeoutError' || err.name === 'AbortError') return true;
+    if (err.name === 'TypeError') return true; // fetch network failure
+    if (typeof err.status === 'number' && RETRYABLE_HTTP_STATUSES.has(err.status)) return true;
+    return false;
+}
+
+function sleep(ms, callerSignal) {
+    return new Promise((resolve, reject) => {
+        if (callerSignal?.aborted) {
+            reject(callerSignal.reason || new DOMException('Aborted', 'AbortError'));
+            return;
+        }
+        const timer = setTimeout(() => {
+            callerSignal?.removeEventListener('abort', onAbort);
+            resolve();
+        }, ms);
+        const onAbort = () => {
+            clearTimeout(timer);
+            reject(callerSignal.reason || new DOMException('Aborted', 'AbortError'));
+        };
+        callerSignal?.addEventListener('abort', onAbort, { once: true });
+    });
+}
+
 export async function request(endpoint, options = {}) {
     const url = endpoint.startsWith('http') ? endpoint : `${CONFIG.API_BASE_URL}${endpoint}`;
-    
+    const method = (options.method || 'GET').toUpperCase();
+    const isIdempotentGet = method === 'GET';
+    const maxRetries = typeof options.retries === 'number'
+        ? options.retries
+        : (isIdempotentGet ? 2 : 0);
+    const timeoutMs = typeof options.timeout === 'number' ? options.timeout : DEFAULT_TIMEOUT_MS;
+    const callerSignal = options.signal;
+
     const headers = {
         'Content-Type': 'application/json',
         ...(options.headers || {})
@@ -52,69 +98,85 @@ export async function request(endpoint, options = {}) {
         headers['Authorization'] = `Bearer ${accessToken}`;
     }
 
-    const config = {
-        ...options,
-        headers,
-        signal: options.signal || (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(25000) : undefined),
-        credentials: 'include' // Required for HTTP-only refreshToken cookie
-    };
+    const { retries: _r, timeout: _t, signal: _s, ...fetchOptions } = options;
 
-    try {
-        let response = await fetch(url, config);
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        const config = {
+            ...fetchOptions,
+            method,
+            headers: { ...headers },
+            signal: buildRequestSignal(callerSignal, timeoutMs),
+            credentials: 'include' // Required for HTTP-only refreshToken cookie
+        };
 
-        // Handle Token Expiration (401 Unauthorized)
-        if (response.status === 401 && !options._retry && !endpoint.includes('/refresh-token') && !endpoint.includes('/login')) {
-            if (isRefreshing) {
-                return new Promise((resolve, reject) => {
-                    failedQueue.push({ resolve, reject });
-                }).then(token => {
-                    config.headers['Authorization'] = `Bearer ${token}`;
-                    return fetch(url, config).then(handleResponse);
-                });
-            }
+        try {
+            let response = await fetch(url, config);
 
-            options._retry = true;
-            isRefreshing = true;
+            // Handle Token Expiration (401 Unauthorized)
+            if (response.status === 401 && !options._retry && !endpoint.includes('/refresh-token') && !endpoint.includes('/login')) {
+                if (isRefreshing) {
+                    return new Promise((resolve, reject) => {
+                        failedQueue.push({ resolve, reject });
+                    }).then(token => {
+                        config.headers['Authorization'] = `Bearer ${token}`;
+                        return fetch(url, config).then(handleResponse);
+                    });
+                }
 
-            try {
-                const refreshRes = await fetch(`${CONFIG.API_BASE_URL}${CONFIG.ENDPOINTS.AUTH.REFRESH_TOKEN}`, {
-                    method: 'POST',
-                    credentials: 'include'
-                });
+                options._retry = true;
+                isRefreshing = true;
 
-                if (refreshRes.ok) {
-                    const refreshData = await refreshRes.json();
-                    const newToken = refreshData?.data?.accessToken || refreshData?.result?.accessToken || refreshData?.accessToken;
-                    if (newToken) {
-                        setAccessToken(newToken);
-                        processQueue(null, newToken);
-                        config.headers['Authorization'] = `Bearer ${newToken}`;
-                        return await fetch(url, config).then(handleResponse);
+                try {
+                    const refreshRes = await fetch(`${CONFIG.API_BASE_URL}${CONFIG.ENDPOINTS.AUTH.REFRESH_TOKEN}`, {
+                        method: 'POST',
+                        credentials: 'include'
+                    });
+
+                    if (refreshRes.ok) {
+                        const refreshData = await refreshRes.json();
+                        const newToken = refreshData?.data?.accessToken || refreshData?.result?.accessToken || refreshData?.accessToken;
+                        if (newToken) {
+                            setAccessToken(newToken);
+                            processQueue(null, newToken);
+                            config.headers['Authorization'] = `Bearer ${newToken}`;
+                            return await fetch(url, config).then(handleResponse);
+                        }
                     }
+                    throw new Error('Session expired');
+                } catch (refreshErr) {
+                    processQueue(refreshErr, null);
+                    setAccessToken(null);
+                    sessionStorage.removeItem('accountInfo');
+                    // Redirect to login if user was in a protected route
+                    const path = window.location.pathname;
+                    if (path.includes('admin') || path.includes('profile') || path.includes('checkout') || path.includes('order')) {
+                        toast.error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+                        setTimeout(() => {
+                            window.location.href = CONFIG.ROUTES.LOGIN;
+                        }, 1200);
+                    }
+                    throw refreshErr;
+                } finally {
+                    isRefreshing = false;
                 }
-                throw new Error('Session expired');
-            } catch (refreshErr) {
-                processQueue(refreshErr, null);
-                setAccessToken(null);
-                sessionStorage.removeItem('accountInfo');
-                // Redirect to login if user was in a protected route
-                const path = window.location.pathname;
-                if (path.includes('admin') || path.includes('profile') || path.includes('checkout') || path.includes('order')) {
-                    toast.error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
-                    setTimeout(() => {
-                        window.location.href = CONFIG.ROUTES.LOGIN;
-                    }, 1200);
-                }
-                throw refreshErr;
-            } finally {
-                isRefreshing = false;
             }
-        }
 
-        return await handleResponse(response);
-    } catch (err) {
-        console.error(`API Error [${options.method || 'GET'} ${endpoint}]:`, err);
-        throw err;
+            if (isIdempotentGet && RETRYABLE_HTTP_STATUSES.has(response.status) && attempt < maxRetries) {
+                await sleep(1500 * (attempt + 1), callerSignal);
+                continue;
+            }
+
+            return await handleResponse(response);
+        } catch (err) {
+            if (isIdempotentGet && attempt < maxRetries && isRetryableNetworkError(err, callerSignal)) {
+                await sleep(1500 * (attempt + 1), callerSignal);
+                continue;
+            }
+            if (!callerSignal?.aborted) {
+                console.error(`API Error [${method} ${endpoint}]:`, err);
+            }
+            throw err;
+        }
     }
 }
 
@@ -162,12 +224,12 @@ export async function handleResponse(response) {
  * HTTP Method shortcuts
  */
 export const api = {
-    get(endpoint, params = {}) {
+    get(endpoint, params = {}, options = {}) {
         const queryString = new URLSearchParams(
             Object.entries(params).filter(([_, v]) => v !== undefined && v !== null && v !== '')
         ).toString();
         const fullUrl = queryString ? `${endpoint}?${queryString}` : endpoint;
-        return request(fullUrl, { method: 'GET' });
+        return request(fullUrl, { ...options, method: 'GET' });
     },
 
     post(endpoint, body = {}) {
