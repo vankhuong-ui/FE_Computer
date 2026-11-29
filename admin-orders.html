@@ -99,6 +99,7 @@
                     </div>
                     <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
                         <input type="search" id="adminOrderSearch" class="input" style="width: 240px;" placeholder="Tìm mã đơn hoặc sản phẩm..." />
+                        <button type="button" id="btnExportOrdersExcel" class="btn btn-secondary btn-sm" title="Xuất danh sách đơn hàng ra file Excel (.xlsx)">Xuất Excel</button>
                     </div>
                 </div>
 
@@ -304,6 +305,18 @@
             searchQuery = e.target.value;
             currentPage = 0;
             renderTable();
+        });
+
+        document.getElementById('btnExportOrdersExcel').addEventListener('click', async () => {
+            try {
+                const params = (typeof activeStatus !== 'undefined' && activeStatus && activeStatus !== 'ALL')
+                    ? { status: activeStatus }
+                    : {};
+                await api.download(CONFIG.ENDPOINTS.ORDERS.EXCEL_EXPORT, params, 'danh-sach-don-hang-hkcomputer.xlsx');
+                toast.success('Đã xuất báo cáo đơn hàng ra file Excel (.xlsx).');
+            } catch (err) {
+                toast.error(err.message || 'Không thể xuất file Excel đơn hàng.');
+            }
         });
 
         document.getElementById('btnCloseModal').addEventListener('click', () => document.getElementById('statusModal').classList.remove('active'));

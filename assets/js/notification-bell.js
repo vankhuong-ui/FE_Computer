@@ -6,7 +6,39 @@
 import { api } from './api.js';
 import { auth } from './auth.js';
 import { CONFIG } from './config.js';
+import { toast } from './toast.js';
 import { escapeHtml } from './utils.js';
+
+let stompScriptPromise = null;
+
+function ensureStompClientLibs() {
+    if (typeof window === 'undefined') return Promise.resolve(false);
+    if (typeof window.SockJS !== 'undefined' && typeof window.Stomp !== 'undefined') {
+        return Promise.resolve(true);
+    }
+    if (stompScriptPromise) return stompScriptPromise;
+
+    const loadScript = (src) => new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.async = true;
+        s.onload = () => resolve(true);
+        s.onerror = () => resolve(false);
+        document.head.appendChild(s);
+    });
+
+    stompScriptPromise = (async () => {
+        if (typeof window.SockJS === 'undefined') {
+            await loadScript('https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js');
+        }
+        if (typeof window.Stomp === 'undefined') {
+            await loadScript('https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js');
+        }
+        return typeof window.SockJS !== 'undefined' && typeof window.Stomp !== 'undefined';
+    })();
+
+    return stompScriptPromise;
+}
 
 export function formatRelativeTime(dateInput, nowMs = Date.now()) {
     if (!dateInput) return '';
@@ -140,6 +172,64 @@ export function mountNotificationBell(hostEl, { isAdminPortal = false } = {}) {
 
     let currentItems = [];
     let unreadCount = 0;
+    let stompClient = null;
+    let activeUserId = null;
+
+    function disconnectRealtime() {
+        activeUserId = null;
+        if (stompClient) {
+            try { stompClient.disconnect(() => {}); } catch (_) {}
+            stompClient = null;
+        }
+    }
+
+    async function connectRealtimeIfNeeded() {
+        const user = auth.getUser();
+        const userId = user?.id ? Number(user.id) : null;
+        if (!shouldRender() || !userId) {
+            disconnectRealtime();
+            return;
+        }
+        if (stompClient && activeUserId === userId) {
+            return;
+        }
+        disconnectRealtime();
+        activeUserId = userId;
+
+        const ok = await ensureStompClientLibs();
+        if (!ok || activeUserId !== userId || !shouldRender()) return;
+
+        try {
+            const socket = new window.SockJS(`${CONFIG.API_BASE_URL}/ws`);
+            const client = window.Stomp.over(socket);
+            client.debug = () => {};
+            client.connect({}, () => {
+                if (activeUserId !== userId) {
+                    try { client.disconnect(() => {}); } catch (_) {}
+                    return;
+                }
+                client.subscribe(`/topic/notifications/user-${userId}`, async (msg) => {
+                    let payload = null;
+                    try { payload = JSON.parse(msg.body || '{}'); } catch (_) {}
+                    const prevTopId = currentItems[0]?.id;
+                    const data = await fetchNotifications();
+                    const newest = data?.items?.[0];
+                    if (newest && newest.id !== prevTopId) {
+                        if (payload?.type === 'PAYMENT') {
+                            toast.success(newest.title || 'Giao dịch mới thành công!');
+                        } else {
+                            toast.info(newest.title || 'Bạn có thông báo mới!');
+                        }
+                    }
+                });
+            }, () => {
+                stompClient = null;
+            });
+            stompClient = client;
+        } catch (_) {
+            stompClient = null;
+        }
+    }
 
     function renderShell() {
         if (!shouldRender()) {
@@ -200,6 +290,7 @@ export function mountNotificationBell(hostEl, { isAdminPortal = false } = {}) {
         });
 
         fetchNotifications();
+        connectRealtimeIfNeeded();
     }
 
     function updateBadge() {
@@ -269,7 +360,12 @@ export function mountNotificationBell(hostEl, { isAdminPortal = false } = {}) {
 
     renderShell();
 
+    if (!shouldRender()) {
+        disconnectRealtime();
+    }
+
     window.addEventListener('hk:auth-changed', () => {
+        if (!shouldRender()) disconnectRealtime();
         renderShell();
     });
 

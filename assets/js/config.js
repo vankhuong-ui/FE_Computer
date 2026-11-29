@@ -189,6 +189,7 @@ export const CONFIG = {
             CANCEL: (id) => `/api/orders/${id}/cancel`,
             UPDATE_ADDRESS: (id, addressId) => `/api/orders/${id}/update-address?address_id=${addressId}`,
             ADMIN_UPDATE_STATUS: (id, status) => `/api/orders/${id}/update-status?status=${status}`,
+            EXCEL_EXPORT: '/api/orders/excel/export',
         },
         PAYMENT: {
             VNPAY_CREATE: (orderId) => `/api/payment/create-vnpay/${orderId}`,
