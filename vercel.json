@@ -1,0 +1,35 @@
+{
+  "cleanUrls": false,
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/trangchu.html", "destination": "/", "permanent": true },
+    { "source": "/trangchu", "destination": "/", "permanent": true }
+  ],
+  "rewrites": [
+    { "source": "/san-pham/:slug", "destination": "/detailproductuser.html" },
+    { "source": "/san-pham", "destination": "/detailproductuser.html" },
+    { "source": "/gio-hang", "destination": "/cart.html" },
+    { "source": "/thanh-toan", "destination": "/checkout.html" },
+    { "source": "/don-hang", "destination": "/order.html" },
+    { "source": "/danh-gia", "destination": "/review.html" },
+    { "source": "/bao-hanh", "destination": "/warranty.html" },
+    { "source": "/tai-khoan", "destination": "/profile.html" },
+    { "source": "/doi-mat-khau", "destination": "/setpassword.html" },
+    { "source": "/dang-nhap", "destination": "/dang-nhap.html" },
+    { "source": "/dang-ky", "destination": "/dang-ky.html" },
+    { "source": "/xac-thuc-otp", "destination": "/xac-thuc-otp.html" },
+    { "source": "/ket-qua-thanh-toan", "destination": "/payment-result.html" },
+    { "source": "/admin/dang-nhap", "destination": "/dang-nhap-admin.html" },
+    { "source": "/admin/san-pham", "destination": "/admin-product.html" },
+    { "source": "/admin/danh-muc", "destination": "/admin-category.html" },
+    { "source": "/admin/thuong-hieu", "destination": "/admin-brand.html" },
+    { "source": "/admin/chi-nhanh", "destination": "/admin-branches.html" },
+    { "source": "/admin/ton-kho", "destination": "/admin-inventory.html" },
+    { "source": "/admin/don-hang", "destination": "/admin-orders.html" },
+    { "source": "/admin/thanh-toan", "destination": "/admin-payment.html" },
+    { "source": "/admin/sua-chua", "destination": "/admin-repairs.html" },
+    { "source": "/admin/bao-hanh", "destination": "/admin-warranty.html" },
+    { "source": "/admin/tai-khoan", "destination": "/admin-account.html" },
+    { "source": "/admin", "destination": "/trangchu-admin.html" }
+  ]
+}

@@ -227,19 +227,68 @@ export const CONFIG = {
     },
 
     ROUTES: {
-        HOME: 'index.html',
-        LOGIN: 'dang-nhap.html',
-        REGISTER: 'dang-ky.html',
-        CART: 'cart.html',
-        CHECKOUT: 'checkout.html',
-        PROFILE: 'profile.html',
-        ORDERS: 'order.html',
-        WARRANTY: 'warranty.html',
-        ADMIN_DASHBOARD: 'trangchu-admin.html',
-        ADMIN_BRANCHES: 'admin-branches.html',
-        ADMIN_WARRANTY: 'admin-warranty.html',
-        ADMIN_REPAIRS: 'admin-repairs.html',
-        ADMIN_LOGIN: 'dang-nhap-admin.html',
-        PAYMENT_RESULT: 'payment-result.html',
+        HOME: isLocalhost ? 'index.html' : '/',
+        LOGIN: isLocalhost ? 'dang-nhap.html' : '/dang-nhap',
+        REGISTER: isLocalhost ? 'dang-ky.html' : '/dang-ky',
+        CART: isLocalhost ? 'cart.html' : '/gio-hang',
+        CHECKOUT: isLocalhost ? 'checkout.html' : '/thanh-toan',
+        PROFILE: isLocalhost ? 'profile.html' : '/tai-khoan',
+        ORDERS: isLocalhost ? 'order.html' : '/don-hang',
+        REVIEW: isLocalhost ? 'review.html' : '/danh-gia',
+        WARRANTY: isLocalhost ? 'warranty.html' : '/bao-hanh',
+        CHANGE_PASSWORD: isLocalhost ? 'setpassword.html' : '/doi-mat-khau',
+        ADMIN_DASHBOARD: isLocalhost ? 'trangchu-admin.html' : '/admin',
+        ADMIN_PRODUCTS: isLocalhost ? 'admin-product.html' : '/admin/san-pham',
+        ADMIN_CATEGORIES: isLocalhost ? 'admin-category.html' : '/admin/danh-muc',
+        ADMIN_BRANDS: isLocalhost ? 'admin-brand.html' : '/admin/thuong-hieu',
+        ADMIN_BRANCHES: isLocalhost ? 'admin-branches.html' : '/admin/chi-nhanh',
+        ADMIN_INVENTORY: isLocalhost ? 'admin-inventory.html' : '/admin/ton-kho',
+        ADMIN_ORDERS: isLocalhost ? 'admin-orders.html' : '/admin/don-hang',
+        ADMIN_PAYMENTS: isLocalhost ? 'admin-payment.html' : '/admin/thanh-toan',
+        ADMIN_WARRANTY: isLocalhost ? 'admin-warranty.html' : '/admin/bao-hanh',
+        ADMIN_REPAIRS: isLocalhost ? 'admin-repairs.html' : '/admin/sua-chua',
+        ADMIN_ACCOUNTS: isLocalhost ? 'admin-account.html' : '/admin/tai-khoan',
+        ADMIN_LOGIN: isLocalhost ? 'dang-nhap-admin.html' : '/admin/dang-nhap',
+        PAYMENT_RESULT: isLocalhost ? 'payment-result.html' : '/ket-qua-thanh-toan',
     }
 };
+
+/**
+ * Builds clean SEO product path (/san-pham/:slug on Vercel, detailproductuser.html?slug=:slug on localhost)
+ */
+export function buildProductPath(product, locObj = (typeof window !== 'undefined' ? window.location : null)) {
+    const host = locObj?.hostname || 'localhost';
+    const local = host === 'localhost' || host === '127.0.0.1';
+    const slug = product?.slug ? String(product.slug).trim() : '';
+    const id = product?.id;
+
+    if (!local) {
+        if (slug) return `/san-pham/${encodeURIComponent(slug)}`;
+        return `/san-pham?id=${encodeURIComponent(id ?? '')}`;
+    }
+    if (slug) return `detailproductuser.html?slug=${encodeURIComponent(slug)}`;
+    return `detailproductuser.html?id=${encodeURIComponent(id ?? '')}`;
+}
+
+/**
+ * Extracts { id, slug } from either /san-pham/:slug clean path or ?slug= / ?id= query parameters
+ */
+export function parseProductRouteParams(locObj = (typeof window !== 'undefined' ? window.location : null)) {
+    const pathname = locObj?.pathname || '';
+    const search = locObj?.search || '';
+    const params = new URLSearchParams(search);
+    let slug = params.get('slug')?.trim() || '';
+    const id = params.get('id')?.trim() || '';
+
+    if (!slug) {
+        const match = pathname.match(/^\/san-pham\/([^/?#]+)/i);
+        if (match && match[1]) {
+            try {
+                slug = decodeURIComponent(match[1]).trim();
+            } catch (_) {
+                slug = match[1].trim();
+            }
+        }
+    }
+    return { id: id || null, slug };
+}

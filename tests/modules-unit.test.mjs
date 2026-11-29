@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { CONFIG, FALLBACK_BRANCHES } from '../assets/js/config.js';
+import { CONFIG, FALLBACK_BRANCHES, buildProductPath, parseProductRouteParams } from '../assets/js/config.js';
 import { handleResponse } from '../assets/js/api.js';
 import { loadActiveBranches, getCachedBranches, resetBranchStoreForTest } from '../assets/js/branch-store.js';
 import { formatVnd, escapeHtml, isValidVietnamPhone } from '../assets/js/utils.js';
@@ -155,4 +155,24 @@ test('product-share builds clean slug URLs for production and query URLs for loc
     );
     const links = buildSocialShareLinks('https://vankhuongdev.id.vn/san-pham/laptop-dell-latitude-7490', prod.nameProduct, prod.price);
     assert.ok(links.facebook.includes('facebook.com/sharer'));
+});
+
+test('config buildProductPath and parseProductRouteParams support clean /san-pham/:slug and local query URLs', () => {
+    const prod = { id: 12, slug: 'pc-gaming-hk-titan-i5-13400f-rtx-4060' };
+    assert.equal(
+        buildProductPath(prod, { hostname: 'vankhuongdev.id.vn' }),
+        '/san-pham/pc-gaming-hk-titan-i5-13400f-rtx-4060'
+    );
+    assert.equal(
+        buildProductPath(prod, { hostname: '127.0.0.1' }),
+        'detailproductuser.html?slug=pc-gaming-hk-titan-i5-13400f-rtx-4060'
+    );
+    assert.deepEqual(
+        parseProductRouteParams({ pathname: '/san-pham/laptop-dell-latitude-7490', search: '' }),
+        { id: null, slug: 'laptop-dell-latitude-7490' }
+    );
+    assert.deepEqual(
+        parseProductRouteParams({ pathname: '/detailproductuser.html', search: '?id=5' }),
+        { id: '5', slug: '' }
+    );
 });

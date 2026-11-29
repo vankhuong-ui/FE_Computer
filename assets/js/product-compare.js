@@ -3,6 +3,7 @@
  */
 
 import { formatVnd, escapeHtml } from './utils.js';
+import { buildProductPath } from './config.js';
 import { toast } from './toast.js';
 
 export function splitCompareSpecs(rawSpecs) {
@@ -126,7 +127,7 @@ export function createProductComparator({ getProductById, onChange } = {}) {
                                     <td>
                                         <div style="display:flex; flex-direction:column; gap:8px;">
                                             <img src="${escapeHtml(c.img)}" alt="${escapeHtml(c.name)}" style="width:100%; height:110px; object-fit:contain; background:#fff; border-radius:6px;" />
-                                            <a href="detailproductuser.html?id=${c.id}" style="font-weight:700; color:var(--text-primary); line-height:1.35;">${escapeHtml(c.name)}</a>
+                                            <a href="${buildProductPath(c)}" style="font-weight:700; color:var(--text-primary); line-height:1.35;">${escapeHtml(c.name)}</a>
                                         </div>
                                     </td>
                                 `).join('')}
@@ -153,7 +154,7 @@ export function createProductComparator({ getProductById, onChange } = {}) {
                                 <th>Chọn mua</th>
                                 ${parsedCols.map(c => `
                                     <td>
-                                        <a href="detailproductuser.html?id=${c.id}" class="btn btn-primary btn-sm" style="width:100%;">Xem &amp; Mua ngay</a>
+                                        <a href="${buildProductPath(c)}" class="btn btn-primary btn-sm" style="width:100%;">Xem &amp; Mua ngay</a>
                                     </td>
                                 `).join('')}
                             </tr>

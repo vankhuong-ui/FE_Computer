@@ -187,7 +187,8 @@ function mountCustomerAuthModal() {
             close();
             auth.initHeaderNav();
             window.dispatchEvent(new CustomEvent('hk:auth-changed', { detail: acc }));
-            if (window.location.pathname.includes('cart.html') || window.location.pathname.includes('checkout.html') || window.location.pathname.includes('order.html')) {
+            const p = window.location.pathname.toLowerCase();
+            if (p.includes('cart') || p.includes('gio-hang') || p.includes('checkout') || p.includes('thanh-toan') || p.includes('order') || p.includes('don-hang')) {
                 window.location.reload();
             }
         } catch (err) {
@@ -336,6 +337,10 @@ export const auth = {
         return !!this.getUser();
     },
 
+    isLoggedIn() {
+        return this.isAuthenticated();
+    },
+
     isAdmin() {
         const user = this.getUser();
         if (!user) return false;
@@ -415,10 +420,10 @@ export const auth = {
                             <a href="${CONFIG.ROUTES.WARRANTY}" class="dropdown-item">
                                 <span>Bảo hành điện tử</span>
                             </a>
-                            <a href="index.html#repair-center" class="dropdown-item">
+                            <a href="${CONFIG.ROUTES.HOME}#repair-center" class="dropdown-item">
                                 <span>Đặt lịch sửa chữa</span>
                             </a>
-                            <a href="setpassword.html" class="dropdown-item">
+                            <a href="${CONFIG.ROUTES.CHANGE_PASSWORD || 'setpassword.html'}" class="dropdown-item">
                                 <span>Đổi mật khẩu</span>
                             </a>
                         `}

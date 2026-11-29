@@ -30,10 +30,10 @@ export function formatChatMarkdown(text) {
 
     const withLinks = safe.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, label, href) => {
         const cleanHref = href.trim();
-        const isProduct = /^detailproductuser\.html\?(id=\d+|slug=[a-z0-9-]+)$/i.test(cleanHref);
+        const isProduct = /^(\/san-pham\/[a-z0-9-]+|detailproductuser\.html\?(id=\d+|slug=[a-z0-9-]+))$/i.test(cleanHref);
         const isAllowed =
             isProduct ||
-            /^(checkout\.html|cart\.html|warranty\.html|order\.html|index\.html(#repair-center)?)$/i.test(cleanHref) ||
+            /^(\/|\/(gio-hang|thanh-toan|don-hang|bao-hanh)|checkout\.html|cart\.html|warranty\.html|order\.html|index\.html(#repair-center)?|\/#repair-center)$/i.test(cleanHref) ||
             /^https:\/\/vankhuongdev\.id\.vn\/[a-z0-9\-._~:/?#=&]*$/i.test(cleanHref);
         if (!isAllowed) {
             return label;

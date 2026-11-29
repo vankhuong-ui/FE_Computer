@@ -30,13 +30,13 @@ export function initStoreLayout({ activeNav = 'home' } = {}) {
                     <div class="utility-group">
                         <span class="utility-item">
                             <span class="utility-dot"></span>
-                            <a href="index.html#repair-center">Hệ thống 3 chi nhánh trọng điểm · Mở cửa: ${CONFIG.OPEN_HOURS}</a>
+                            <a href="${CONFIG.ROUTES.HOME}#repair-center">Hệ thống 3 chi nhánh trọng điểm · Mở cửa: ${CONFIG.OPEN_HOURS}</a>
                         </span>
                     </div>
                     <div class="utility-group">
                         <span class="utility-item">Mua hàng &amp; Kỹ thuật: <a href="tel:18006889" style="font-weight: 700; color: #FFFFFF;">${CONFIG.HOTLINE}</a></span>
                         <span style="color: #475569;">|</span>
-                        <span class="utility-item"><a href="warranty.html">Tra cứu bảo hành điện tử</a></span>
+                        <span class="utility-item"><a href="${CONFIG.ROUTES.WARRANTY}">Tra cứu bảo hành điện tử</a></span>
                     </div>
                 </div>
             `;
@@ -48,7 +48,7 @@ export function initStoreLayout({ activeNav = 'home' } = {}) {
 
         headerHost.innerHTML = `
             <div class="container header-inner">
-                <a href="index.html" class="brand-logo" aria-label="HK COMPUTER" style="flex-shrink: 0;">
+                <a href="${CONFIG.ROUTES.HOME}" class="brand-logo" aria-label="HK COMPUTER" style="flex-shrink: 0;">
                     <span class="brand-text-col">
                         <span class="brand-title-line" style="font-size: 1.15rem; letter-spacing: -0.02em;">HK COMPUTER</span>
                         <span class="brand-sub-line">Laptop · PC · Phụ kiện</span>
@@ -73,7 +73,7 @@ export function initStoreLayout({ activeNav = 'home' } = {}) {
                         Đặt lịch sửa chữa
                     </button>
 
-                    <a href="cart.html" class="cart-icon-btn" style="width: 38px; height: 38px; border-radius: 10px;" id="headerCartBtn" aria-label="Giỏ hàng" title="Giỏ hàng của bạn">
+                    <a href="${CONFIG.ROUTES.CART}" class="cart-icon-btn" style="width: 38px; height: 38px; border-radius: 10px;" id="headerCartBtn" aria-label="Giỏ hàng" title="Giỏ hàng của bạn">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
                             <line x1="3" y1="6" x2="21" y2="6"></line>
@@ -96,7 +96,7 @@ export function initStoreLayout({ activeNav = 'home' } = {}) {
                 document.getElementById('btnSearch')?.click();
                 document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
             } else {
-                window.location.href = q ? `index.html?q=${encodeURIComponent(q)}#catalog` : 'index.html#catalog';
+                window.location.href = q ? `${CONFIG.ROUTES.HOME}?q=${encodeURIComponent(q)}#catalog` : `${CONFIG.ROUTES.HOME}#catalog`;
             }
         });
     }
@@ -108,7 +108,7 @@ export function initStoreLayout({ activeNav = 'home' } = {}) {
             <div class="container">
                 <div class="footer-grid">
                     <div>
-                        <a href="index.html" class="brand-logo" style="margin-bottom: 12px;">
+                        <a href="${CONFIG.ROUTES.HOME}" class="brand-logo" style="margin-bottom: 12px;">
                             <span class="brand-title-line" style="font-size: 1.05rem;">HK COMPUTER</span>
                         </a>
                         <p style="font-size: var(--text-xs); margin-bottom: 8px;">
@@ -119,20 +119,20 @@ export function initStoreLayout({ activeNav = 'home' } = {}) {
                     <div>
                         <div class="footer-title">Dịch vụ kỹ thuật</div>
                         <ul class="footer-links">
-                            <li><a href="index.html#repair-center">Sửa chữa mainboard &amp; phần cứng</a></li>
-                            <li><a href="index.html#repair-center">Vệ sinh &amp; tra keo tản nhiệt</a></li>
-                            <li><a href="index.html#repair-center">Nâng cấp RAM &amp; SSD NVMe</a></li>
-                            <li><a href="index.html#repair-center">Cài đặt hệ điều hành &amp; phần mềm</a></li>
+                            <li><a href="${CONFIG.ROUTES.HOME}#repair-center">Sửa chữa mainboard &amp; phần cứng</a></li>
+                            <li><a href="${CONFIG.ROUTES.HOME}#repair-center">Vệ sinh &amp; tra keo tản nhiệt</a></li>
+                            <li><a href="${CONFIG.ROUTES.HOME}#repair-center">Nâng cấp RAM &amp; SSD NVMe</a></li>
+                            <li><a href="${CONFIG.ROUTES.HOME}#repair-center">Cài đặt hệ điều hành &amp; phần mềm</a></li>
                         </ul>
                     </div>
 
                     <div>
                         <div class="footer-title">Chính sách &amp; Hỗ trợ</div>
                         <ul class="footer-links">
-                            <li><a href="warranty.html">Tra cứu bảo hành điện tử</a></li>
-                            <li><a href="order.html">Theo dõi &amp; thanh toán đơn hàng</a></li>
-                            <li><a href="profile.html">Sổ địa chỉ &amp; lịch hẹn của tôi</a></li>
-                            <li><a href="index.html#repair-center">Đặt lịch sửa chữa tận nơi</a></li>
+                            <li><a href="${CONFIG.ROUTES.WARRANTY}">Tra cứu bảo hành điện tử</a></li>
+                            <li><a href="${CONFIG.ROUTES.ORDERS}">Theo dõi &amp; thanh toán đơn hàng</a></li>
+                            <li><a href="${CONFIG.ROUTES.PROFILE}">Sổ địa chỉ &amp; lịch hẹn của tôi</a></li>
+                            <li><a href="${CONFIG.ROUTES.HOME}#repair-center">Đặt lịch sửa chữa tận nơi</a></li>
                         </ul>
                     </div>
 

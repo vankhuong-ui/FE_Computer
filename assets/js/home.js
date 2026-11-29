@@ -8,7 +8,7 @@
  */
 
 import { api } from './api.js';
-import { CONFIG } from './config.js';
+import { CONFIG, buildProductPath } from './config.js';
 import { formatVnd } from './utils.js';
 import { initStoreLayout } from './layout.js?v=11';
 import { loadActiveBranches } from './branch-store.js';
@@ -483,9 +483,10 @@ function mountHomeCatalog() {
                     stockSummaryLine
                 });
 
+                const detailHref = buildProductPath(p);
                 return `
                     <article class="tgdd-product-card">
-                        <a href="detailproductuser.html?id=${p.id}" class="tgdd-card-img-wrap">
+                        <a href="${detailHref}" class="tgdd-card-img-wrap">
                             <img src="${img}" alt="${safeName}" loading="lazy" decoding="async" />
                         </a>
 
@@ -493,7 +494,7 @@ function mountHomeCatalog() {
                             ${topBadgeText}
                         </span>
 
-                        <a href="detailproductuser.html?id=${p.id}" class="tgdd-card-title" title="${safeName}">
+                        <a href="${detailHref}" class="tgdd-card-title" title="${safeName}">
                             ${name}
                         </a>
 
@@ -509,7 +510,7 @@ function mountHomeCatalog() {
                             <span>${realAvgRating ? `<span class="tgdd-star">★</span> ${realAvgRating} (${revCount}) • ` : ''}${stockSummaryLine}</span>
                         </div>
 
-                        <a href="detailproductuser.html?id=${p.id}" class="btn ${canBuy ? 'btn-primary' : 'btn-secondary'} btn-sm" style="width: 100%; font-weight: 600; border-radius: 6px; padding: 7px 10px;">
+                        <a href="${detailHref}" class="btn ${canBuy ? 'btn-primary' : 'btn-secondary'} btn-sm" style="width: 100%; font-weight: 600; border-radius: 6px; padding: 7px 10px;">
                             ${canBuy ? 'Xem chi tiết' : 'Xem thông số'}
                         </a>
 

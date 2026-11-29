@@ -6,6 +6,13 @@
     <title>Chi tiết sản phẩm — HK COMPUTER</title>
     <meta name="description" content="Laptop, PC và Phụ kiện công nghệ chính hãng tại HK COMPUTER — Bảo hành điện tử 12-36 tháng." />
     <meta property="og:site_name" content="HK COMPUTER" />
+    <script>
+        if (/^\/(san-pham|admin)\//i.test(window.location.pathname)) {
+            var baseEl = document.createElement('base');
+            baseEl.href = '/';
+            document.head.appendChild(baseEl);
+        }
+    </script>
     <link rel="stylesheet" href="./assets/css/base.css?v=6" />
     <link rel="stylesheet" href="./assets/css/components.css?v=6" />
     <style>
@@ -587,16 +594,16 @@
         import { api } from './assets/js/api.js';
         import { auth } from './assets/js/auth.js';
         import { cart } from './assets/js/cart.js?v=7';
-        import { CONFIG } from './assets/js/config.js';
+        import { CONFIG, buildProductPath, parseProductRouteParams } from './assets/js/config.js';
         import { initStoreLayout } from './assets/js/layout.js?v=7';
         import { toast } from './assets/js/toast.js';
         import { formatPrice, escapeHtml } from './assets/js/utils.js';
         import { buildShareableProductUrl, buildSocialShareLinks, updateProductMetaTags } from './assets/js/product-share.js';
         import './assets/js/chat-widget.js?v=6';
 
-        const urlParams = new URLSearchParams(window.location.search);
-        let productId = urlParams.get('id');
-        const productSlug = urlParams.get('slug')?.trim() || '';
+        const parsedRoute = parseProductRouteParams();
+        let productId = parsedRoute.id;
+        const productSlug = parsedRoute.slug;
         const detailContainer = document.getElementById('productDetailContainer');
         const breadcrumbProductName = document.getElementById('breadcrumbProductName');
         let currentStock = 0;
@@ -951,9 +958,10 @@
                     const safeName = (a.nameProduct || 'Phụ kiện').replace(/"/g, '&quot;');
                     const img = a.image || 'https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=400&q=80';
                     const stock = a.locationStock ?? a.totalStock ?? 1;
+                    const accHref = buildProductPath(a);
                     return `
                         <div style="border:1px solid var(--border); border-radius:8px; padding:12px; display:flex; flex-direction:column; justify-content:space-between; gap:8px; background:var(--surface);">
-                            <a href="detailproductuser.html?id=${a.id}" style="display:flex; align-items:center; gap:10px;">
+                            <a href="${accHref}" style="display:flex; align-items:center; gap:10px;">
                                 <img src="${img}" alt="${safeName}" style="width:54px; height:54px; object-fit:contain; flex-shrink:0;" />
                                 <div style="min-width:0;">
                                     <div style="font-size:12.5px; font-weight:600; color:var(--text-primary); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${a.nameProduct}</div>
@@ -962,7 +970,7 @@
                             </a>
                             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:6px; border-top:1px solid var(--border-subtle);">
                                 <span style="font-size:11px; color:var(--brand-green); font-weight:600;">Sẵn ${stock} sản phẩm</span>
-                                <a href="detailproductuser.html?id=${a.id}" class="btn btn-secondary btn-sm" style="height:28px; font-size:11.5px; font-weight:600;">
+                                <a href="${accHref}" class="btn btn-secondary btn-sm" style="height:28px; font-size:11.5px; font-weight:600;">
                                     Xem chi tiết →
                                 </a>
                             </div>

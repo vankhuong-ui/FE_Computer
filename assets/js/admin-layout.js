@@ -26,32 +26,32 @@ const MENU_GROUPS = [
     {
         label: 'Tổng quan BI',
         items: [
-            { id: 'dashboard', href: 'trangchu-admin.html', label: 'Bảng điều khiển' }
+            { id: 'dashboard', href: CONFIG.ROUTES.ADMIN_DASHBOARD, label: 'Bảng điều khiển' }
         ]
     },
     {
         label: 'Danh mục & Kho',
         items: [
-            { id: 'products', href: 'admin-product.html', label: 'Sản phẩm' },
-            { id: 'categories', href: 'admin-category.html', label: 'Danh mục' },
-            { id: 'brands', href: 'admin-brand.html', label: 'Thương hiệu' },
-            { id: 'branches', href: 'admin-branches.html', label: 'Cơ sở & Chi nhánh' },
-            { id: 'inventory', href: 'admin-inventory.html', label: 'Tồn kho đa cơ sở', badgeKey: 'lowStockCount' }
+            { id: 'products', href: CONFIG.ROUTES.ADMIN_PRODUCTS, label: 'Sản phẩm' },
+            { id: 'categories', href: CONFIG.ROUTES.ADMIN_CATEGORIES, label: 'Danh mục' },
+            { id: 'brands', href: CONFIG.ROUTES.ADMIN_BRANDS, label: 'Thương hiệu' },
+            { id: 'branches', href: CONFIG.ROUTES.ADMIN_BRANCHES, label: 'Cơ sở & Chi nhánh' },
+            { id: 'inventory', href: CONFIG.ROUTES.ADMIN_INVENTORY, label: 'Tồn kho đa cơ sở', badgeKey: 'lowStockCount' }
         ]
     },
     {
         label: 'Kinh doanh & Dịch vụ',
         items: [
-            { id: 'orders', href: 'admin-orders.html', label: 'Đơn hàng', badgeKey: 'unpaidOrders' },
-            { id: 'payments', href: 'admin-payment.html', label: 'Thanh toán' },
-            { id: 'repairs', href: 'admin-repairs.html', label: 'Lịch hẹn sửa chữa', badgeKey: 'pendingRepairs' },
-            { id: 'warranty', href: 'admin-warranty.html', label: 'Bảo hành điện tử', badgeKey: 'pendingWarranties' }
+            { id: 'orders', href: CONFIG.ROUTES.ADMIN_ORDERS, label: 'Đơn hàng', badgeKey: 'unpaidOrders' },
+            { id: 'payments', href: CONFIG.ROUTES.ADMIN_PAYMENTS, label: 'Thanh toán' },
+            { id: 'repairs', href: CONFIG.ROUTES.ADMIN_REPAIRS, label: 'Lịch hẹn sửa chữa', badgeKey: 'pendingRepairs' },
+            { id: 'warranty', href: CONFIG.ROUTES.ADMIN_WARRANTY, label: 'Bảo hành điện tử', badgeKey: 'pendingWarranties' }
         ]
     },
     {
         label: 'Người dùng',
         items: [
-            { id: 'accounts', href: 'admin-account.html', label: 'Tài khoản' }
+            { id: 'accounts', href: CONFIG.ROUTES.ADMIN_ACCOUNTS, label: 'Tài khoản' }
         ]
     }
 ];
@@ -87,7 +87,7 @@ export function initAdminLayout({ active = 'dashboard', title = 'Bảng điều 
     if (sidebarHost) {
         sidebarHost.className = 'admin-sidebar';
         sidebarHost.innerHTML = `
-            <a href="trangchu-admin.html" class="admin-brand">
+            <a href="${CONFIG.ROUTES.ADMIN_DASHBOARD}" class="admin-brand">
                 <span class="admin-brand-logo">HK</span>
                 <span>HK COMPUTER</span>
                 <span class="admin-brand-tag">Paper</span>
@@ -142,7 +142,7 @@ export function initAdminLayout({ active = 'dashboard', title = 'Bảng điều 
                 <span class="admin-topbar-date tabular-nums">${todayText}</span>
             </div>
             <div class="admin-topbar-right">
-                <a href="index.html" class="btn btn-outline btn-sm admin-topbar-store-btn" title="Xem giao diện cửa hàng">
+                <a href="${CONFIG.ROUTES.HOME}" class="btn btn-outline btn-sm admin-topbar-store-btn" title="Xem giao diện cửa hàng">
                     <span>Cửa hàng</span>
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
                 </a>
