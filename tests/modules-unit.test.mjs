@@ -10,6 +10,7 @@ import { inferCategoryGroup, parseSpecTags } from '../assets/js/home.js';
 import { getBranchOpenStatus } from '../assets/js/home-repair.js';
 import { formatChatMarkdown } from '../assets/js/chat-widget.js';
 import { checkReviewCommentClient } from '../assets/js/review-moderation.js';
+import { buildShareableProductUrl, buildSocialShareLinks } from '../assets/js/product-share.js';
 
 test('FALLBACK_BRANCHES matches backend 3 core branches 1:1 and documents fallback source', () => {
     resetBranchStoreForTest();
@@ -140,4 +141,18 @@ test('getBranchOpenStatus computes live branch open/closed label from openingHou
     const alwaysOpen = getBranchOpenStatus('0:00 - 23:59');
     assert.equal(alwaysOpen.open, true);
     assert.equal(alwaysOpen.label, 'Đang mở cửa');
+});
+
+test('product-share builds clean slug URLs for production and query URLs for localhost', () => {
+    const prod = { id: 7, slug: 'laptop-dell-latitude-7490', nameProduct: 'Dell Latitude 7490', price: 8990000 };
+    assert.equal(
+        buildShareableProductUrl(prod, { origin: 'http://localhost:5500', hostname: 'localhost' }),
+        'http://localhost:5500/detailproductuser.html?slug=laptop-dell-latitude-7490'
+    );
+    assert.equal(
+        buildShareableProductUrl(prod, { origin: 'https://vankhuongdev.id.vn', hostname: 'vankhuongdev.id.vn' }),
+        'https://vankhuongdev.id.vn/san-pham/laptop-dell-latitude-7490'
+    );
+    const links = buildSocialShareLinks('https://vankhuongdev.id.vn/san-pham/laptop-dell-latitude-7490', prod.nameProduct, prod.price);
+    assert.ok(links.facebook.includes('facebook.com/sharer'));
 });
