@@ -15,6 +15,7 @@ import { loadActiveBranches } from './branch-store.js';
 import { mountLocationModal, updateHeaderLocationPillLabel } from './location-modal.js';
 import { mountQuickRepairModal, openQuickRepairModal } from './quick-repair-modal.js';
 import { mountMobileBottomNav, syncMobileCartBadge } from './mobile-nav.js';
+import { mountNotificationBell } from './notification-bell.js';
 
 export function initStoreLayout({ activeNav = 'home' } = {}) {
     const headerHost = document.getElementById('appHeader');
@@ -72,6 +73,8 @@ export function initStoreLayout({ activeNav = 'home' } = {}) {
                     <button type="button" id="btnHeaderQuickRepair" class="btn btn-accent btn-sm" style="height: 38px; border-radius: 999px; padding: 0 16px; font-weight: 600;">
                         Đặt lịch sửa chữa
                     </button>
+
+                    <div id="headerNotifArea"></div>
 
                     <a href="${CONFIG.ROUTES.CART}" class="cart-icon-btn" style="width: 38px; height: 38px; border-radius: 10px;" id="headerCartBtn" aria-label="Giỏ hàng" title="Giỏ hàng của bạn">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -176,6 +179,7 @@ export function initStoreLayout({ activeNav = 'home' } = {}) {
     loadActiveBranches();
     theme.init();
     auth.initHeaderNav();
+    mountNotificationBell(document.getElementById('headerNotifArea'), { isAdminPortal: false });
     cart.updateHeaderBadge();
     syncMobileCartBadge();
 }

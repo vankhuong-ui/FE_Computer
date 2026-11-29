@@ -11,6 +11,7 @@ import { getBranchOpenStatus } from '../assets/js/home-repair.js';
 import { formatChatMarkdown } from '../assets/js/chat-widget.js';
 import { checkReviewCommentClient } from '../assets/js/review-moderation.js';
 import { buildShareableProductUrl, buildSocialShareLinks } from '../assets/js/product-share.js';
+import { formatRelativeTime, resolveNotificationTarget } from '../assets/js/notification-bell.js';
 
 test('FALLBACK_BRANCHES matches backend 3 core branches 1:1 and documents fallback source', () => {
     resetBranchStoreForTest();
@@ -175,4 +176,13 @@ test('config buildProductPath and parseProductRouteParams support clean /san-pha
         parseProductRouteParams({ pathname: '/detailproductuser.html', search: '?id=5' }),
         { id: '5', slug: '' }
     );
+});
+
+test('notification-bell formats relative timestamps and resolves target routes cleanly', () => {
+    const baseNow = new Date('2026-11-29T16:00:00Z').getTime();
+    assert.equal(formatRelativeTime('2026-11-29T15:59:40Z', baseNow), 'Vừa xong');
+    assert.equal(formatRelativeTime('2026-11-29T15:45:00Z', baseNow), '15 phút trước');
+    assert.equal(formatRelativeTime('2026-11-29T13:00:00Z', baseNow), '3 giờ trước');
+    assert.equal(resolveNotificationTarget('order.html'), CONFIG.ROUTES.ORDERS);
+    assert.equal(resolveNotificationTarget('admin-orders.html'), CONFIG.ROUTES.ADMIN_ORDERS);
 });

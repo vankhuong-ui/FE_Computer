@@ -7,6 +7,7 @@ import { theme } from './theme.js?v=6';
 import { auth } from './auth.js';
 import { api } from './api.js';
 import { CONFIG } from './config.js';
+import { mountNotificationBell } from './notification-bell.js';
 
 const ICONS = {
     dashboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>',
@@ -146,6 +147,7 @@ export function initAdminLayout({ active = 'dashboard', title = 'Bảng điều 
                     <span>Cửa hàng</span>
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
                 </a>
+                <div id="adminNotifArea"></div>
                 <div id="authNavArea"></div>
             </div>
         `;
@@ -158,5 +160,6 @@ export function initAdminLayout({ active = 'dashboard', title = 'Bảng điều 
 
     theme.init();
     auth.initHeaderNav();
+    mountNotificationBell(document.getElementById('adminNotifArea'), { isAdminPortal: true });
     hydrateSidebarBadges();
 }

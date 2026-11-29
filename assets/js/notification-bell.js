@@ -1,0 +1,278 @@
+/**
+ * notification-bell.js - In-App Notification Bell, Unread Badge & Dropdown Feed
+ * Supports both Customer Storefront Header and Admin Portal Topbar
+ */
+
+import { api } from './api.js';
+import { auth } from './auth.js';
+import { CONFIG } from './config.js';
+import { escapeHtml } from './utils.js';
+
+export function formatRelativeTime(dateInput, nowMs = Date.now()) {
+    if (!dateInput) return '';
+    const ts = new Date(dateInput).getTime();
+    if (Number.isNaN(ts)) return '';
+    const diffSec = Math.max(0, Math.floor((nowMs - ts) / 1000));
+    if (diffSec < 45) return 'Vừa xong';
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin} phút trước`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr} giờ trước`;
+    const diffDay = Math.floor(diffHr / 24);
+    if (diffDay < 7) return `${diffDay} ngày trước`;
+    return new Date(ts).toLocaleDateString('vi-VN');
+}
+
+export function resolveNotificationTarget(rawUrl) {
+    if (!rawUrl) return CONFIG.ROUTES.HOME;
+    const clean = String(rawUrl).trim();
+    const map = {
+        'order.html': CONFIG.ROUTES.ORDERS,
+        'warranty.html': CONFIG.ROUTES.WARRANTY,
+        'profile.html': CONFIG.ROUTES.PROFILE,
+        'cart.html': CONFIG.ROUTES.CART,
+        'admin-orders.html': CONFIG.ROUTES.ADMIN_ORDERS,
+        'admin-payment.html': CONFIG.ROUTES.ADMIN_PAYMENTS,
+        'admin-warranty.html': CONFIG.ROUTES.ADMIN_WARRANTY,
+        'admin-repairs.html': CONFIG.ROUTES.ADMIN_REPAIRS,
+        'admin-product.html': CONFIG.ROUTES.ADMIN_PRODUCTS
+    };
+    return map[clean] || clean;
+}
+
+function getTypeMeta(type) {
+    const t = String(type || '').toUpperCase();
+    if (t === 'PAYMENT') return { label: 'Giao dịch', color: '#059669', bg: 'rgba(5,150,105,0.12)' };
+    if (t === 'ORDER') return { label: 'Đơn hàng', color: '#288AD6', bg: 'rgba(40,138,214,0.12)' };
+    if (t === 'WARRANTY') return { label: 'Bảo hành', color: '#D97706', bg: 'rgba(217,119,6,0.12)' };
+    if (t === 'REPAIR') return { label: 'Sửa chữa', color: '#7C3AED', bg: 'rgba(124,58,237,0.12)' };
+    return { label: 'Hệ thống', color: '#475467', bg: 'rgba(71,84,103,0.12)' };
+}
+
+function ensureBellStyles() {
+    if (typeof document === 'undefined' || document.getElementById('hkNotificationBellStyle')) return;
+    const style = document.createElement('style');
+    style.id = 'hkNotificationBellStyle';
+    style.textContent = `
+        .hk-notif-wrap { position: relative; display: inline-flex; align-items: center; }
+        .hk-notif-btn {
+            position: relative;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            border: 1px solid var(--border, #E2E8F0);
+            background: var(--surface, #FFFFFF);
+            color: var(--text-primary, #1E293B);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: border-color 150ms ease, background-color 150ms ease;
+        }
+        .hk-notif-btn:hover { border-color: #288AD6; color: #288AD6; }
+        .hk-notif-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: #EF4444;
+            color: #FFFFFF;
+            font-size: 10.5px;
+            font-weight: 700;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+        .hk-notif-dropdown {
+            display: none;
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            width: 350px;
+            max-width: calc(100vw - 24px);
+            background: var(--surface, #FFFFFF);
+            border: 1px solid var(--border, #E2E8F0);
+            border-radius: 12px;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+            z-index: 1200;
+            overflow: hidden;
+        }
+        .hk-notif-dropdown.open { display: block; }
+        .hk-notif-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border, #E2E8F0);
+        }
+        .hk-notif-list { max-height: 360px; overflow-y: auto; }
+        .hk-notif-item {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 11px 14px;
+            border: none;
+            border-bottom: 1px solid var(--border-subtle, #F1F5F9);
+            background: transparent;
+            cursor: pointer;
+            transition: background-color 140ms ease;
+        }
+        .hk-notif-item:hover { background: var(--surface-subtle, #F8FAFC); }
+        .hk-notif-item.unread { background: rgba(40, 138, 214, 0.06); }
+    `;
+    document.head.appendChild(style);
+}
+
+export function mountNotificationBell(hostEl, { isAdminPortal = false } = {}) {
+    if (typeof document === 'undefined' || !hostEl) return;
+    ensureBellStyles();
+
+    const shouldRender = () => {
+        if (!auth.isAuthenticated()) return false;
+        if (isAdminPortal) return auth.isAdmin();
+        return !auth.isAdmin();
+    };
+
+    let currentItems = [];
+    let unreadCount = 0;
+
+    function renderShell() {
+        if (!shouldRender()) {
+            hostEl.innerHTML = '';
+            return;
+        }
+
+        hostEl.innerHTML = `
+            <div class="hk-notif-wrap" id="hkNotifWrapper">
+                <button type="button" class="hk-notif-btn" id="hkNotifBtn" aria-label="Thông báo" title="Thông báo đơn hàng &amp; giao dịch">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                    </svg>
+                    <span class="hk-notif-badge tabular-nums" id="hkNotifUnreadBadge">0</span>
+                </button>
+                <div class="hk-notif-dropdown" id="hkNotifDropdown">
+                    <div class="hk-notif-head">
+                        <strong style="font-size: 13.5px; color: var(--text-primary);">Thông báo</strong>
+                        <button type="button" id="hkBtnMarkAllRead" style="background:none; border:none; color:#288AD6; font-size:12px; font-weight:600; cursor:pointer; padding:0;">
+                            Đánh dấu đã đọc
+                        </button>
+                    </div>
+                    <div class="hk-notif-list" id="hkNotifList">
+                        <div style="padding: 24px 16px; text-align: center; font-size: 12.5px; color: var(--text-secondary);">Đang tải thông báo...</div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        const btn = hostEl.querySelector('#hkNotifBtn');
+        const dropdown = hostEl.querySelector('#hkNotifDropdown');
+        const wrapper = hostEl.querySelector('#hkNotifWrapper');
+        const markAllBtn = hostEl.querySelector('#hkBtnMarkAllRead');
+
+        btn?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = dropdown.classList.toggle('open');
+            if (isOpen) {
+                fetchNotifications();
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (wrapper && !wrapper.contains(e.target)) {
+                dropdown?.classList.remove('open');
+            }
+        });
+
+        markAllBtn?.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            try {
+                await api.patch(CONFIG.ENDPOINTS.NOTIFICATIONS.MARK_ALL_READ);
+                unreadCount = 0;
+                currentItems = currentItems.map(i => ({ ...i, isRead: true }));
+                renderFeedList();
+            } catch (_) {}
+        });
+
+        fetchNotifications();
+    }
+
+    function updateBadge() {
+        const badge = hostEl.querySelector('#hkNotifUnreadBadge');
+        if (!badge) return;
+        badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+        badge.style.display = unreadCount > 0 ? 'inline-flex' : 'none';
+    }
+
+    function renderFeedList() {
+        updateBadge();
+        const listEl = hostEl.querySelector('#hkNotifList');
+        if (!listEl) return;
+
+        if (!currentItems.length) {
+            listEl.innerHTML = `
+                <div style="padding: 28px 16px; text-align: center; font-size: 12.5px; color: var(--text-secondary);">
+                    Chưa có thông báo giao dịch hoặc đơn hàng nào.
+                </div>
+            `;
+            return;
+        }
+
+        listEl.innerHTML = currentItems.map(item => {
+            const meta = getTypeMeta(item.type);
+            const unread = !item.isRead;
+            return `
+                <button type="button" class="hk-notif-item ${unread ? 'unread' : ''}" data-notif-id="${item.id}" data-notif-url="${escapeHtml(item.targetUrl || '')}">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
+                        <span style="font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:4px; color:${meta.color}; background:${meta.bg};">${meta.label}</span>
+                        <span style="font-size:11px; color:var(--text-muted, #94A3B8);" class="tabular-nums">${escapeHtml(formatRelativeTime(item.createdAt))}</span>
+                    </div>
+                    <div style="font-size:12.5px; font-weight:${unread ? '700' : '600'}; color:var(--text-primary); margin-bottom:2px; line-height:1.35;">
+                        ${escapeHtml(item.title || '')}
+                    </div>
+                    <div style="font-size:12px; color:var(--text-secondary); line-height:1.45;">
+                        ${escapeHtml(item.message || '')}
+                    </div>
+                </button>
+            `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-notif-id]').forEach(rowBtn => {
+            rowBtn.addEventListener('click', async () => {
+                const id = Number(rowBtn.dataset.notifId);
+                const rawTarget = rowBtn.dataset.notifUrl;
+                try {
+                    await api.patch(CONFIG.ENDPOINTS.NOTIFICATIONS.MARK_READ(id));
+                } catch (_) {}
+                window.location.href = resolveNotificationTarget(rawTarget);
+            });
+        });
+    }
+
+    async function fetchNotifications() {
+        if (!shouldRender()) return null;
+        try {
+            const data = await api.get(CONFIG.ENDPOINTS.NOTIFICATIONS.LIST, { page: 0, size: 15 }, { retries: 1 });
+            unreadCount = Number(data?.unreadCount || 0);
+            currentItems = Array.isArray(data?.items) ? data.items : [];
+            renderFeedList();
+            return data;
+        } catch (_) {
+            return null;
+        }
+    }
+
+    renderShell();
+
+    window.addEventListener('hk:auth-changed', () => {
+        renderShell();
+    });
+
+    window.__hkRefreshNotifications = fetchNotifications;
+    return { refresh: fetchNotifications };
+}

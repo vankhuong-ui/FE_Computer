@@ -221,6 +221,11 @@ export const CONFIG = {
         CHAT_AI: {
             SEND: '/api/chat',
         },
+        NOTIFICATIONS: {
+            LIST: '/api/notifications',
+            MARK_READ: (id) => `/api/notifications/${id}/read`,
+            MARK_ALL_READ: '/api/notifications/read-all',
+        },
         ADMIN_DASHBOARD: {
             SUMMARY: '/api/admin/dashboard/summary',
         }
