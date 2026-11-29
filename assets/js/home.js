@@ -10,7 +10,7 @@
 import { api } from './api.js';
 import { CONFIG, buildProductPath } from './config.js';
 import { formatVnd } from './utils.js';
-import { initStoreLayout } from './layout.js?v=11';
+import { initStoreLayout } from './layout.js?v=13';
 import { loadActiveBranches } from './branch-store.js';
 import { createProductComparator } from './product-compare.js';
 import { initHomeRepairCenter, syncHomeRepairBranches } from './home-repair.js';
@@ -125,15 +125,16 @@ function mountHomeCatalog() {
 
     const productsGrid = document.getElementById('productsGrid');
     const paginationBar = document.getElementById('paginationBar');
-    const groupTypeTabs = document.getElementById('groupTypeTabs');
-    const categoryPills = document.getElementById('categoryPills');
-    const brandPills = document.getElementById('brandPills');
-    const priceRangePills = document.getElementById('priceRangePills');
-    const sortLinksGroup = document.getElementById('sortLinksGroup');
+    const priceSelect = document.getElementById('priceSelect');
+    const brandFilter = document.getElementById('brandFilter');
+    const categoryFilter = document.getElementById('categoryFilter');
+    const groupTypeSelect = document.getElementById('groupTypeSelect');
+    const sortSelect = document.getElementById('sortSelect');
     const searchInput = document.getElementById('searchInput');
     const btnResetFilter = document.getElementById('btnResetFilter');
     const catalogStatus = document.getElementById('catalogStatus');
     const catalogLocationText = document.getElementById('catalogLocationText');
+    const btnCatalogLocation = document.getElementById('btnCatalogLocation');
     const chkInStockOnly = document.getElementById('chkInStockOnly');
     const lblInStockOnly = document.getElementById('lblInStockOnly');
     const txtInStockOnly = document.getElementById('txtInStockOnly');
@@ -144,30 +145,21 @@ function mountHomeCatalog() {
             productsGrid?.querySelectorAll('[data-compare-id]').forEach(btn => {
                 const active = comparator.isSelected(Number(btn.dataset.compareId));
                 btn.classList.toggle('active', active);
-                btn.textContent = active ? '✓ Đã chọn so sánh' : '+ So sánh cấu hình';
+                btn.textContent = active ? '✓ So sánh' : '+ So sánh';
             });
         }
     });
 
     function renderPricePills() {
-        if (!priceRangePills) return;
+        if (!priceSelect) return;
         const list = selectedGroup === 'ACCESSORY' ? PRICE_PRESETS.ACCESSORY : PRICE_PRESETS.DEFAULT;
         if (!list.some(p => p.key === selectedPriceKey)) {
             selectedPriceKey = '';
         }
-        priceRangePills.innerHTML = list.map(p => `
-            <button type="button" class="tgdd-price-pill ${p.key === selectedPriceKey ? 'active' : ''}" data-price-key="${p.key}">
-                ${p.label}
-            </button>
-        `).join('');
-
-        priceRangePills.querySelectorAll('[data-price-key]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                selectedPriceKey = (selectedPriceKey === btn.dataset.priceKey) ? '' : btn.dataset.priceKey;
-                renderPricePills();
-                loadProducts(0);
-            });
-        });
+        priceSelect.innerHTML = list.map(p =>
+            `<option value="${p.key}" ${p.key === selectedPriceKey ? 'selected' : ''}>${p.key === '' ? 'Mức giá' : p.label}</option>`
+        ).join('');
+        priceSelect.classList.toggle('active', Boolean(selectedPriceKey));
     }
 
     function renderFilterPills() {
@@ -176,29 +168,15 @@ function mountHomeCatalog() {
             return inferCategoryGroup(c) === selectedGroup;
         });
 
-        if (categoryPills) {
-            const trendIcon = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>`;
-            categoryPills.innerHTML = visibleCategories.map(c => {
+        if (categoryFilter) {
+            categoryFilter.innerHTML = `<option value="">Nhu cầu sử dụng</option>` + visibleCategories.map(c => {
                 const cName = c.nameCategories || c.name || 'Danh mục';
-                const active = String(selectedCategory) === String(c.id);
-                return `
-                    <button type="button" class="tgdd-cat-pill ${active ? 'active' : ''}" data-cat="${c.id}">
-                        ${trendIcon}
-                        <span>${cName}</span>
-                    </button>
-                `;
+                return `<option value="${c.id}" ${String(selectedCategory) === String(c.id) ? 'selected' : ''}>${cName}</option>`;
             }).join('');
-
-            categoryPills.querySelectorAll('[data-cat]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    selectedCategory = (String(selectedCategory) === btn.dataset.cat) ? '' : btn.dataset.cat;
-                    renderFilterPills();
-                    loadProducts(0);
-                });
-            });
+            categoryFilter.classList.toggle('active', Boolean(selectedCategory));
         }
 
-        if (brandPills) {
+        if (brandFilter) {
             const accessoryBrandSet = new Set(['LOGITECH', 'KEYCHRON', 'HYPERX', 'KINGSTON', 'SAMSUNG', 'ANKER']);
             const visibleBrands = allBrands.filter(b => {
                 const upper = (b.nameBrands || b.name || '').toUpperCase();
@@ -211,41 +189,25 @@ function mountHomeCatalog() {
                 return true;
             });
 
-            brandPills.innerHTML = visibleBrands.map(b => {
+            brandFilter.innerHTML = `<option value="">Thương hiệu</option>` + visibleBrands.map(b => {
                 const bName = b.nameBrands || b.name || 'Hãng';
-                const bColor = BRAND_COLORS[bName.toUpperCase()] || '';
-                const active = String(selectedBrand) === String(b.id);
-                return `
-                    <button type="button" class="tgdd-brand-pill ${active ? 'active' : ''}" data-brand="${b.id}" style="${!active && bColor ? `color:${bColor};` : ''}">
-                        ${bName}
-                    </button>
-                `;
+                return `<option value="${b.id}" ${String(selectedBrand) === String(b.id) ? 'selected' : ''}>${bName}</option>`;
             }).join('');
-
-            brandPills.querySelectorAll('[data-brand]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    selectedBrand = (String(selectedBrand) === btn.dataset.brand) ? '' : btn.dataset.brand;
-                    renderFilterPills();
-                    loadProducts(0);
-                });
-            });
+            brandFilter.classList.toggle('active', Boolean(selectedBrand));
         }
     }
 
     function syncLocationBarUI() {
         const loc = CONFIG.getSelectedLocation();
+        const hasLoc = Boolean(loc.branchId || loc.city);
         if (catalogLocationText) {
-            catalogLocationText.textContent = loc.label || 'Toàn quốc';
+            catalogLocationText.textContent = hasLoc ? loc.label : 'Cơ sở: Toàn quốc';
+        }
+        if (btnCatalogLocation) {
+            btnCatalogLocation.classList.toggle('active', hasLoc);
         }
         if (txtInStockOnly) {
-            if (loc.branchName) {
-                const shortBranch = loc.branchName.replace('HK COMPUTER - ', '');
-                txtInStockOnly.textContent = `Chỉ hàng có sẵn tại ${shortBranch}`;
-            } else if (loc.city) {
-                txtInStockOnly.textContent = `Chỉ hàng có sẵn tại ${loc.city}`;
-            } else {
-                txtInStockOnly.textContent = 'Chỉ hiện sản phẩm còn hàng';
-            }
+            txtInStockOnly.textContent = hasLoc ? 'Còn tại cơ sở' : 'Còn hàng';
         }
         if (lblInStockOnly) {
             lblInStockOnly.classList.toggle('active', inStockOnly);
@@ -253,12 +215,14 @@ function mountHomeCatalog() {
     }
 
     function syncGroupAndSortUI() {
-        groupTypeTabs?.querySelectorAll('[data-group]').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.group === selectedGroup);
-        });
-        sortLinksGroup?.querySelectorAll('[data-sort]').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.sort === sortMode);
-        });
+        if (groupTypeSelect) {
+            groupTypeSelect.value = selectedGroup;
+            groupTypeSelect.classList.toggle('active', selectedGroup !== 'ALL');
+        }
+        if (sortSelect) {
+            sortSelect.value = sortMode;
+            sortSelect.classList.toggle('active', sortMode !== 'featured');
+        }
     }
 
     async function loadFilters() {
@@ -484,41 +448,33 @@ function mountHomeCatalog() {
                 });
 
                 const detailHref = buildProductPath(p);
+                const specSuffix = p.specs && !name.toLowerCase().includes('ram') && !name.toLowerCase().includes('ssd')
+                    ? ` (${String(p.specs).replace(/\s*\|\s*/g, ' / ')})`
+                    : '';
+                const displayTitle = `${name}${specSuffix}`;
+
                 return `
-                    <article class="tgdd-product-card">
-                        <a href="${detailHref}" class="tgdd-card-img-wrap">
+                    <article class="onlap-product-card">
+                        <a href="${detailHref}" class="onlap-card-img-wrap">
                             <img src="${img}" alt="${safeName}" loading="lazy" decoding="async" />
                         </a>
 
-                        <span class="tgdd-installment-tag ${topBadgeOut ? 'out' : ''}">
-                            ${topBadgeText}
-                        </span>
-
-                        <a href="${detailHref}" class="tgdd-card-title" title="${safeName}">
-                            ${name}
+                        <a href="${detailHref}" class="onlap-card-title" title="${displayTitle.replace(/"/g, '&quot;')}">
+                            ${displayTitle}
                         </a>
 
-                        <div class="tgdd-spec-chips">
-                            ${hwTags.map(t => `<span class="tgdd-spec-chip" title="${t.replace(/"/g, '&quot;')}">${t}</span>`).join('')}
+                        <div class="onlap-card-price tabular-nums">${formatVnd(price)}</div>
+
+                        <div class="onlap-card-meta">
+                            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                                <span class="onlap-stock-dot" style="background:${topBadgeOut ? '#EF4444' : '#16A34A'};"></span>${stockSummaryLine}
+                            </span>
+                            ${groupType !== 'ACCESSORY' ? `
+                                <button type="button" class="onlap-compare-link ${isCompared ? 'active' : ''}" data-compare-id="${p.id}">
+                                    ${isCompared ? '✓ So sánh' : '+ So sánh'}
+                                </button>
+                            ` : ''}
                         </div>
-
-                        <div class="tgdd-price-block">
-                            <div class="tgdd-price-current tabular-nums">${formatVnd(price)}</div>
-                        </div>
-
-                        <div class="tgdd-rating-row">
-                            <span>${realAvgRating ? `<span class="tgdd-star">★</span> ${realAvgRating} (${revCount}) • ` : ''}${stockSummaryLine}</span>
-                        </div>
-
-                        <a href="${detailHref}" class="btn ${canBuy ? 'btn-primary' : 'btn-secondary'} btn-sm" style="width: 100%; font-weight: 600; border-radius: 6px; padding: 7px 10px;">
-                            ${canBuy ? 'Xem chi tiết' : 'Xem thông số'}
-                        </a>
-
-                        ${groupType !== 'ACCESSORY' ? `
-                            <button type="button" class="btn-compare-toggle ${isCompared ? 'active' : ''}" data-compare-id="${p.id}">
-                                ${isCompared ? '✓ Đã chọn so sánh' : '+ So sánh cấu hình'}
-                            </button>
-                        ` : ''}
                     </article>
                 `;
             }).join('');
@@ -553,19 +509,40 @@ function mountHomeCatalog() {
         }
     }
 
-    groupTypeTabs?.querySelectorAll('[data-group]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            selectedGroup = btn.dataset.group || 'ALL';
-            selectedCategory = '';
-            selectedBrand = '';
-            selectedPriceKey = '';
-            renderFilterPills();
-            renderPricePills();
-            loadProducts(0);
-        });
+    priceSelect?.addEventListener('change', () => {
+        selectedPriceKey = priceSelect.value || '';
+        priceSelect.classList.toggle('active', Boolean(selectedPriceKey));
+        loadProducts(0);
     });
 
-    document.getElementById('btnCatalogLocation')?.addEventListener('click', () => {
+    brandFilter?.addEventListener('change', () => {
+        selectedBrand = brandFilter.value || '';
+        brandFilter.classList.toggle('active', Boolean(selectedBrand));
+        loadProducts(0);
+    });
+
+    categoryFilter?.addEventListener('change', () => {
+        selectedCategory = categoryFilter.value || '';
+        categoryFilter.classList.toggle('active', Boolean(selectedCategory));
+        loadProducts(0);
+    });
+
+    groupTypeSelect?.addEventListener('change', () => {
+        selectedGroup = groupTypeSelect.value || 'ALL';
+        selectedCategory = '';
+        selectedBrand = '';
+        selectedPriceKey = '';
+        renderFilterPills();
+        renderPricePills();
+        loadProducts(0);
+    });
+
+    sortSelect?.addEventListener('change', () => {
+        sortMode = sortSelect.value || 'featured';
+        loadProducts(0);
+    });
+
+    btnCatalogLocation?.addEventListener('click', () => {
         window.openHkLocationModal?.();
     });
 
@@ -576,13 +553,6 @@ function mountHomeCatalog() {
 
     window.addEventListener('hk:location-changed', () => {
         loadProducts(0);
-    });
-
-    sortLinksGroup?.querySelectorAll('[data-sort]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            sortMode = btn.dataset.sort || 'featured';
-            loadProducts(0);
-        });
     });
 
     document.getElementById('btnSearch')?.addEventListener('click', () => {

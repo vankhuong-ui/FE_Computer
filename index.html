@@ -4,17 +4,238 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>HK COMPUTER — Laptop, PC Chính hãng &amp; Đặt lịch Sửa chữa</title>
-    <link rel="stylesheet" href="./assets/css/base.css?v=10" />
-    <link rel="stylesheet" href="./assets/css/components.css?v=10" />
+    <link rel="stylesheet" href="./assets/css/base.css?v=15" />
+    <link rel="stylesheet" href="./assets/css/components.css?v=15" />
     <style>
         body {
-            background-color: #F2F4F7;
-        }
-        [data-theme="dark"] body {
-            background-color: var(--canvas);
+            background-color: #FFFFFF;
         }
 
-        /* 1. Breadcrumb count line (TGDD style: "Trang chủ > 456 Laptop & PC") */
+        /* 1. Sleek Onlap-Style Horizontal Dropdown Filter Strip */
+        .onlap-filter-strip {
+            background: #FFFFFF;
+            border-bottom: 1px solid #EAEAEA;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
+            padding: 12px 0;
+            position: relative;
+            z-index: 20;
+        }
+
+        .onlap-filter-inner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .onlap-filter-select,
+        .onlap-filter-btn {
+            appearance: none;
+            -webkit-appearance: none;
+            height: 36px;
+            padding: 0 30px 0 14px;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            background-color: #F1F1F1;
+            color: #222222;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            outline: none;
+            transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+            white-space: nowrap;
+        }
+
+        .onlap-filter-select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='%23475569'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+        }
+
+        .onlap-filter-select:hover,
+        .onlap-filter-btn:hover {
+            background-color: #E7E9EC;
+        }
+
+        .onlap-filter-select.active,
+        .onlap-filter-btn.active {
+            background-color: #EBF5FF;
+            border-color: #2AA3DE;
+            color: #0284C7;
+            font-weight: 600;
+        }
+
+        .onlap-filter-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0 14px;
+        }
+
+        .onlap-repair-pill {
+            display: inline-flex;
+            align-items: center;
+            height: 36px;
+            padding: 0 14px;
+            border-radius: 6px;
+            background: #FFF7ED;
+            border: 1px solid #FED7AA;
+            color: #EA580C;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: all 150ms ease;
+        }
+
+        .onlap-repair-pill:hover {
+            background: #FFEDD5;
+        }
+
+        @media (max-width: 760px) {
+            .onlap-filter-inner {
+                justify-content: flex-start;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                padding-bottom: 2px;
+                -webkit-overflow-scrolling: touch;
+            }
+            .onlap-filter-select,
+            .onlap-filter-btn,
+            .onlap-repair-pill {
+                flex-shrink: 0;
+            }
+        }
+
+        /* 2. Seamless Pure-White 5-Column Hairline Grid (Exact onlap.vn look) */
+        .onlap-catalog-section {
+            background: #FFFFFF;
+            margin-bottom: 36px;
+        }
+
+        .onlap-products-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0;
+            border-top: 1px solid #EFEFEF;
+            border-left: 1px solid #EFEFEF;
+            background: #FFFFFF;
+        }
+
+        @media (max-width: 1180px) {
+            .onlap-products-grid { grid-template-columns: repeat(4, 1fr); }
+        }
+        @media (max-width: 920px) {
+            .onlap-products-grid { grid-template-columns: repeat(3, 1fr); }
+        }
+        @media (max-width: 640px) {
+            .onlap-products-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        .onlap-product-card {
+            background: #FFFFFF;
+            border-right: 1px solid #EFEFEF;
+            border-bottom: 1px solid #EFEFEF;
+            padding: 20px 18px 16px;
+            display: flex;
+            flex-direction: column;
+            transition: box-shadow 200ms ease, z-index 0s;
+            position: relative;
+        }
+
+        .onlap-product-card:hover {
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            z-index: 2;
+        }
+
+        .onlap-card-img-wrap {
+            width: 100%;
+            height: 185px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+            overflow: hidden;
+        }
+
+        .onlap-card-img-wrap img {
+            max-width: 94%;
+            max-height: 175px;
+            object-fit: contain;
+            transition: transform 260ms ease;
+        }
+
+        .onlap-product-card:hover .onlap-card-img-wrap img {
+            transform: translateY(-4px) scale(1.02);
+        }
+
+        .onlap-card-title {
+            font-size: 13.5px;
+            font-weight: 400;
+            color: #222222;
+            line-height: 1.45;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            min-height: 39px;
+            margin-bottom: 8px;
+            transition: color 150ms ease;
+        }
+
+        .onlap-product-card:hover .onlap-card-title {
+            color: #0284C7;
+        }
+
+        .onlap-card-price {
+            font-size: 16.5px;
+            font-weight: 700;
+            color: #E53935;
+            line-height: 1.2;
+            margin-bottom: 8px;
+        }
+
+        .onlap-card-meta {
+            margin-top: auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            font-size: 11.5px;
+            color: #64748B;
+            padding-top: 6px;
+        }
+
+        .onlap-stock-dot {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            margin-right: 4px;
+            vertical-align: middle;
+        }
+
+        .onlap-compare-link {
+            background: none;
+            border: none;
+            padding: 0;
+            font-family: inherit;
+            font-size: 11.5px;
+            color: #0284C7;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .onlap-compare-link:hover {
+            text-decoration: underline;
+        }
+
+        .onlap-compare-link.active {
+            color: #16A34A;
+            font-weight: 600;
+        }
+
         .tgdd-breadcrumb {
             display: flex;
             align-items: center;
@@ -837,16 +1058,65 @@
 <body>
     <header id="appHeader"></header>
 
+    <!-- 1. Onlap-Style Clean Dropdown Filter Pill Strip -->
+    <section class="onlap-filter-strip" aria-label="Bộ lọc sản phẩm">
+        <div class="container onlap-filter-inner">
+            <select id="priceSelect" class="onlap-filter-select" aria-label="Lọc theo mức giá">
+                <option value="">Mức giá</option>
+            </select>
+
+            <select id="brandFilter" class="onlap-filter-select" aria-label="Lọc theo thương hiệu">
+                <option value="">Thương hiệu</option>
+            </select>
+
+            <select id="categoryFilter" class="onlap-filter-select" aria-label="Lọc theo nhu cầu sử dụng">
+                <option value="">Nhu cầu sử dụng</option>
+            </select>
+
+            <select id="groupTypeSelect" class="onlap-filter-select" aria-label="Lọc theo ngành hàng">
+                <option value="ALL">Ngành hàng: Tất cả</option>
+                <option value="LAPTOP">Laptop</option>
+                <option value="PC">PC &amp; Màn hình</option>
+                <option value="ACCESSORY">Phụ kiện &amp; Linh kiện</option>
+            </select>
+
+            <button type="button" id="btnCatalogLocation" class="onlap-filter-btn" title="Chọn cơ sở để xem tồn kho">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                <span id="catalogLocationText">Cơ sở: Toàn quốc</span>
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>
+            </button>
+
+            <select id="sortSelect" class="onlap-filter-select" aria-label="Sắp xếp sản phẩm">
+                <option value="featured">Sắp xếp: Nổi bật</option>
+                <option value="newest">Mới nhất</option>
+                <option value="price_asc">Giá thấp - cao</option>
+                <option value="price_desc">Giá cao - thấp</option>
+            </select>
+
+            <label class="onlap-filter-btn" id="lblInStockOnly" style="gap: 6px;">
+                <input type="checkbox" id="chkInStockOnly" style="accent-color: #0284C7;" />
+                <span id="txtInStockOnly">Còn hàng</span>
+            </label>
+
+            <a href="#repair-center" class="onlap-repair-pill">Đặt lịch sửa chữa</a>
+
+            <button type="button" id="btnResetFilter" class="onlap-filter-btn" style="display: none; color: #DC2626; background: #FEF2F2;">Xóa lọc</button>
+
+            <input type="hidden" id="searchInput" />
+            <button type="button" id="btnSearch" style="display: none;"></button>
+        </div>
+    </section>
+
     <main class="container">
-        <!-- 1. TGDD Breadcrumb & Total Product Count -->
-        <div class="tgdd-breadcrumb">
+        <!-- 2. Compact Breadcrumb & Total Count -->
+        <div class="tgdd-breadcrumb" style="padding: 12px 0 10px;">
             <a href="index.html">Trang chủ</a>
             <span>›</span>
-            <strong id="catalogStatus">Laptop &amp; PC chính hãng</strong>
+            <strong id="catalogStatus">Laptop, PC &amp; Phụ kiện chính hãng</strong>
         </div>
 
-        <!-- 2. TGDD Dual 50/50 Promo Banners -->
-        <section class="tgdd-banners-grid">
+        <!-- 3. Dual 50/50 Event Banners -->
+        <section class="tgdd-banners-grid" style="margin-bottom: 18px;">
             <a href="detailproductuser.html?slug=laptop-dell-latitude-7490" class="tgdd-banner-card" aria-label="Xem &amp; mua Laptop Dell Latitude 7490" title="Bấm xem chi tiết Laptop Dell Latitude 7490">
                 <img class="tgdd-banner-full-img" src="https://hethong.24hlaptop.com/image_event/laptop-dell-latitude-7490-1741774237237.jpg" alt="Laptop Dell Latitude 7490" />
             </a>
@@ -856,84 +1126,10 @@
             </a>
         </section>
 
-        <!-- 2b. TGDD Category Group Strip (Laptop · PC · Phụ kiện) -->
-        <div class="tgdd-group-tabs" id="groupTypeTabs">
-            <button type="button" class="tgdd-group-tab active" data-group="ALL">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
-                <span>Tất cả sản phẩm</span>
-            </button>
-            <button type="button" class="tgdd-group-tab" data-group="LAPTOP">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"></rect><line x1="2" y1="20" x2="22" y2="20"></line></svg>
-                <span>Laptop chính hãng</span>
-            </button>
-            <button type="button" class="tgdd-group-tab" data-group="PC">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
-                <span>PC &amp; Màn hình</span>
-            </button>
-            <button type="button" class="tgdd-group-tab" data-group="ACCESSORY">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="6"></rect><line x1="12" y1="6" x2="12" y2="10"></line></svg>
-                <span>Phụ kiện &amp; Linh kiện</span>
-            </button>
-        </div>
-
-        <!-- 3. TGDD White Catalog Container (Location Bar + Filter Pills + Sort Bar + 5-Column Product Grid) -->
-        <section id="catalog" class="tgdd-catalog-box">
-            <!-- Location & Price Range Bar -->
-            <div class="tgdd-location-bar">
-                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                    <span style="font-size:12.5px; font-weight:600; color:var(--text-secondary);">Xem tồn kho tại:</span>
-                    <button type="button" id="btnCatalogLocation" class="tgdd-loc-btn">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-                        <span id="catalogLocationText">Toàn quốc</span>
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                    </button>
-
-                    <label class="tgdd-stock-toggle" id="lblInStockOnly">
-                        <input type="checkbox" id="chkInStockOnly" style="accent-color: var(--brand-green);" />
-                        <span id="txtInStockOnly">Chỉ hiện hàng còn tại đây</span>
-                    </label>
-                </div>
-
-                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;" id="priceRangePills"></div>
-            </div>
-
-            <!-- Filter Row: Filter Badge + Brand Logo Pills + Category Trend Pills -->
-            <div class="tgdd-filter-row">
-                <span class="tgdd-filter-badge-lbl">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
-                    <span>Lọc</span>
-                </span>
-
-                <div id="brandPills" style="display: contents;"></div>
-                <div id="categoryPills" style="display: contents;"></div>
-
-                <button type="button" id="btnResetFilter" class="btn btn-secondary btn-sm" style="display: none; height: 34px;">Xóa bộ lọc</button>
-            </div>
-
-            <!-- Inline Sort Row: "Sắp xếp theo: Nổi bật • Mới nhất • Giá thấp - cao • Giá cao - thấp" -->
-            <div class="tgdd-sort-bar">
-                <div class="tgdd-sort-links" id="sortLinksGroup">
-                    <span>Sắp xếp theo:</span>
-                    <button type="button" class="tgdd-sort-link active" data-sort="newest">Nổi bật</button>
-                    <span class="tgdd-sort-dot">•</span>
-                    <button type="button" class="tgdd-sort-link" data-sort="id_desc">Mới nhất</button>
-                    <span class="tgdd-sort-dot">•</span>
-                    <button type="button" class="tgdd-sort-link" data-sort="price_asc">Giá thấp - cao</button>
-                    <span class="tgdd-sort-dot">•</span>
-                    <button type="button" class="tgdd-sort-link" data-sort="price_desc">Giá cao - thấp</button>
-                </div>
-
-                <!-- Hidden controls for header search sync -->
-                <select id="categoryFilter" style="display: none;"><option value="">Tất cả</option></select>
-                <select id="brandFilter" style="display: none;"><option value="">Tất cả</option></select>
-                <select id="sortSelect" style="display: none;"><option value="newest">Mới nhất</option></select>
-                <input type="hidden" id="searchInput" />
-                <button type="button" id="btnSearch" style="display: none;"></button>
-            </div>
-
-            <!-- 5-Column Product Grid -->
-            <div id="productsGrid" class="products-grid"></div>
-            <div id="paginationBar" style="display: flex; justify-content: center; gap: 8px; margin-top: 20px;"></div>
+        <!-- 4. Seamless Pure-White 5-Column Product Grid -->
+        <section id="catalog" class="onlap-catalog-section">
+            <div id="productsGrid" class="onlap-products-grid"></div>
+            <div id="paginationBar" style="display: flex; justify-content: center; gap: 8px; margin-top: 22px;"></div>
         </section>
 
         <!-- 4. Technical Service Center & Repair Booking Section -->
@@ -1069,6 +1265,6 @@
 
     <footer id="appFooter"></footer>
 
-    <script type="module" src="./assets/js/home.js?v=13"></script>
+    <script type="module" src="./assets/js/home.js?v=14"></script>
 </body>
 </html>

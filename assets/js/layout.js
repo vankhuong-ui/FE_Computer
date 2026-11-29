@@ -21,62 +21,50 @@ export function initStoreLayout({ activeNav = 'home' } = {}) {
     const headerHost = document.getElementById('appHeader');
     if (headerHost) {
         headerHost.className = 'header';
-
-        if (!document.getElementById('hkTopUtilityBar')) {
-            const topBar = document.createElement('div');
-            topBar.id = 'hkTopUtilityBar';
-            topBar.className = 'top-utility-bar';
-            topBar.innerHTML = `
-                <div class="container top-utility-inner">
-                    <div class="utility-group">
-                        <span class="utility-item">
-                            <span class="utility-dot"></span>
-                            <a href="${CONFIG.ROUTES.HOME}#repair-center">Hệ thống 3 chi nhánh trọng điểm · Mở cửa: ${CONFIG.OPEN_HOURS}</a>
-                        </span>
-                    </div>
-                    <div class="utility-group">
-                        <span class="utility-item">Mua hàng &amp; Kỹ thuật: <a href="tel:18006889" style="font-weight: 700; color: #FFFFFF;">${CONFIG.HOTLINE}</a></span>
-                        <span style="color: #475569;">|</span>
-                        <span class="utility-item"><a href="${CONFIG.ROUTES.WARRANTY}">Tra cứu bảo hành điện tử</a></span>
-                    </div>
-                </div>
-            `;
-            headerHost.parentNode?.insertBefore(topBar, headerHost);
-        }
+        document.getElementById('hkTopUtilityBar')?.remove();
 
         const initialQ = new URLSearchParams(window.location.search).get('q') || '';
-        const curLoc = CONFIG.getSelectedLocation();
 
         headerHost.innerHTML = `
             <div class="container header-inner">
-                <a href="${CONFIG.ROUTES.HOME}" class="brand-logo" aria-label="HK COMPUTER" style="flex-shrink: 0;">
-                    <span class="brand-text-col">
-                        <span class="brand-title-line" style="font-size: 1.15rem; letter-spacing: -0.02em;">HK COMPUTER</span>
-                        <span class="brand-sub-line">Laptop · PC · Phụ kiện</span>
-                    </span>
-                </a>
+                <div class="header-brand-block">
+                    <a href="${CONFIG.ROUTES.HOME}" class="brand-logo" aria-label="HK COMPUTER" style="flex-shrink: 0;">
+                        <span class="brand-text-col">
+                            <span class="brand-title-line" style="font-size: 1.2rem; letter-spacing: -0.02em;">
+                                <span style="color: #0284C7;">HK</span><span style="color: #F7941D;">COMPUTER</span>
+                            </span>
+                            <span class="brand-sub-line">Laptop · PC · Phụ kiện</span>
+                        </span>
+                    </a>
+                    <span class="header-brand-divider"></span>
+                    <div class="header-brand-promo">
+                        <span class="header-brand-promo-top">ĐẠI TIỆC LAPTOP CHÍNH HÃNG</span>
+                        <span class="header-brand-promo-sub">Ưu đãi đơn đầu tiên &amp; Bảo hành điện tử</span>
+                    </div>
+                </div>
 
                 <form id="headerSearchForm" class="header-search-form" role="search">
-                    <span class="header-search-icon">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                    </span>
-                    <input type="search" id="headerSearchInput" class="header-search-input" placeholder="Tìm laptop, chuột, bàn phím, RAM, SSD..." value="${initialQ.replace(/"/g, '&quot;')}" />
+                    <input type="text" id="headerSearchInput" class="header-search-input" placeholder="Nhập từ khóa sản phẩm cần tìm kiếm..." value="${initialQ.replace(/"/g, '&quot;')}" autocomplete="off" />
+                    <button type="button" id="headerSearchClear" class="header-search-clear ${initialQ ? 'visible' : ''}" aria-label="Xóa từ khóa" title="Xóa từ khóa">×</button>
+                    <button type="submit" class="header-search-submit" aria-label="Tìm kiếm" title="Tìm kiếm sản phẩm">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    </button>
                 </form>
 
-                <button type="button" id="btnHeaderLocation" class="header-location-pill" title="Chọn tỉnh/thành hoặc cơ sở để xem tồn kho">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-                    <span id="headerLocationLabel">${curLoc.label || 'Toàn quốc'}</span>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </button>
-
-                <div class="header-actions">
-                    <button type="button" id="btnHeaderQuickRepair" class="btn btn-accent btn-sm" style="height: 38px; border-radius: 999px; padding: 0 16px; font-weight: 600;">
-                        Đặt lịch sửa chữa
-                    </button>
+                <div class="header-actions" style="gap: 14px;">
+                    <a href="tel:18006889" class="header-hotline-box" title="Gọi tổng đài tư vấn miễn phí">
+                        <span class="header-hotline-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                        </span>
+                        <span class="header-hotline-text">
+                            <span class="header-hotline-num tabular-nums">${CONFIG.HOTLINE}</span>
+                            <span class="header-hotline-lbl">Hotline miễn phí</span>
+                        </span>
+                    </a>
 
                     <div id="headerNotifArea"></div>
 
-                    <a href="${CONFIG.ROUTES.CART}" class="cart-icon-btn" style="width: 38px; height: 38px; border-radius: 10px;" id="headerCartBtn" aria-label="Giỏ hàng" title="Giỏ hàng của bạn">
+                    <a href="${CONFIG.ROUTES.CART}" class="cart-icon-btn" style="width: 38px; height: 38px; border-radius: 50%; background: #F3F4F6; border: none;" id="headerCartBtn" aria-label="Giỏ hàng" title="Giỏ hàng của bạn">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
                             <line x1="3" y1="6" x2="21" y2="6"></line>
@@ -90,9 +78,31 @@ export function initStoreLayout({ activeNav = 'home' } = {}) {
             </div>
         `;
 
+        const searchInputEl = document.getElementById('headerSearchInput');
+        const searchClearBtn = document.getElementById('headerSearchClear');
+
+        const syncClearBtn = () => {
+            if (!searchClearBtn || !searchInputEl) return;
+            searchClearBtn.classList.toggle('visible', searchInputEl.value.trim().length > 0);
+        };
+
+        searchInputEl?.addEventListener('input', syncClearBtn);
+
+        searchClearBtn?.addEventListener('click', () => {
+            if (!searchInputEl) return;
+            searchInputEl.value = '';
+            syncClearBtn();
+            searchInputEl.focus();
+            const pageInput = document.getElementById('searchInput');
+            if (pageInput) {
+                pageInput.value = '';
+                document.getElementById('btnSearch')?.click();
+            }
+        });
+
         document.getElementById('headerSearchForm')?.addEventListener('submit', (e) => {
             e.preventDefault();
-            const q = document.getElementById('headerSearchInput')?.value.trim() || '';
+            const q = searchInputEl?.value.trim() || '';
             const pageInput = document.getElementById('searchInput');
             if (pageInput) {
                 pageInput.value = q;
