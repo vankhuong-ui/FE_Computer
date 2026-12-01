@@ -1,42 +1,37 @@
 # FE_Computer — HK COMPUTER
 
-Giao diện storefront và quản trị viết bằng HTML, CSS design tokens và Vanilla ES Modules, không cần bundler. Storefront dùng mô hình **một showroom tại 123 Thái Hà và một kho thống nhất**.
+Giao diện storefront và quản trị viết bằng HTML5, CSS design tokens và Vanilla ES Modules, không cần bundler. Storefront vận hành theo mô hình **một showroom chính tại 123 Thái Hà, Hà Nội**, đồng bộ trực tiếp với Backend Spring Boot.
 
 ## Cấu trúc chính
 
-- `assets/js/config.js` — URL API, thông tin showroom và đường dẫn sản phẩm.
-- `assets/js/api.js`, `auth.js`, `cart.js`, `utils.js` — HTTP client, xác thực, giỏ hàng và tiện ích dùng chung.
-- `assets/js/home.js`, `product-compare.js`, `home-repair.js` — catalog, so sánh sản phẩm và lịch sửa chữa.
-- `assets/js/chat-widget.js` — giao diện chatbot, câu hỏi gợi ý, lọc nội dung hiển thị và giới hạn liên kết nội bộ.
+- `assets/js/config.js` — URL API, thông tin showroom chính, route sạch `/san-pham/:slug` và tương thích local.
+- `assets/js/api.js`, `auth.js`, `cart.js`, `utils.js` — HTTP client tự động làm mới Access Token qua HttpOnly Refresh Cookie, quản lý phiên OAuth2/JWT, giỏ hàng và tiện ích dùng chung.
+- `assets/js/home.js`, `product-compare.js`, `product-share.js`, `home-repair.js` — catalog phân trang từ Backend, so sánh sản phẩm, chia sẻ liên kết và đặt lịch sửa chữa nhanh.
+- `assets/js/notification-bell.js` — chuông thông báo thời gian thực kết hợp tín hiệu STOMP WebSocket và REST API bảo vệ bằng JWT.
+- `assets/js/chat-widget.js` — giao diện chatbot tư vấn, câu hỏi gợi ý, lọc XSS và whitelist liên kết nội bộ.
 - `assets/js/address-map-picker.js` — chọn ghim giao hàng, tìm địa chỉ và lấy vị trí hiện tại bằng Leaflet/OpenStreetMap.
-- `assets/js/admin-layout.js` — khung điều hướng quản trị.
-- Các trang HTML cấp gốc — trang chủ, chi tiết sản phẩm, giỏ hàng, checkout, đơn hàng, hồ sơ, bảo hành và quản trị.
-
-Không còn `branch-store.js` hoặc `location-modal.js`; checkout và catalog không gửi lựa chọn chi nhánh hay tỉnh/thành tồn kho.
+- `assets/js/review-moderation.js` — kiểm tra nội dung đánh giá phía client đồng bộ quy tắc với `ReviewModerationGuard` phía Backend.
+- `assets/js/admin-layout.js` — khung điều hướng quản trị responsive.
+- Các trang HTML cấp gốc — trang chủ, chi tiết sản phẩm, giỏ hàng, thanh toán, đơn hàng, hồ sơ, bảo hành và khu vực quản trị.
 
 ## Phát triển và kiểm thử
 
-Yêu cầu Node.js 20 trở lên. Không cần cài package bổ sung để chạy bộ test:
+Yêu cầu Node.js 20 trở lên. Chạy bộ kiểm thử tự động (15 tests):
 
 ```powershell
 npm test
 ```
 
-Test kiểm tra cú pháp JavaScript trong module/inline script, import cục bộ còn tồn tại, các liên kết/tên module cũ bị loại bỏ, cùng một số hàm nghiệp vụ độc lập.
+Bộ test kiểm tra cú pháp JavaScript của toàn bộ module và inline `<script type="module">`, độ chính xác của đường dẫn import cục bộ, quy tắc loại bỏ tham chiếu đa chi nhánh cũ trên giao diện, cùng các bài test đơn vị cho format giá, kiểm duyệt đánh giá, chia sẻ liên kết, thông báo và bảo mật markdown chatbot.
 
-Để chạy trang tĩnh khi backend không chạy, mở terminal tại thư mục này:
+Để mở giao diện tĩnh tại máy cá nhân:
 
 ```powershell
 python -m http.server 5500
 ```
 
-Các trang cần API sẽ hiển thị trạng thái không kết nối khi backend không sẵn sàng; đây không phải kiểm thử end-to-end. Chạy `npm test` không thay cho việc xác nhận checkout, tồn kho, thanh toán hoặc dữ liệu trên staging.
+## Quản trị, Thanh toán thời gian thực & Bản đồ
 
-## Quản trị và responsive
-
-- Khung admin chuyển sidebar thành drawer ở màn hình rộng tối đa 960px; bảng quản trị có thể cuộn ngang trên màn hình hẹp thay vì chuyển thành thẻ.
-- Tìm kiếm và lọc đơn hàng, lịch sửa chữa, bảo hành được gửi tới API có phân trang; kết quả không còn bị giới hạn ở 200 đơn hoặc trang 20 bản ghi đang mở. Thẻ đếm trạng thái sửa chữa/bảo hành ghi rõ phạm vi “trang này”.
-- Lỗi tải dashboard và metadata danh mục/thương hiệu/sản phẩm có thông báo và nút thử lại; thao tác phụ thuộc metadata chưa tải sẽ bị chặn. API tài khoản cũng ngăn tự vô hiệu hóa admin và vô hiệu hóa admin cuối.
-- Chưa có tài khoản admin/backend staging để chạy luồng dữ liệu thật; responsive mobile cần được xác nhận trực tiếp ở viewport 360–430px. Các giới hạn còn lại và điều kiện staging được ghi trong [kế hoạch tiến độ](../ke-hoach-tien-do/ke-hoach-va-tien-do.md).
-
-Bản đồ dùng tile OpenStreetMap và dịch vụ Photon để tìm địa chỉ; tọa độ chỉ được lưu khi người dùng chọn ghim, và cần có mạng để tải bản đồ/tra cứu.
+- Khung quản trị tự động chuyển sidebar thành drawer trên màn hình nhỏ (`<= 960px`); bộ lọc đơn hàng, lịch sửa chữa, bảo hành và tồn kho truy vấn phân trang trực tiếp từ API Backend; hỗ trợ nhập/xuất sản phẩm và xuất danh sách đơn hàng ra tệp Excel (`.xlsx`).
+- Khi thanh toán VietQR (SePay), `order.html` lắng nghe tín hiệu trên `/topic/payment/{orderId}` (kèm cơ chế polling dự phòng) và xác thực lại trạng thái đơn qua API có gắn JWT trước khi xác nhận hoàn tất.
+- Bản đồ chọn địa chỉ giao hàng sử dụng tile OpenStreetMap và dịch vụ tìm kiếm Photon; tọa độ vĩ độ/kinh độ chỉ được gửi lưu khi người dùng xác nhận ghim trên bản đồ. Xem thêm chi tiết kiến trúc và CSDL tại [tài liệu kỹ thuật Backend](../BE_Computer/doc/README.md).
