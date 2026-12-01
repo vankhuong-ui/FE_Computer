@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Quản lý Tài khoản — HK COMPUTER</title>
     <link rel="stylesheet" href="./assets/css/base.css?v=6" />
-    <link rel="stylesheet" href="./assets/css/components.css?v=6" />
+    <link rel="stylesheet" href="./assets/css/components.css?v=16" />
+    <link rel="stylesheet" href="./assets/css/address-map-picker.css?v=1" />
     <style>
         .page-header { padding: 32px 0 20px; border-bottom: 1px solid var(--border); margin-bottom: 28px; }
         .profile-grid { display: grid; grid-template-columns: 1fr 1.6fr; gap: 24px; margin-bottom: 40px; }
@@ -22,7 +23,7 @@
         .repair-note { padding: 9px 12px; border-radius: 8px; background: var(--surface); border-left: 3px solid #288AD6; font-size: 12px; color: var(--text-primary); }
         .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); backdrop-filter: blur(2px); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
         .modal-backdrop.active { display: flex; }
-        .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); max-width: 460px; width: 100%; padding: 28px; }
+        .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); max-width: 460px; width: 100%; max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; padding: 28px; }
     </style>
 </head>
 <body>
@@ -60,7 +61,7 @@
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
                 <div>
                     <h3 style="font-size: var(--text-lg);">Lịch hẹn sửa chữa Laptop / PC của tôi</h3>
-                    <p style="font-size: var(--text-xs);">Theo dõi trạng thái tiếp nhận và phản hồi của kỹ thuật viên tại chi nhánh.</p>
+                    <p style="font-size: var(--text-xs);">Theo dõi lịch hẹn tại showroom Thái Hà hoặc yêu cầu hỗ trợ tận nơi.</p>
                 </div>
                 <a href="index.html#repair-center" class="btn btn-secondary btn-sm">+ Đặt lịch mới</a>
             </div>
@@ -91,6 +92,9 @@
                     <label class="form-label" for="addrDetail">Địa chỉ chi tiết</label>
                     <textarea id="addrDetail" class="textarea" rows="3" required></textarea>
                 </div>
+                <input type="hidden" id="addrLatitude" />
+                <input type="hidden" id="addrLongitude" />
+                <div id="addrMapPicker" class="address-map-picker"></div>
                 <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 16px;">
                     <input type="checkbox" id="addrDefault" />
                     <label for="addrDefault" style="font-size: var(--text-sm); cursor: pointer;">Đặt làm địa chỉ mặc định</label>
@@ -108,13 +112,20 @@
     <script type="module">
         import { api } from './assets/js/api.js';
         import { auth } from './assets/js/auth.js';
-        import { CONFIG } from './assets/js/config.js';
+        import { CONFIG, STORE_INFO } from './assets/js/config.js';
         import { toast } from './assets/js/toast.js';
         import { escapeHtml, isValidVietnamPhone } from './assets/js/utils.js';
-        import { initStoreLayout } from './assets/js/layout.js?v=12';
+        import { initStoreLayout } from './assets/js/layout.js?v=14';
+        import { mountAddressMapPicker } from './assets/js/address-map-picker.js?v=1';
 
         const addressModal = document.getElementById('addressModal');
         const addressForm = document.getElementById('addressForm');
+        const addressMap = mountAddressMapPicker({
+            root: document.getElementById('addrMapPicker'),
+            addressInput: document.getElementById('addrDetail'),
+            latitudeInput: document.getElementById('addrLatitude'),
+            longitudeInput: document.getElementById('addrLongitude')
+        });
         let addresses = [];
 
         function renderAccountInfo() {
@@ -139,6 +150,8 @@
                 }
                 container.innerHTML = addresses.map(a => {
                     const isDef = a.defaultaddress === true || a.defaultaddress === 'true';
+                    const hasLocation = a.latitude != null && a.longitude != null
+                        && Number.isFinite(Number(a.latitude)) && Number.isFinite(Number(a.longitude));
                     return `
                         <div class="address-card">
                             <div>
@@ -147,6 +160,7 @@
                                     ${isDef ? '<span class="badge badge-success" style="margin-left: 6px;">Mặc định</span>' : ''}
                                 </div>
                                 <div style="font-size: var(--text-xs); color: var(--text-secondary);">${escapeHtml(a.address)}</div>
+                                ${hasLocation ? '<div class="badge badge-info" style="margin-top: 6px;">Đã ghim vị trí trên bản đồ</div>' : ''}
                             </div>
                             <div style="display: flex; gap: 8px;">
                                 <button type="button" class="btn btn-secondary btn-sm btn-edit-addr" data-id="${a.id}">Sửa</button>
@@ -165,6 +179,9 @@
                         document.getElementById('addrUsername').value = a.username;
                         document.getElementById('addrPhone').value = a.phone;
                         document.getElementById('addrDetail').value = a.address;
+                        document.getElementById('addrLatitude').value = a.latitude ?? '';
+                        document.getElementById('addrLongitude').value = a.longitude ?? '';
+                        addressMap.setLocation(a.latitude, a.longitude);
                         document.getElementById('addrDefault').checked = (a.defaultaddress === true || a.defaultaddress === 'true');
                         addressModal.classList.add('active');
                     });
@@ -248,7 +265,7 @@
                                     Dịch vụ: <b>${escapeHtml(item.serviceType)}</b> · Hẹn: <b class="tabular-nums">${escapeHtml(item.appointmentTime)} ngày ${escapeHtml(item.appointmentDate)}</b>
                                 </div>
                                 <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">
-                                    Địa điểm: ${escapeHtml(item.serviceMethod === 'AT_HOME' ? (item.homeAddress || item.branchName || '-') : (item.branchName || '-'))}
+                                    Địa điểm: ${escapeHtml(item.serviceMethod === 'AT_HOME' ? (item.homeAddress || '-') : STORE_INFO.address)}
                                 </div>
                             </div>
                             ${getRepairBadge(item.status)}
@@ -268,6 +285,7 @@
         document.getElementById('btnAddAddress').addEventListener('click', () => {
             document.getElementById('modalTitle').textContent = 'Thêm địa chỉ mới';
             addressForm.reset();
+            addressMap.setLocation(null, null);
             document.getElementById('editAddrId').value = '';
             addressModal.classList.add('active');
         });
@@ -281,6 +299,8 @@
                 username: document.getElementById('addrUsername').value.trim(),
                 phone: document.getElementById('addrPhone').value.trim(),
                 address: document.getElementById('addrDetail').value.trim(),
+                latitude: document.getElementById('addrLatitude').value ? Number(document.getElementById('addrLatitude').value) : null,
+                longitude: document.getElementById('addrLongitude').value ? Number(document.getElementById('addrLongitude').value) : null,
                 defaultaddress: document.getElementById('addrDefault').checked
             };
             try {

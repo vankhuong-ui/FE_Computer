@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Thanh toán đơn hàng — HK COMPUTER</title>
     <link rel="stylesheet" href="./assets/css/base.css?v=8" />
-    <link rel="stylesheet" href="./assets/css/components.css?v=8" />
+    <link rel="stylesheet" href="./assets/css/components.css?v=16" />
+    <link rel="stylesheet" href="./assets/css/address-map-picker.css?v=1" />
     <style>
         .page-header {
             padding: 28px 0 20px;
@@ -64,20 +65,14 @@
             margin-top: 2px;
         }
 
-        .address-list, .pickup-branch-list {
+        .address-list {
             display: flex;
             flex-direction: column;
             gap: 10px;
             margin-bottom: 14px;
         }
 
-        .pickup-branch-list {
-            max-height: 290px;
-            overflow-y: auto;
-            padding-right: 4px;
-        }
-
-        .address-option, .pickup-branch-option {
+        .address-option {
             display: flex;
             align-items: flex-start;
             gap: 12px;
@@ -89,17 +84,13 @@
             transition: border-color var(--transition-fast), background-color var(--transition-fast);
         }
 
-        .address-option:hover, .pickup-branch-option:hover {
+        .address-option:hover {
             border-color: #288AD6;
         }
 
-        .address-option.selected, .pickup-branch-option.selected {
+        .address-option.selected {
             border-color: var(--brand-green);
             background: var(--brand-green-soft);
-        }
-
-        .pickup-branch-option.disabled {
-            opacity: 0.6;
         }
 
         .payment-methods {
@@ -189,6 +180,9 @@
             border-radius: var(--radius-lg);
             max-width: 460px;
             width: 100%;
+            max-height: calc(100dvh - 40px);
+            overflow-y: auto;
+            overscroll-behavior: contain;
             padding: 24px 26px;
             box-shadow: var(--shadow-lg);
         }
@@ -200,12 +194,12 @@
     <main class="container">
         <div class="page-header">
             <h1 style="font-size: var(--text-2xl);">Xác nhận đặt hàng &amp; Thanh toán</h1>
-            <p style="font-size: var(--text-xs);">Chọn giao hàng tận nơi hoặc đến nhận trực tiếp tại cơ sở HK COMPUTER có sẵn hàng.</p>
+            <p style="font-size: var(--text-xs);">Chọn giao hàng tận nơi hoặc nhận trực tiếp tại showroom HK COMPUTER, 123 Thái Hà.</p>
         </div>
 
         <div id="checkoutContainer">
             <div class="card" style="text-align: center; padding: 48px;">
-                <p>Đang chuẩn bị thông tin đơn hàng &amp; kiểm tra tồn kho tại các cơ sở...</p>
+                <p>Đang chuẩn bị thông tin đơn hàng &amp; kiểm tra tồn kho tại showroom...</p>
             </div>
         </div>
     </main>
@@ -232,6 +226,9 @@
                     <label class="form-label" for="qaDetail">Địa chỉ nhận hàng chi tiết</label>
                     <textarea id="qaDetail" class="textarea" rows="3" required placeholder="Số nhà, tên đường, Phường/Xã, Quận/Huyện, Tỉnh/Thành phố"></textarea>
                 </div>
+                <input type="hidden" id="qaLatitude" />
+                <input type="hidden" id="qaLongitude" />
+                <div id="qaMapPicker" class="address-map-picker"></div>
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:16px;">
                     <input type="checkbox" id="qaDefault" checked />
                     <label for="qaDefault" style="font-size: var(--text-sm); cursor:pointer;">Đặt làm địa chỉ mặc định</label>
@@ -250,35 +247,30 @@
         import { api } from './assets/js/api.js';
         import { auth } from './assets/js/auth.js';
         import { cart } from './assets/js/cart.js?v=7';
-        import { CONFIG } from './assets/js/config.js';
-        import { initStoreLayout } from './assets/js/layout.js?v=9';
+        import { CONFIG, STORE_INFO } from './assets/js/config.js';
+        import { initStoreLayout } from './assets/js/layout.js?v=14';
         import { toast } from './assets/js/toast.js';
-        import { formatPrice, isValidVietnamPhone, escapeHtml } from './assets/js/utils.js';
+        import { formatPrice, isValidVietnamPhone, escapeHtml, resolveMediaUrl } from './assets/js/utils.js';
+        import { mountAddressMapPicker } from './assets/js/address-map-picker.js?v=1';
 
         const checkoutContainer = document.getElementById('checkoutContainer');
         let selectedItems = [];
         let addresses = [];
-        let branches = [...CONFIG.BRANCHES];
-        let productBranchStocksMap = new Map(); // productId -> Map(branchId -> soluong)
+        let productStocks = new Map();
 
         let fulfillmentType = 'HOME_DELIVERY'; // HOME_DELIVERY | STORE_PICKUP
         let selectedAddressId = null;
-        let selectedPickupBranchId = null;
-        let selectedPickupCity = '';
         let receiverName = '';
         let receiverPhone = '';
         let selectedPaymentMethod = 'SEPAY'; // SEPAY, VNPAY, LATER
 
-        function checkBranchCanFulfillAll(branchId) {
+        function checkShowroomCanFulfillAll() {
             for (const item of selectedItems) {
                 const pId = Number(item.products?.id || item.id);
                 const reqQty = Number(item.quality || item.quantity || 1);
-                const branchMap = productBranchStocksMap.get(pId);
-                if (branchMap) {
-                    const avail = branchMap.get(Number(branchId)) ?? 0;
-                    if (avail < reqQty) {
-                        return { ok: false, avail, reqQty, productName: item.products?.nameProduct || item.name || 'Sản phẩm' };
-                    }
+                const available = productStocks.get(pId);
+                if (available !== undefined && available < reqQty) {
+                    return { ok: false, available, reqQty, productName: item.products?.nameProduct || item.name || 'Sản phẩm' };
                 }
             }
             return { ok: true };
@@ -302,9 +294,8 @@
 
                 selectedItems = JSON.parse(rawSelected) || [];
 
-                const [addrRes, branchRes, ...invResults] = await Promise.all([
+                const [addrRes, ...invResults] = await Promise.all([
                     api.get(CONFIG.ENDPOINTS.AUTH.USER_ADDRESS_MY).catch(() => []),
-                    api.get(CONFIG.ENDPOINTS.BRANCHES.LIST).catch(() => []),
                     ...selectedItems.map(item => {
                         const pId = item.products?.id || item.id;
                         return api.get(CONFIG.ENDPOINTS.INVENTORY.USER_DETAIL(pId)).catch(() => null);
@@ -312,18 +303,11 @@
                 ]);
 
                 addresses = Array.isArray(addrRes) ? addrRes : [];
-                if (Array.isArray(branchRes) && branchRes.length > 0) {
-                    branches = branchRes;
-                }
-
                 selectedItems.forEach((item, idx) => {
                     const pId = Number(item.products?.id || item.id);
                     const inv = invResults[idx];
-                    const bMap = new Map();
-                    if (Array.isArray(inv?.branches)) {
-                        inv.branches.forEach(b => bMap.set(Number(b.branchId), Math.max(0, b.soluong || 0)));
-                    }
-                    productBranchStocksMap.set(pId, bMap);
+                    const available = inv?.soluong ?? inv?.totalStock;
+                    if (available != null) productStocks.set(pId, Math.max(0, Number(available) || 0));
                 });
 
                 const user = auth.getUser();
@@ -335,30 +319,6 @@
                     receiverPhone = picked.phone || '';
                 } else {
                     receiverName = user?.accountname || '';
-                }
-
-                // Check if customer pre-selected a store pickup branch from detail page or header location
-                const loc = CONFIG.getSelectedLocation();
-                const rawPreset = sessionStorage.getItem('hk_checkout_pickup_branch');
-                if (rawPreset) {
-                    try {
-                        const preset = JSON.parse(rawPreset);
-                        sessionStorage.removeItem('hk_checkout_pickup_branch');
-                        if (preset.pickupBranchId) {
-                            fulfillmentType = 'STORE_PICKUP';
-                            selectedPickupBranchId = Number(preset.pickupBranchId);
-                            const found = branches.find(b => Number(b.id) === selectedPickupBranchId);
-                            if (found) selectedPickupCity = found.city || '';
-                        }
-                    } catch (_) {}
-                } else if (loc.branchId) {
-                    selectedPickupBranchId = Number(loc.branchId);
-                    selectedPickupCity = loc.city || '';
-                }
-
-                if (!selectedPickupBranchId && branches.length > 0) {
-                    const firstAvailable = branches.find(b => checkBranchCanFulfillAll(b.id).ok) || branches[0];
-                    selectedPickupBranchId = Number(firstAvailable.id);
                 }
 
                 renderCheckout();
@@ -374,16 +334,12 @@
         function renderCheckout() {
             if (!selectedItems.length) return;
 
+            const showroomCheck = checkShowroomCanFulfillAll();
             const totalAmount = selectedItems.reduce((sum, item) => {
                 const price = item.products?.price || item.price || 0;
                 const qty = item.quality || item.quantity || 1;
                 return sum + price * qty;
             }, 0);
-
-            const cities = [...new Set(branches.map(b => b.city).filter(Boolean))];
-            const visibleBranches = selectedPickupCity
-                ? branches.filter(b => b.city === selectedPickupCity)
-                : branches;
 
             const homeDeliveryHtml = addresses.length === 0 ? `
                 <div class="card" style="background: var(--surface-subtle); text-align: center; padding: 20px;">
@@ -398,6 +354,8 @@
                     ${addresses.map(addr => {
                         const isSel = addr.id === selectedAddressId;
                         const isDef = addr.defaultaddress === true || addr.defaultaddress === 'true';
+                        const hasLocation = addr.latitude != null && addr.longitude != null
+                            && Number.isFinite(Number(addr.latitude)) && Number.isFinite(Number(addr.longitude));
                         return `
                             <div class="address-option ${isSel ? 'selected' : ''}" data-addr-id="${addr.id}">
                                 <input type="radio" name="shippingAddr" value="${addr.id}" ${isSel ? 'checked' : ''} style="margin-top: 4px; accent-color: var(--brand-green);" />
@@ -406,6 +364,7 @@
                                         <span>${addr.username}</span>
                                         <span class="tabular-nums" style="color: var(--text-secondary); font-weight: normal;">(${addr.phone})</span>
                                         ${isDef ? '<span class="badge badge-info">Mặc định</span>' : ''}
+                                        ${hasLocation ? '<span class="badge badge-success">Đã ghim vị trí</span>' : ''}
                                     </div>
                                     <div style="font-size: var(--text-xs); color: var(--text-secondary); margin-top: 4px;">
                                         ${addr.address}
@@ -430,36 +389,13 @@
                     </div>
                 </div>
 
-                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom: 10px;">
-                    <span class="form-label" style="margin:0;">Chọn cơ sở cửa hàng đến nhận máy:</span>
-                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                        <button type="button" class="loc-city-tab ${selectedPickupCity === '' ? 'active' : ''}" data-pickup-city="">Tất cả (${branches.length})</button>
-                        ${cities.map(c => `<button type="button" class="loc-city-tab ${selectedPickupCity === c ? 'active' : ''}" data-pickup-city="${c}">${c}</button>`).join('')}
+                <div class="card" style="padding: 14px; background: var(--surface-subtle);">
+                    <strong>${escapeHtml(STORE_INFO.name)}</strong>
+                    <div style="font-size: var(--text-xs); color: var(--text-secondary); margin-top: 4px;">${escapeHtml(STORE_INFO.address)}</div>
+                    <div style="font-size: var(--text-xs); color: var(--text-secondary); margin-top: 3px;">${escapeHtml(STORE_INFO.hours)} · ${escapeHtml(STORE_INFO.hotline)}</div>
+                    <div class="badge ${showroomCheck.ok ? 'badge-success' : 'badge-danger'}" style="margin-top: 10px;">
+                        ${showroomCheck.ok ? 'Có thể nhận đủ sản phẩm tại showroom' : `Tạm thiếu: ${escapeHtml(showroomCheck.productName)}`}
                     </div>
-                </div>
-
-                <div class="pickup-branch-list">
-                    ${visibleBranches.map(b => {
-                        const check = checkBranchCanFulfillAll(b.id);
-                        const isSel = Number(b.id) === Number(selectedPickupBranchId);
-                        return `
-                            <div class="pickup-branch-option ${isSel ? 'selected' : ''} ${check.ok ? '' : 'disabled'}" data-pickup-branch-id="${b.id}" data-branch-ok="${check.ok ? '1' : '0'}">
-                                <input type="radio" name="pickupBranchRadio" value="${b.id}" ${isSel ? 'checked' : ''} ${check.ok ? '' : 'disabled'} style="margin-top: 4px; accent-color: var(--brand-green);" />
-                                <div style="flex: 1; min-width: 0;">
-                                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
-                                        <span style="font-weight: 700; font-size: var(--text-sm); color: var(--text-primary);">${b.name} (${b.city})</span>
-                                        <span class="badge ${check.ok ? 'badge-success' : 'badge-danger'}">
-                                            ${check.ok ? 'Sẵn đủ hàng tại cơ sở' : `Tạm thiếu: ${check.productName}`}
-                                        </span>
-                                    </div>
-                                    <div style="font-size: var(--text-xs); color: var(--text-secondary); margin-top: 3px;">${b.address}</div>
-                                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;" class="tabular-nums">
-                                        Giờ mở cửa: ${b.openingHours || b.hours || '8:00 - 21:00'} · ĐT: ${b.phone || CONFIG.HOTLINE}
-                                    </div>
-                                </div>
-                            </div>
-                        `;
-                    }).join('')}
                 </div>
             `;
 
@@ -472,14 +408,14 @@
                                 <input type="radio" name="fulfillmentMode" ${fulfillmentType === 'HOME_DELIVERY' ? 'checked' : ''} style="accent-color: var(--brand-green);" />
                                 <div>
                                     <div class="fulfillment-tab-title">Giao hàng tận nơi</div>
-                                    <div class="fulfillment-tab-sub">Xuất kho từ cơ sở gần bạn nhất</div>
+                                    <div class="fulfillment-tab-sub">Giao hàng từ kho showroom chính</div>
                                 </div>
                             </button>
                             <button type="button" class="fulfillment-tab ${fulfillmentType === 'STORE_PICKUP' ? 'active' : ''}" data-fulfillment="STORE_PICKUP">
                                 <input type="radio" name="fulfillmentMode" ${fulfillmentType === 'STORE_PICKUP' ? 'checked' : ''} style="accent-color: var(--brand-green);" />
                                 <div>
                                     <div class="fulfillment-tab-title">Nhận tại cửa hàng</div>
-                                    <div class="fulfillment-tab-sub">Giữ hàng tại cơ sở để bạn đến lấy</div>
+                                    <div class="fulfillment-tab-sub">Nhận hàng tại showroom Thái Hà</div>
                                 </div>
                             </button>
                         </div>
@@ -498,7 +434,7 @@
                             </div>
                             <div class="payment-method-card ${selectedPaymentMethod === 'LATER' ? 'selected' : ''}" data-method="LATER">
                                 <div class="payment-method-title">Đặt giữ hàng (Thanh toán sau)</div>
-                                <div class="payment-method-desc">Giữ sản phẩm tại kho cơ sở và thanh toán trong mục Đơn hàng của tôi.</div>
+                                <div class="payment-method-desc">Giữ sản phẩm tại kho showroom và thanh toán trong mục Đơn hàng của tôi.</div>
                             </div>
                         </div>
 
@@ -520,7 +456,7 @@
                                 const name = prod.nameProduct || prod.name || 'Sản phẩm';
                                 const price = prod.price || 0;
                                 const qty = item.quality || item.quantity || 1;
-                                const img = prod.image || 'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=200&q=80';
+                                const img = resolveMediaUrl(prod.image || prod.images?.[0]) || 'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=200&q=80';
                                 return `
                                     <div class="summary-item">
                                         <img src="${img}" alt="${name}" />
@@ -563,32 +499,6 @@
                 });
             });
 
-            document.querySelectorAll('[data-pickup-city]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const nameEl = document.getElementById('pickupReceiverName');
-                    const phoneEl = document.getElementById('pickupReceiverPhone');
-                    if (nameEl) receiverName = nameEl.value.trim();
-                    if (phoneEl) receiverPhone = phoneEl.value.trim();
-                    selectedPickupCity = btn.dataset.pickupCity || '';
-                    renderCheckout();
-                });
-            });
-
-            document.querySelectorAll('.pickup-branch-option').forEach(el => {
-                el.addEventListener('click', () => {
-                    if (el.dataset.branchOk !== '1') {
-                        toast.warning('Cơ sở này hiện không đủ số lượng cho toàn bộ sản phẩm trong giỏ. Vui lòng chọn cơ sở khác hoặc chọn Giao tận nơi.');
-                        return;
-                    }
-                    const nameEl = document.getElementById('pickupReceiverName');
-                    const phoneEl = document.getElementById('pickupReceiverPhone');
-                    if (nameEl) receiverName = nameEl.value.trim();
-                    if (phoneEl) receiverPhone = phoneEl.value.trim();
-                    selectedPickupBranchId = Number(el.dataset.pickupBranchId);
-                    renderCheckout();
-                });
-            });
-
             document.querySelectorAll('.address-option').forEach(el => {
                 el.addEventListener('click', () => {
                     selectedAddressId = Number(el.dataset.addrId);
@@ -623,13 +533,9 @@
                     toast.warning('Vui lòng nhập Họ tên và Số điện thoại người đến nhận hàng.');
                     return;
                 }
-                if (!selectedPickupBranchId) {
-                    toast.warning('Vui lòng chọn cơ sở cửa hàng để đến nhận máy.');
-                    return;
-                }
-                const check = checkBranchCanFulfillAll(selectedPickupBranchId);
+                const check = checkShowroomCanFulfillAll();
                 if (!check.ok) {
-                    toast.error(`Cơ sở bạn chọn hiện không đủ số lượng cho sản phẩm "${check.productName}". Vui lòng chọn cơ sở khác.`);
+                    toast.error(`Showroom hiện không đủ số lượng cho sản phẩm "${check.productName}".`);
                     return;
                 }
                 receiverName = nameVal;
@@ -641,7 +547,6 @@
             btn.textContent = 'Đang khởi tạo đơn hàng & giữ kho...';
 
             try {
-                const loc = CONFIG.getSelectedLocation();
                 const orderItems = selectedItems.map(item => ({
                     productId: item.products?.id || item.id,
                     quantity: item.quality || item.quantity || 1
@@ -650,9 +555,6 @@
                 await api.post(CONFIG.ENDPOINTS.ORDERS.CREATE, {
                     AddressesId: selectedAddressId,
                     fulfillmentType: isPickup ? 'STORE_PICKUP' : 'HOME_DELIVERY',
-                    pickupBranchId: isPickup ? selectedPickupBranchId : null,
-                    preferredBranchId: !isPickup ? (loc.branchId || null) : null,
-                    preferredCity: !isPickup ? (loc.city || null) : null,
                     receiverName: receiverName || null,
                     receiverPhone: receiverPhone || null,
                     orderItems
@@ -682,10 +584,17 @@
 
         const quickAddrModal = document.getElementById('quickAddressModal');
         const quickAddrForm = document.getElementById('quickAddressForm');
+        const quickAddressMap = mountAddressMapPicker({
+            root: document.getElementById('qaMapPicker'),
+            addressInput: document.getElementById('qaDetail'),
+            latitudeInput: document.getElementById('qaLatitude'),
+            longitudeInput: document.getElementById('qaLongitude')
+        });
 
         function openQuickAddressModal() {
             const u = auth.getUser();
             quickAddrForm?.reset();
+            quickAddressMap.setLocation(null, null);
             const nameInput = document.getElementById('qaUsername');
             if (nameInput && u?.accountname) nameInput.value = u.accountname;
             const defCheck = document.getElementById('qaDefault');
@@ -711,6 +620,8 @@
             const username = document.getElementById('qaUsername').value.trim();
             const phone = document.getElementById('qaPhone').value.trim();
             const address = document.getElementById('qaDetail').value.trim();
+            const latitudeValue = document.getElementById('qaLatitude').value;
+            const longitudeValue = document.getElementById('qaLongitude').value;
             const defaultaddress = document.getElementById('qaDefault').checked;
 
             if (!isValidVietnamPhone(phone)) {
@@ -728,6 +639,8 @@
                     username,
                     phone,
                     address,
+                    latitude: latitudeValue ? Number(latitudeValue) : null,
+                    longitude: longitudeValue ? Number(longitudeValue) : null,
                     defaultaddress
                 });
                 const refreshed = await api.get(CONFIG.ENDPOINTS.AUTH.USER_ADDRESS_MY).catch(() => []);
