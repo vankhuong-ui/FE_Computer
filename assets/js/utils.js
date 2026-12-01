@@ -4,6 +4,8 @@
  * Normalizes backend LocalDateTime strings to Vietnam timezone (Asia/Ho_Chi_Minh, +07:00).
  */
 
+import { CONFIG } from './config.js';
+
 const VND_CURRENCY_FORMATTER = new Intl.NumberFormat('vi-VN', {
     style: 'currency',
     currency: 'VND'
@@ -104,4 +106,16 @@ export function debounce(fn, delayMs = 300) {
         clearTimeout(timerId);
         timerId = setTimeout(() => fn.apply(this, args), delayMs);
     };
+}
+
+export function resolveMediaUrl(rawUrl) {
+    const val = String(rawUrl ?? '').trim();
+    if (!val) return '';
+    if (val.startsWith('http://') || val.startsWith('https://') || val.startsWith('data:') || val.startsWith('blob:')) {
+        return val;
+    }
+    if (val.startsWith('/api/media/')) {
+        return `${CONFIG.API_BASE_URL}${val}`;
+    }
+    return val;
 }

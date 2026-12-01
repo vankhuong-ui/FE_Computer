@@ -6,7 +6,8 @@
     { "source": "/trangchu", "destination": "/", "permanent": true },
     { "source": "/dang-nhap", "destination": "/", "permanent": false },
     { "source": "/dang-ky", "destination": "/", "permanent": false },
-    { "source": "/xac-thuc-otp", "destination": "/", "permanent": false }
+    { "source": "/xac-thuc-otp", "destination": "/", "permanent": false },
+    { "source": "/admin/chi-nhanh", "destination": "/admin/ton-kho", "permanent": true }
   ],
   "rewrites": [
     { "source": "/san-pham/:slug", "destination": "/detailproductuser.html" },
@@ -23,7 +24,6 @@
     { "source": "/admin/san-pham", "destination": "/admin-product.html" },
     { "source": "/admin/danh-muc", "destination": "/admin-category.html" },
     { "source": "/admin/thuong-hieu", "destination": "/admin-brand.html" },
-    { "source": "/admin/chi-nhanh", "destination": "/admin-branches.html" },
     { "source": "/admin/ton-kho", "destination": "/admin-inventory.html" },
     { "source": "/admin/don-hang", "destination": "/admin-orders.html" },
     { "source": "/admin/thanh-toan", "destination": "/admin-payment.html" },

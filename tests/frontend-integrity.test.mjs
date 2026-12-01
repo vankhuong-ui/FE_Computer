@@ -68,7 +68,9 @@ test('no HTML or JS file references removed pages, stale 10-branch copy, or remo
         { pattern: /admin-support\.html/i, reason: 'Removed admin-support.html link' },
         { pattern: /admin-address\.html/i, reason: 'Removed admin-address.html link' },
         { pattern: /10\s+chi\s+nhánh/i, reason: 'Stale 10-branch copy' },
-        { pattern: /\/topic\/inventory\//i, reason: 'Removed /topic/inventory/ subscription' }
+        { pattern: /\/topic\/inventory\//i, reason: 'Removed /topic/inventory/ subscription' },
+        { pattern: /(branch-store|location-modal)\.js|\/api\/branches|CONFIG\.BRANCHES|3\s+chi\s+nhánh|tồn kho chi nhánh/i, reason: 'Removed multi-branch storefront flow' },
+        { pattern: /pickup-branch|pickupBranchName|branchList|branch-avail|Multi-Branch Availability/i, reason: 'Removed multi-branch storefront identifiers' }
     ];
 
     const targets = [

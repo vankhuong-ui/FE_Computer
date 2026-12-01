@@ -1,48 +1,56 @@
 /**
- * tokens.css - HK COMPUTER Dual-Theme Design Tokens (Light & Dark)
- * Calibrated neutral slate palette, restrained brand accents, tinted shadows
+ * tokens.css - HK COMPUTER Design System Tokens (Phương án A - Clean White, HK Blue & Orange)
  */
 
 :root {
-    /* Brand Identity: HK COMPUTER (calibrated saturation < 80%) */
-    --brand-green: #047857;
-    --brand-green-dark: #065F46;
-    --brand-green-soft: rgba(4, 120, 87, 0.10);
-    --brand-green-ring: rgba(4, 120, 87, 0.22);
-    --brand-orange: #EA580C;
-    --brand-orange-dark: #C2410C;
-    --brand-orange-soft: rgba(234, 88, 12, 0.10);
+    /* Primary Brand Identity: HK Blue (#0072BC) & HK Orange (#F7941D) */
+    --brand-blue: #0072BC;
+    --brand-blue-dark: #005A96;
+    --brand-blue-soft: rgba(0, 114, 188, 0.08);
+    --brand-blue-ring: rgba(0, 114, 188, 0.18);
 
-    /* Light Mode Canvas & Surfaces (single cool-neutral slate family) */
-    --canvas: #F5F7F9;
+    /* Alias legacy --brand-green tokens to HK Blue so all buttons/tabs/focus states unify */
+    --brand-green: #0072BC;
+    --brand-green-dark: #005A96;
+    --brand-green-soft: rgba(0, 114, 188, 0.08);
+    --brand-green-ring: rgba(0, 114, 188, 0.18);
+
+    --brand-orange: #F7941D;
+    --brand-orange-dark: #DF7B08;
+    --brand-orange-soft: rgba(247, 148, 29, 0.11);
+
+    --price-red: #D70018;
+
+    /* Clean Light Canvas & Surfaces */
+    --canvas: #F6F8FA;
     --surface: #FFFFFF;
-    --surface-glass: rgba(255, 255, 255, 0.84);
+    --surface-glass: rgba(255, 255, 255, 0.92);
     --surface-subtle: #F8FAFC;
     --surface-hover: #F1F5F9;
 
     /* Structural Borders */
-    --border: #E2E8F0;
-    --border-subtle: rgba(15, 23, 42, 0.06);
+    --border: #E5E7EB;
+    --border-subtle: #F1F5F9;
     --border-hover: #CBD5E1;
 
     /* Typographic Colors (WCAG AA+) */
-    --text-primary: #0F172A;
-    --text-secondary: #475569;
-    --text-muted: #64748B;
+    --text-primary: #111827;
+    --text-secondary: #4B5563;
+    --text-muted: #6B7280;
     --text-inverse: #FFFFFF;
 
     /* Semantic Status Badges */
     --pastel-green: #ECFDF5;
-    --pastel-green-text: #065F46;
+    --pastel-green-text: #047857;
 
     --pastel-yellow: #FFFBEB;
-    --pastel-yellow-text: #92400E;
+    --pastel-yellow-text: #B45309;
 
     --pastel-red: #FEF2F2;
-    --pastel-red-text: #991B1B;
+    --pastel-red-text: #B91C1C;
 
     --pastel-blue: #EFF6FF;
-    --pastel-blue-text: #1E40AF;
+    --pastel-blue-text: #005A96;
 
     /* Typography Hierarchy */
     --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -54,8 +62,8 @@
     --text-lg: 1.125rem;
     --text-xl: 1.25rem;
     --text-2xl: 1.5rem;
-    --text-3xl: 1.875rem;
-    --text-4xl: 2.25rem;
+    --text-3xl: 1.75rem;
+    --text-4xl: 2.125rem;
 
     --font-normal: 400;
     --font-medium: 500;
@@ -69,64 +77,22 @@
     --radius-lg: 16px;
     --radius-pill: 9999px;
 
-    /* Slate-Tinted Shadows (consistent top-down light source) */
+    /* Subtle Retail Shadows */
     --shadow-none: none;
-    --shadow-subtle: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
-    --shadow-hover: 0 10px 26px -6px rgba(15, 23, 42, 0.08), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
-    --shadow-modal: 0 24px 48px -12px rgba(15, 23, 42, 0.18);
+    --shadow-subtle: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+    --shadow-hover: 0 8px 22px -4px rgba(15, 23, 42, 0.09), 0 3px 8px -3px rgba(15, 23, 42, 0.04);
+    --shadow-modal: 0 22px 44px -10px rgba(15, 23, 42, 0.20);
 
     /* Transitions */
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-    --transition-fast: 160ms var(--ease-out);
-    --transition-normal: 260ms var(--ease-out);
+    --transition-fast: 150ms var(--ease-out);
+    --transition-normal: 240ms var(--ease-out);
 
     /* Layout & Z-Index Scale */
     --container-max-width: 1240px;
-    --header-height: 64px;
+    --header-height: 70px;
     --z-sticky: 100;
     --z-dropdown: 300;
     --z-modal: 900;
     --z-toast: 1000;
-}
-
-/* ==================== DARK THEME ==================== */
-[data-theme="dark"] {
-    --brand-green: #10B981;
-    --brand-green-dark: #059669;
-    --brand-green-soft: rgba(16, 185, 129, 0.14);
-    --brand-green-ring: rgba(16, 185, 129, 0.28);
-    --brand-orange: #F97316;
-    --brand-orange-dark: #EA580C;
-    --brand-orange-soft: rgba(249, 115, 22, 0.14);
-
-    --canvas: #0B111C;
-    --surface: #111827;
-    --surface-glass: rgba(17, 24, 39, 0.84);
-    --surface-subtle: #1A2333;
-    --surface-hover: #222E42;
-
-    --border: #1F2A3D;
-    --border-subtle: rgba(255, 255, 255, 0.06);
-    --border-hover: #334155;
-
-    --text-primary: #F8FAFC;
-    --text-secondary: #94A3B8;
-    --text-muted: #64748B;
-    --text-inverse: #FFFFFF;
-
-    --pastel-green: rgba(16, 185, 129, 0.16);
-    --pastel-green-text: #6EE7B7;
-
-    --pastel-yellow: rgba(245, 158, 11, 0.16);
-    --pastel-yellow-text: #FCD34D;
-
-    --pastel-red: rgba(239, 68, 68, 0.16);
-    --pastel-red-text: #FCA5A5;
-
-    --pastel-blue: rgba(59, 130, 246, 0.16);
-    --pastel-blue-text: #93C5FD;
-
-    --shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.32);
-    --shadow-hover: 0 12px 28px -6px rgba(0, 0, 0, 0.5);
-    --shadow-modal: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
 }

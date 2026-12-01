@@ -10,16 +10,15 @@ const ACCENTED_BANNED_PHRASES = [
     'lồn', 'cặc', 'buồi', 'địt', 'đụ', 'đéo', 'đĩ',
     'ngu', 'đồ ngu', 'thằng ngu', 'bọn ngu', 'lũ ngu', 'con ngu',
     'cút', 'xéo', 'chó đẻ', 'óc chó', 'con chó', 'đồ chó', 'thằng chó', 'lũ chó',
-    'khốn nạn', 'mất dạy', 'vô học', 'rác rưởi', 'shop rác', 'hàng rác', 'đồ rác',
-    'bẩn thỉu', 'đê tiện', 'vô liêm sỉ',
-    'lừa đảo', 'treo đầu dê', 'ăn cướp', 'hàng giả', 'hàng nhái', 'hàng dựng', 'hàng lởm'
+    'khốn nạn', 'mất dạy', 'vô học', 'rác rưởi', 'shop rác', 'đồ rác',
+    'bẩn thỉu', 'đê tiện', 'vô liêm sỉ'
 ];
 
 const ACCENT_FREE_BANNED_TOKENS = [
     'dm', 'dkm', 'dmm', 'dcm', 'dcmn', 'djt',
     'vcl', 'vl', 'vkl', 'cl', 'cc', 'clgt', 'ccc', 'cmn', 'cmnr', 'vler', 'vlon',
     'wtf', 'stfu', 'fuck', 'fucking', 'fucker', 'fvck', 'fck', 'bitch', 'asshole',
-    'shit', 'bullshit', 'bastard', 'dick', 'pussy', 'cunt', 'scam', 'scammer'
+    'shit', 'bullshit', 'bastard', 'dick', 'pussy', 'cunt'
 ];
 
 const ACCENT_FREE_BANNED_PHRASES = [
@@ -28,20 +27,12 @@ const ACCENT_FREE_BANNED_PHRASES = [
     'thang ngu', 'bon ngu', 'lu ngu',
     'shop ngu', 'nhan vien ngu', 'ky thuat ngu', 'lam an ngu', 'tu van ngu', 'phuc vu ngu',
     'ngu qua', 'ngu lam', 'ngu ngoc', 'ngu dot', 'ngu si', 'ngu xu', 'ngu hoc', 'cuc ngu', 'sieu ngu', 'ngu nhu',
-    'khon nan', 'mat day', 'vo hoc', 'vo van hoa', 'rac ruoi', 'shop rac', 'hang rac', 'cua hang rac',
-    'lua dao', 'shop lua', 'cua hang lua', 'an cuop', 'treo dau de', 'hang gia', 'hang nhai',
+    'khon nan', 'mat day', 'vo hoc', 'vo van hoa', 'rac ruoi', 'shop rac', 'cua hang rac',
     'dau buoi', 'vai lon', 'vai cac', 'vai ca lon',
     'nhu lon', 'nhu buoi', 'nhu cc', 'nhu cl', 'nhu cut', 'an cut', 'cut ngay', 'bien di'
 ];
 
-const BLOCKED_COMPETITORS = [
-    'cellphones', 'gearvn', 'phong vu', 'phongvu', 'the gioi di dong', 'tgdd',
-    'fpt shop', 'fptshop', 'an phat', 'anphat', 'hacom', 'hanoi computer', 'hanoicomputer',
-    'nguyen kim', 'dien may xanh', 'shopee', 'lazada', 'tiki', 'sendo', 'tiktok shop',
-    'thinkpro', 'laptop88', 'phuc anh', 'phucanh', 'nguyen cong', 'nguyencong', 'hotgear', 'xgear', 'minh an'
-];
-
-const EXTERNAL_LINK_RE = /(https?:\/\/|www\.|zalo\.me\/|t\.me\/|bit\.ly\/|tinyurl\.com\/|shopee\.vn|lazada\.vn|tiki\.vn)/i;
+const EXTERNAL_LINK_RE = /(https?:\/\/|www\.|zalo\.me\/|t\.me\/|bit\.ly\/|tinyurl\.com\/|(shopee|lazada|tiki)\.vn\/)/i;
 
 function deobfuscatePreservingAccents(input) {
     let s = String(input).normalize('NFC').toLowerCase();
@@ -144,13 +135,6 @@ export function checkReviewCommentClient(rawComment) {
         return {
             valid: false,
             message: 'Nội dung đánh giá chứa ngôn từ không phù hợp hoặc mang tính xúc phạm. Vui lòng sử dụng ngôn từ văn minh, lịch sự khi góp ý sản phẩm.'
-        };
-    }
-
-    if (containsAnyWordOrPhrase(plainFree, BLOCKED_COMPETITORS)) {
-        return {
-            valid: false,
-            message: 'Nội dung đánh giá không được chứa nội dung quảng cáo hoặc nhắc đến đơn vị bán lẻ khác.'
         };
     }
 

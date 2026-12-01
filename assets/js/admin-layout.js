@@ -36,8 +36,7 @@ const MENU_GROUPS = [
             { id: 'products', href: CONFIG.ROUTES.ADMIN_PRODUCTS, label: 'Sản phẩm' },
             { id: 'categories', href: CONFIG.ROUTES.ADMIN_CATEGORIES, label: 'Danh mục' },
             { id: 'brands', href: CONFIG.ROUTES.ADMIN_BRANDS, label: 'Thương hiệu' },
-            { id: 'branches', href: CONFIG.ROUTES.ADMIN_BRANCHES, label: 'Cơ sở & Chi nhánh' },
-            { id: 'inventory', href: CONFIG.ROUTES.ADMIN_INVENTORY, label: 'Tồn kho đa cơ sở', badgeKey: 'lowStockCount' }
+            { id: 'inventory', href: CONFIG.ROUTES.ADMIN_INVENTORY, label: 'Quản lý Kho hàng', badgeKey: 'lowStockCount' }
         ]
     },
     {
@@ -62,13 +61,22 @@ export function fetchAdminSummaryShared(forceRefresh = false) {
         return window.__hkAdminSummaryPromise;
     }
     const endpoint = CONFIG.ENDPOINTS.ADMIN_DASHBOARD?.SUMMARY || '/api/admin/dashboard/summary';
-    window.__hkAdminSummaryPromise = api.get(endpoint).catch(() => null);
+    window.__hkAdminSummaryPromise = api.get(endpoint).catch((err) => {
+        window.__hkAdminSummaryPromise = null;
+        throw err;
+    });
     return window.__hkAdminSummaryPromise;
 }
 
 async function hydrateSidebarBadges() {
     if (!auth.isLoggedIn() || !auth.isAdmin()) return;
-    const summary = await fetchAdminSummaryShared(false);
+    let summary;
+    try {
+        summary = await fetchAdminSummaryShared(false);
+    } catch (err) {
+        console.warn('Không tải được số liệu huy hiệu quản trị:', err);
+        return;
+    }
     if (!summary || typeof summary !== 'object') return;
 
     document.querySelectorAll('[data-admin-badge]').forEach((badgeEl) => {

@@ -2,7 +2,7 @@
  * chat-widget.js - Upgraded Modern AI Advisor Chat UI for HK COMPUTER
  * Features:
  * - Pulsing online assistant header + Reset Conversation button
- * - Interactive Quick Prompt Chips for 1-tap product/branch/warranty/repair queries
+ * - Interactive Quick Prompt Chips for product, stock, warranty, and repair queries
  * - Animated 3-dot Typing Indicator while waiting for Groq AI
  * - Safe XSS-escaped Markdown formatting with styled Product CTA & Service Action Pills
  * - Session-scoped Redis conversation memory (`sessionId`) + Mobile 360px+ safe-area layout
@@ -13,12 +13,13 @@ import { CONFIG } from './config.js';
 
 const QUICK_PROMPTS = [
     'Laptop Dell dưới 15 triệu',
-    'Dell Latitude 7490 ở Hà Nội còn không?',
+    'Dell Latitude 7490 còn hàng tại showroom không?',
     'Chính sách bảo hành điện tử',
-    'Hướng dẫn đặt lịch sửa máy'
+    'Hướng dẫn đặt lịch sửa máy',
+    'Địa chỉ, giờ mở cửa và hotline showroom'
 ];
 
-const WELCOME_MESSAGE = 'Xin chào! Mình là trợ lý AI của **HK COMPUTER** (3 chi nhánh: Hà Nội · TP.HCM · Đà Nẵng). Bạn cần chọn máy theo ngân sách, kiểm tra tồn kho theo chi nhánh, tra cứu bảo hành hay đặt lịch sửa chữa?';
+const WELCOME_MESSAGE = 'Xin chào! Mình là trợ lý AI của **HK COMPUTER**, showroom tại 123 Thái Hà, Hà Nội. Bạn cần tư vấn sản phẩm, kiểm tra tồn kho, tra cứu bảo hành hay đặt lịch sửa chữa?';
 
 export function formatChatMarkdown(text) {
     const safe = String(text ?? '')
@@ -45,7 +46,7 @@ export function formatChatMarkdown(text) {
     return withLinks.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 }
 
-class GeminiChatWidget {
+class HKChatWidget {
     constructor() {
         this.isOpen = false;
         this.isSending = false;
@@ -81,7 +82,7 @@ class GeminiChatWidget {
                     right: 22px;
                     height: 50px;
                     padding: 0 16px;
-                    background: linear-gradient(135deg, #007A3D 0%, #00A854 100%);
+                    background: linear-gradient(135deg, var(--brand-blue-dark, #005A96) 0%, var(--brand-blue, #0072BC) 100%);
                     color: #FFFFFF;
                     border: 1px solid rgba(255, 255, 255, 0.22);
                     border-radius: 9999px;
@@ -93,12 +94,12 @@ class GeminiChatWidget {
                     font-weight: 700;
                     cursor: pointer;
                     z-index: 1000;
-                    box-shadow: 0 10px 28px rgba(0, 139, 69, 0.36);
+                    box-shadow: 0 10px 28px rgba(0, 90, 150, 0.28);
                     transition: transform 180ms ease, box-shadow 180ms ease;
                 }
                 .ai-fab:hover {
                     transform: translateY(-2px);
-                    box-shadow: 0 14px 32px rgba(0, 139, 69, 0.45);
+                    box-shadow: 0 14px 32px rgba(0, 90, 150, 0.36);
                 }
                 .ai-fab-dot {
                     width: 8px;
@@ -136,7 +137,7 @@ class GeminiChatWidget {
                     align-items: center;
                     justify-content: space-between;
                     gap: 10px;
-                    background: linear-gradient(135deg, #006B35 0%, #008B45 100%);
+                    background: linear-gradient(135deg, var(--brand-blue-dark, #005A96) 0%, var(--brand-blue, #0072BC) 100%);
                     color: #FFFFFF;
                 }
                 .ai-header-brand {
@@ -234,10 +235,10 @@ class GeminiChatWidget {
                     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
                 }
                 .ai-msg-user {
-                    background: linear-gradient(135deg, #007A3D 0%, #009B4D 100%);
+                    background: linear-gradient(135deg, var(--brand-blue-dark, #005A96) 0%, var(--brand-blue, #0072BC) 100%);
                     color: #FFFFFF;
                     border-bottom-right-radius: 4px;
-                    box-shadow: 0 3px 10px rgba(0, 139, 69, 0.22);
+                    box-shadow: 0 3px 10px rgba(0, 90, 150, 0.2);
                 }
                 .ai-msg-time {
                     font-size: 10px;
@@ -258,16 +259,16 @@ class GeminiChatWidget {
                     font-weight: 600;
                     padding: 5px 10px;
                     border-radius: 999px;
-                    border: 1px solid rgba(0, 139, 69, 0.28);
-                    background: rgba(0, 139, 69, 0.06);
-                    color: #007A3D;
+                    border: 1px solid var(--brand-blue-ring, rgba(0, 114, 188, 0.18));
+                    background: var(--brand-blue-soft, rgba(0, 114, 188, 0.08));
+                    color: var(--brand-blue-dark, #005A96);
                     cursor: pointer;
                     transition: all 140ms ease;
                 }
                 .ai-quick-chip:hover {
-                    background: #008B45;
+                    background: var(--brand-blue, #0072BC);
                     color: #FFFFFF;
-                    border-color: #008B45;
+                    border-color: var(--brand-blue, #0072BC);
                 }
                 .ai-typing {
                     display: inline-flex;
@@ -279,7 +280,7 @@ class GeminiChatWidget {
                     width: 7px;
                     height: 7px;
                     border-radius: 50%;
-                    background: #008B45;
+                    background: var(--brand-blue, #0072BC);
                     opacity: 0.4;
                     animation: aiBounce 1.2s infinite ease-in-out;
                 }
@@ -308,15 +309,15 @@ class GeminiChatWidget {
                     outline: none;
                 }
                 .ai-panel-input:focus {
-                    border-color: #008B45;
-                    box-shadow: 0 0 0 3px rgba(0, 139, 69, 0.14);
+                    border-color: var(--brand-blue, #0072BC);
+                    box-shadow: 0 0 0 3px var(--brand-blue-ring, rgba(0, 114, 188, 0.18));
                 }
                 .ai-send-btn {
                     height: 38px;
                     padding: 0 14px;
                     border-radius: 10px;
                     border: none;
-                    background: #008B45;
+                    background: var(--brand-blue, #0072BC);
                     color: #FFFFFF;
                     font-weight: 700;
                     font-size: 13px;
@@ -327,7 +328,7 @@ class GeminiChatWidget {
                     flex-shrink: 0;
                     transition: background-color 140ms ease;
                 }
-                .ai-send-btn:hover { background: #006B35; }
+                .ai-send-btn:hover { background: var(--brand-blue-dark, #005A96); }
                 .ai-send-btn:disabled { opacity: 0.55; cursor: not-allowed; }
                 .ai-action-link {
                     display: inline-flex;
@@ -336,16 +337,16 @@ class GeminiChatWidget {
                     margin: 5px 6px 2px 0;
                     padding: 5px 11px;
                     border-radius: 999px;
-                    background: rgba(0, 139, 69, 0.1);
-                    color: #007A3D;
+                    background: var(--brand-blue-soft, rgba(0, 114, 188, 0.08));
+                    color: var(--brand-blue-dark, #005A96);
                     font-size: 12px;
                     font-weight: 700;
                     text-decoration: none;
-                    border: 1px solid rgba(0, 139, 69, 0.28);
+                    border: 1px solid var(--brand-blue-ring, rgba(0, 114, 188, 0.18));
                     transition: all 140ms ease;
                 }
                 .ai-action-link:hover {
-                    background: #008B45;
+                    background: var(--brand-blue, #0072BC);
                     color: #FFFFFF;
                 }
                 .ai-action-link.product-cta {
@@ -354,8 +355,8 @@ class GeminiChatWidget {
                     border-color: #0F172A;
                 }
                 .ai-action-link.product-cta:hover {
-                    background: #008B45;
-                    border-color: #008B45;
+                    background: var(--brand-blue, #0072BC);
+                    border-color: var(--brand-blue, #0072BC);
                 }
                 @media (max-width: 760px) {
                     .ai-fab {
@@ -365,11 +366,17 @@ class GeminiChatWidget {
                         padding: 0 13px;
                         font-size: 12.5px;
                     }
+                    body.has-sticky-buy-bar .ai-fab {
+                        bottom: calc(132px + env(safe-area-inset-bottom, 0px));
+                    }
                     .ai-panel {
                         bottom: calc(118px + env(safe-area-inset-bottom, 0px));
                         right: 10px;
                         width: calc(100vw - 20px);
                         height: min(470px, 68dvh);
+                    }
+                    body.has-sticky-buy-bar .ai-panel {
+                        bottom: calc(138px + env(safe-area-inset-bottom, 0px));
                     }
                     .ai-panel-input {
                         font-size: 16px;
@@ -377,7 +384,7 @@ class GeminiChatWidget {
                 }
             </style>
 
-            <button type="button" class="ai-fab" id="btnToggleAi" aria-label="Trợ lý AI HK COMPUTER" title="Trợ lý AI Tư vấn Laptop & PC">
+            <button type="button" class="ai-fab" id="btnToggleAi" aria-label="Trợ lý AI HK COMPUTER" aria-controls="aiPanel" aria-expanded="false" title="Trợ lý AI Tư vấn Laptop & PC">
                 <span class="ai-fab-dot"></span>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
@@ -385,7 +392,7 @@ class GeminiChatWidget {
                 <span>Trợ lý AI</span>
             </button>
 
-            <div class="ai-panel" id="aiPanel">
+            <div class="ai-panel" id="aiPanel" role="region" aria-label="Trợ lý AI HK COMPUTER">
                 <div class="ai-panel-header">
                     <div class="ai-header-brand">
                         <span class="ai-avatar" aria-hidden="true">
@@ -401,7 +408,7 @@ class GeminiChatWidget {
                             <div class="ai-panel-title">Trợ lý AI — HK COMPUTER</div>
                             <div class="ai-panel-sub">
                                 <span class="ai-online-pulse"></span>
-                                <span>Trực tuyến · Kho Hà Nội, TP.HCM, Đà Nẵng</span>
+                                <span>Hỗ trợ · Tồn kho showroom Thái Hà</span>
                             </div>
                         </div>
                     </div>
@@ -415,7 +422,7 @@ class GeminiChatWidget {
                     </div>
                 </div>
 
-                <div class="ai-panel-messages" id="aiMessagesContainer"></div>
+                <div class="ai-panel-messages" id="aiMessagesContainer" role="log" aria-live="polite" aria-relevant="additions text"></div>
 
                 <div class="ai-quick-chips" id="aiQuickChips">
                     ${QUICK_PROMPTS.map(prompt => `
@@ -424,7 +431,7 @@ class GeminiChatWidget {
                 </div>
 
                 <div class="ai-panel-footer">
-                    <input type="text" class="ai-panel-input" id="aiInput" placeholder="Hỏi giá máy, tồn kho chi nhánh, bảo hành..." />
+                    <input type="text" class="ai-panel-input" id="aiInput" aria-label="Tin nhắn gửi trợ lý AI" placeholder="Hỏi giá máy, tồn kho showroom, bảo hành..." />
                     <button type="button" class="ai-send-btn" id="btnSendAi">Gửi</button>
                 </div>
             </div>
@@ -442,6 +449,7 @@ class GeminiChatWidget {
 
         btnToggle.addEventListener('click', () => {
             this.isOpen = !this.isOpen;
+            btnToggle.setAttribute('aria-expanded', String(this.isOpen));
             panel.style.display = this.isOpen ? 'flex' : 'none';
             if (this.isOpen) {
                 this.renderMessages();
@@ -451,7 +459,18 @@ class GeminiChatWidget {
 
         btnClose.addEventListener('click', () => {
             this.isOpen = false;
+            btnToggle.setAttribute('aria-expanded', 'false');
             panel.style.display = 'none';
+            btnToggle.focus();
+        });
+
+        panel.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                this.isOpen = false;
+                btnToggle.setAttribute('aria-expanded', 'false');
+                panel.style.display = 'none';
+                btnToggle.focus();
+            }
         });
 
         btnReset.addEventListener('click', () => {
@@ -531,4 +550,4 @@ class GeminiChatWidget {
     }
 }
 
-export const chatWidget = typeof document !== 'undefined' ? new GeminiChatWidget() : null;
+export const chatWidget = typeof document !== 'undefined' ? new HKChatWidget() : null;

@@ -1,17 +1,13 @@
 /**
  * config.js - Central Configuration for HK COMPUTER (FE_Computer)
  *
- * Nguồn dữ liệu chi nhánh:
- * - Nguồn chính thức (Authoritative Source): API Backend `GET /api/branches` (nạp qua `branch-store.js`).
- * - `FALLBACK_BRANCHES`: Khớp 1:1 với 3 chi nhánh trọng điểm trong Flyway `V20` (`HN-THAIHA`, `HCM-QUAN10`, `DN-HAICHAU`).
- *   CHỈ dùng làm giá trị khởi tạo tức thời khi trang vừa mở (trước khi API phản hồi) hoặc khi máy chủ Backend tạm mất kết nối.
+ * The storefront operates from one authoritative showroom and warehouse.
  */
 
 const hostname = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
 const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1';
+const useLocalRoutes = isLocalhost || (typeof window !== 'undefined' && window.location.protocol === 'file:');
 const defaultApiUrl = isLocalhost ? 'http://localhost:8080' : 'https://be-computer.onrender.com';
-
-const LOCATION_STORAGE_KEY = 'hk_selected_location_v1';
 
 const safeStorage = {
     get(key) {
@@ -28,87 +24,22 @@ const safeStorage = {
     }
 };
 
-export const FALLBACK_BRANCHES = Object.freeze([
-    Object.freeze({
-        id: 1,
-        code: 'HN-THAIHA',
-        city: 'Hà Nội',
-        district: 'Q. Đống Đa',
-        name: 'HK COMPUTER - Thái Hà',
-        address: '123 Thái Hà, P. Trung Liệt, Q. Đống Đa, Hà Nội',
-        phone: '024 7300 6801',
-        openingHours: '8:00 - 21:00',
-        hours: '8:00 - 21:00',
-        services: 'Showroom Chính · Sửa Laptop trong ngày · Bảo hành',
-        active: true
-    }),
-    Object.freeze({
-        id: 2,
-        code: 'HCM-QUAN10',
-        city: 'TP.HCM',
-        district: 'Q. 10',
-        name: 'HK COMPUTER - Quận 10',
-        address: '456 Cách Mạng Tháng 8, P. 11, Q. 10, TP.HCM',
-        phone: '028 7300 6804',
-        openingHours: '8:00 - 21:00',
-        hours: '8:00 - 21:00',
-        services: 'Showroom Miền Nam · Build PC · Bảo hành 1 đổi 1',
-        active: true
-    }),
-    Object.freeze({
-        id: 3,
-        code: 'DN-HAICHAU',
-        city: 'Đà Nẵng',
-        district: 'Q. Thanh Khê',
-        name: 'HK COMPUTER - Hải Châu',
-        address: '142 Hàm Nghi, P. Thạc Gián, Q. Thanh Khê, Đà Nẵng',
-        phone: '0236 730 6807',
-        openingHours: '8:00 - 20:30',
-        hours: '8:00 - 20:30',
-        services: 'Showroom Miền Trung · Sửa chữa Laptop & PC · Bảo hành',
-        active: true
-    })
-]);
+export const STORE_INFO = Object.freeze({
+    name: 'HK COMPUTER — Showroom Chính',
+    address: '123 Thái Hà, P. Trung Liệt, Q. Đống Đa, Hà Nội',
+    city: 'Hà Nội',
+    hotline: '1800 6889',
+    phone: '024 7300 6801',
+    hours: '08:00 - 21:00 (Tất cả các ngày trong tuần)',
+    services: 'Phân phối Laptop, PC, Phụ kiện chính hãng · Sửa chữa trong ngày · Bảo hành điện tử'
+});
 
 export const CONFIG = {
     BRAND_NAME: 'HK COMPUTER',
     HOTLINE: '1800 6889',
-    OPEN_HOURS: '8:00 - 21:00 (T2 - CN)',
+    OPEN_HOURS: '08:00 - 21:00 (T2 - CN)',
+    STORE: STORE_INFO,
     API_BASE_URL: safeStorage.get('CUSTOM_API_BASE_URL') || defaultApiUrl,
-
-    // Khởi tạo từ FALLBACK_BRANCHES và sẽ được branch-store.js ghi đè bằng dữ liệu sống từ GET /api/branches
-    BRANCHES: FALLBACK_BRANCHES.map(b => ({ ...b })),
-    BRANCH_SOURCE: 'FALLBACK', // 'FALLBACK' | 'API'
-
-    getSelectedLocation() {
-        try {
-            const raw = safeStorage.get(LOCATION_STORAGE_KEY);
-            if (!raw) return { city: '', branchId: null, branchName: '', label: 'Toàn quốc' };
-            const parsed = JSON.parse(raw);
-            return {
-                city: parsed.city || '',
-                branchId: parsed.branchId ? Number(parsed.branchId) : null,
-                branchName: parsed.branchName || '',
-                label: parsed.label || (parsed.branchName ? parsed.branchName.replace('HK COMPUTER - ', '') : (parsed.city || 'Toàn quốc'))
-            };
-        } catch (_) {
-            return { city: '', branchId: null, branchName: '', label: 'Toàn quốc' };
-        }
-    },
-
-    setSelectedLocation(loc) {
-        const clean = {
-            city: loc?.city || '',
-            branchId: loc?.branchId ? Number(loc.branchId) : null,
-            branchName: loc?.branchName || '',
-            label: loc?.label || (loc?.branchName ? `${loc.city ? loc.city + ' · ' : ''}${loc.branchName.replace('HK COMPUTER - ', '')}` : (loc?.city || 'Toàn quốc'))
-        };
-        safeStorage.set(LOCATION_STORAGE_KEY, JSON.stringify(clean));
-        if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('hk:location-changed', { detail: clean }));
-        }
-        return clean;
-    },
 
     ENDPOINTS: {
         AUTH: {
@@ -129,12 +60,9 @@ export const CONFIG = {
             USER_ADDRESS_UPDATE: (id) => `/api/useraddresses/${id}/update`,
             USER_ADDRESS_DELETE: (id) => `/api/useraddresses/${id}/delete`,
         },
-        BRANCHES: {
-            LIST: '/api/branches',
-            ADMIN_ALL: '/api/branches/admin/all',
-            CREATE: '/api/branches/create',
-            UPDATE: (id) => `/api/branches/${id}/update`,
-            DELETE: (id) => `/api/branches/${id}/delete`,
+        MEDIA: {
+            UPLOAD: '/api/media/upload',
+            GET: (id) => `/api/media/${encodeURIComponent(id)}`,
         },
         PRODUCTS: {
             LIST: '/api/products',
@@ -170,10 +98,8 @@ export const CONFIG = {
             CREATE: '/api/inventory/create',
             UPDATE_STOCK: (id) => `/api/inventory/${id}/soluong`,
             ADJUST_STOCK: (id) => `/api/inventory/${id}/adjust`,
-            TRANSFER: '/api/inventory/transfer',
             SEARCH: '/api/inventory/search',
             USER_DETAIL: (productId) => `/api/inventory/${productId}/user`,
-            PRODUCT_BRANCHES: (productId) => `/api/inventory/${productId}/branches`,
         },
         CART: {
             GET: '/api/cart/my-cart',
@@ -233,29 +159,28 @@ export const CONFIG = {
     },
 
     ROUTES: {
-        HOME: isLocalhost ? 'index.html' : '/',
-        LOGIN: isLocalhost ? 'index.html' : '/',
-        REGISTER: isLocalhost ? 'index.html' : '/',
-        CART: isLocalhost ? 'cart.html' : '/gio-hang',
-        CHECKOUT: isLocalhost ? 'checkout.html' : '/thanh-toan',
-        PROFILE: isLocalhost ? 'profile.html' : '/tai-khoan',
-        ORDERS: isLocalhost ? 'order.html' : '/don-hang',
-        REVIEW: isLocalhost ? 'review.html' : '/danh-gia',
-        WARRANTY: isLocalhost ? 'warranty.html' : '/bao-hanh',
-        CHANGE_PASSWORD: isLocalhost ? 'setpassword.html' : '/doi-mat-khau',
-        ADMIN_DASHBOARD: isLocalhost ? 'trangchu-admin.html' : '/admin',
-        ADMIN_PRODUCTS: isLocalhost ? 'admin-product.html' : '/admin/san-pham',
-        ADMIN_CATEGORIES: isLocalhost ? 'admin-category.html' : '/admin/danh-muc',
-        ADMIN_BRANDS: isLocalhost ? 'admin-brand.html' : '/admin/thuong-hieu',
-        ADMIN_BRANCHES: isLocalhost ? 'admin-branches.html' : '/admin/chi-nhanh',
-        ADMIN_INVENTORY: isLocalhost ? 'admin-inventory.html' : '/admin/ton-kho',
-        ADMIN_ORDERS: isLocalhost ? 'admin-orders.html' : '/admin/don-hang',
-        ADMIN_PAYMENTS: isLocalhost ? 'admin-payment.html' : '/admin/thanh-toan',
-        ADMIN_WARRANTY: isLocalhost ? 'admin-warranty.html' : '/admin/bao-hanh',
-        ADMIN_REPAIRS: isLocalhost ? 'admin-repairs.html' : '/admin/sua-chua',
-        ADMIN_ACCOUNTS: isLocalhost ? 'admin-account.html' : '/admin/tai-khoan',
-        ADMIN_LOGIN: isLocalhost ? 'dang-nhap-admin.html' : '/admin/dang-nhap',
-        PAYMENT_RESULT: isLocalhost ? 'payment-result.html' : '/ket-qua-thanh-toan',
+        HOME: useLocalRoutes ? 'index.html' : '/',
+        LOGIN: useLocalRoutes ? 'index.html' : '/',
+        REGISTER: useLocalRoutes ? 'index.html' : '/',
+        CART: useLocalRoutes ? 'cart.html' : '/gio-hang',
+        CHECKOUT: useLocalRoutes ? 'checkout.html' : '/thanh-toan',
+        PROFILE: useLocalRoutes ? 'profile.html' : '/tai-khoan',
+        ORDERS: useLocalRoutes ? 'order.html' : '/don-hang',
+        REVIEW: useLocalRoutes ? 'review.html' : '/danh-gia',
+        WARRANTY: useLocalRoutes ? 'warranty.html' : '/bao-hanh',
+        CHANGE_PASSWORD: useLocalRoutes ? 'setpassword.html' : '/doi-mat-khau',
+        ADMIN_DASHBOARD: useLocalRoutes ? 'trangchu-admin.html' : '/admin',
+        ADMIN_PRODUCTS: useLocalRoutes ? 'admin-product.html' : '/admin/san-pham',
+        ADMIN_CATEGORIES: useLocalRoutes ? 'admin-category.html' : '/admin/danh-muc',
+        ADMIN_BRANDS: useLocalRoutes ? 'admin-brand.html' : '/admin/thuong-hieu',
+        ADMIN_INVENTORY: useLocalRoutes ? 'admin-inventory.html' : '/admin/ton-kho',
+        ADMIN_ORDERS: useLocalRoutes ? 'admin-orders.html' : '/admin/don-hang',
+        ADMIN_PAYMENTS: useLocalRoutes ? 'admin-payment.html' : '/admin/thanh-toan',
+        ADMIN_WARRANTY: useLocalRoutes ? 'admin-warranty.html' : '/admin/bao-hanh',
+        ADMIN_REPAIRS: useLocalRoutes ? 'admin-repairs.html' : '/admin/sua-chua',
+        ADMIN_ACCOUNTS: useLocalRoutes ? 'admin-account.html' : '/admin/tai-khoan',
+        ADMIN_LOGIN: useLocalRoutes ? 'dang-nhap-admin.html' : '/admin/dang-nhap',
+        PAYMENT_RESULT: useLocalRoutes ? 'payment-result.html' : '/ket-qua-thanh-toan',
     }
 };
 

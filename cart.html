@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Giỏ hàng — HK COMPUTER</title>
     <link rel="stylesheet" href="./assets/css/base.css?v=6" />
-    <link rel="stylesheet" href="./assets/css/components.css?v=6" />
+    <link rel="stylesheet" href="./assets/css/components.css?v=16" />
     <style>
         .page-header {
             padding: 36px 0 24px;
@@ -119,9 +119,9 @@
         import { auth } from './assets/js/auth.js';
         import { cart } from './assets/js/cart.js';
         import { CONFIG } from './assets/js/config.js';
-        import { initStoreLayout } from './assets/js/layout.js?v=6';
+        import { initStoreLayout } from './assets/js/layout.js?v=14';
         import { toast } from './assets/js/toast.js';
-        import { formatPrice } from './assets/js/utils.js';
+        import { formatPrice, resolveMediaUrl } from './assets/js/utils.js';
         import './assets/js/chat-widget.js?v=6';
 
         const cartContainer = document.getElementById('cartContainer');
@@ -132,7 +132,7 @@
                 cartContainer.innerHTML = `
                     <div class="card" style="text-align: center; padding: 64px 24px;">
                         <h3 style="font-size: var(--text-lg); margin: 0 auto 8px;">Vui lòng đăng nhập để xem giỏ hàng</h3>
-                        <p style="font-size: var(--text-xs); color: var(--text-secondary); margin: 0 auto 20px; max-width: 460px;">Giỏ hàng được đồng bộ trực tiếp theo tài khoản để đảm bảo tồn kho chính xác tại từng chi nhánh.</p>
+                        <p style="font-size: var(--text-xs); color: var(--text-secondary); margin: 0 auto 20px; max-width: 460px;">Giỏ hàng được đồng bộ theo tài khoản và tồn kho tại showroom chính.</p>
                         <button type="button" id="btnLoginFromCart" class="btn btn-primary btn-sm">Đăng nhập ngay</button>
                     </div>
                 `;
@@ -178,7 +178,7 @@
                         <div>
                             ${cartItems.map((item, idx) => {
                                 const prod = item.products || {};
-                                const img = prod.image || 'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=200&q=80';
+                                const img = resolveMediaUrl(prod.image) || 'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=200&q=80';
                                 const qty = item.quality || 1;
                                 const price = prod.price || 0;
                                 return `

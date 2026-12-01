@@ -29,26 +29,26 @@
                 <div class="table-toolbar">
                     <div>
                         <h1 style="font-size: var(--text-2xl); margin-bottom: 3px;">Lịch hẹn Sửa chữa Laptop &amp; PC</h1>
-                        <p style="font-size: var(--text-xs); margin: 0;">Điều phối lịch tiếp nhận tại 3 chi nhánh (Hà Nội · TP.HCM · Đà Nẵng) và kỹ thuật viên tận nhà.</p>
+                        <p style="font-size: var(--text-xs); margin: 0;">Điều phối lịch tiếp nhận trong ngày tại Showroom HK COMPUTER (123 Thái Hà) và kỹ thuật viên tận nơi.</p>
                     </div>
                     <input type="search" id="searchRepairInput" class="input" style="max-width: 280px;" placeholder="Tìm tên khách, SĐT, dòng máy..." />
                 </div>
 
                 <div class="metrics-row">
                     <div class="metric-card">
-                        <div class="metric-label">Tổng lịch hẹn</div>
+                        <div class="metric-label">Kết quả theo bộ lọc</div>
                         <div class="metric-value" id="metricTotal">0</div>
                     </div>
                     <div class="metric-card">
-                        <div class="metric-label">Chờ xác nhận</div>
+                        <div class="metric-label">Chờ xác nhận (trang này)</div>
                         <div class="metric-value" id="metricPending">0</div>
                     </div>
                     <div class="metric-card">
-                        <div class="metric-label">Đang thực hiện</div>
+                        <div class="metric-label">Đang thực hiện (trang này)</div>
                         <div class="metric-value" id="metricProgress">0</div>
                     </div>
                     <div class="metric-card">
-                        <div class="metric-label">Hoàn tất</div>
+                        <div class="metric-label">Hoàn tất (trang này)</div>
                         <div class="metric-value" id="metricDone">0</div>
                     </div>
                 </div>
@@ -142,6 +142,8 @@
         let activeStatus = 'ALL';
         let activeMethod = 'ALL';
         let searchQuery = '';
+        let loadSequence = 0;
+        let searchTimer = null;
 
         function getBadge(s) {
             if (s === 'PENDING') return '<span class="badge badge-warning">Chờ xác nhận</span>';
@@ -154,16 +156,7 @@
 
         function renderFilteredTable() {
             const tbody = document.getElementById('tableBody');
-            const kw = searchQuery.toLowerCase();
-            const filtered = currentItems.filter(item => {
-                if (activeStatus !== 'ALL' && (item.status || '').toUpperCase() !== activeStatus) return false;
-                if (activeMethod !== 'ALL' && (item.serviceMethod || 'AT_STORE').toUpperCase() !== activeMethod) return false;
-                if (kw) {
-                    const hay = `${item.customerName || ''} ${item.customerPhone || ''} ${item.deviceModel || ''} ${item.branchName || ''} ${item.homeAddress || ''}`.toLowerCase();
-                    return hay.includes(kw);
-                }
-                return true;
-            });
+            const filtered = currentItems;
 
             if (!filtered.length) {
                 tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:32px; color:var(--text-secondary);">Không có lịch hẹn nào khớp bộ lọc hiện tại.</td></tr>`;
@@ -180,10 +173,10 @@
                     <td style="font-size:var(--text-xs); white-space:normal; min-width:200px;">
                         <div style="margin-bottom:4px;">
                             ${item.serviceMethod === 'AT_HOME'
-                                ? '<span class="badge badge-warning">Sửa tại nhà</span>'
+                                ? '<span class="badge badge-warning">Sửa tận nơi</span>'
                                 : '<span class="badge badge-info">Tại cửa hàng</span>'}
                         </div>
-                        <div>${escapeHtml(item.serviceMethod === 'AT_HOME' ? (item.homeAddress || item.branchName) : item.branchName)}</div>
+                        <div>${escapeHtml(item.serviceMethod === 'AT_HOME' ? (item.homeAddress || 'Địa chỉ khách hàng') : '123 Thái Hà, Đống Đa, Hà Nội')}</div>
                     </td>
                     <td style="white-space:normal; min-width:200px;">
                         <div style="font-weight:600; font-size:var(--text-xs);">${escapeHtml(item.deviceModel)}</div>
@@ -221,10 +214,20 @@
         async function loadBookings(page = 0) {
             if (!auth.requireAdmin()) return;
             currentPage = page;
+            const requestSequence = ++loadSequence;
             try {
-                const data = await api.get(CONFIG.ENDPOINTS.REPAIRS.ADMIN_ALL, { page, size: 20 });
+                const params = { page, size: 20 };
+                if (activeStatus !== 'ALL') params.status = activeStatus;
+                if (activeMethod !== 'ALL') params.serviceMethod = activeMethod;
+                if (searchQuery) params.keyword = searchQuery;
+                const data = await api.get(CONFIG.ENDPOINTS.REPAIRS.ADMIN_ALL, params);
+                if (requestSequence !== loadSequence) return;
                 const items = data?.content || [];
-                const totalPages = data?.totalPages || 1;
+                const totalPages = Math.max(1, Number(data?.totalPages) || 1);
+                if (page > 0 && page >= totalPages) {
+                    await loadBookings(totalPages - 1);
+                    return;
+                }
                 currentItems = items;
 
                 document.getElementById('metricTotal').textContent = data?.totalElements ?? items.length;
@@ -240,7 +243,10 @@
                 ).join('') : '';
                 pag.querySelectorAll('button').forEach(b => b.addEventListener('click', () => loadBookings(Number(b.dataset.page))));
             } catch (err) {
-                document.getElementById('tableBody').innerHTML = `<tr><td colspan="8" class="text-danger" style="text-align:center; padding:32px;">${escapeHtml(err.message)}</td></tr>`;
+                if (requestSequence === loadSequence) {
+                    document.getElementById('tableBody').innerHTML = `<tr><td colspan="8" class="text-danger" style="text-align:center; padding:32px;">${escapeHtml(err.message || 'Không thể tải lịch sửa chữa.')}</td></tr>`;
+                    document.getElementById('paginationBar').innerHTML = '';
+                }
             }
         }
 
@@ -248,18 +254,19 @@
             btn.addEventListener('click', () => {
                 activeStatus = btn.dataset.status;
                 document.querySelectorAll('#statusFilterPills [data-status]').forEach(b => b.classList.toggle('active', b === btn));
-                renderFilteredTable();
+                loadBookings(0);
             });
         });
 
         document.getElementById('methodFilterSelect')?.addEventListener('change', (e) => {
             activeMethod = e.target.value;
-            renderFilteredTable();
+            loadBookings(0);
         });
 
         document.getElementById('searchRepairInput')?.addEventListener('input', (e) => {
             searchQuery = e.target.value.trim();
-            renderFilteredTable();
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => loadBookings(0), 250);
         });
 
         document.querySelectorAll('.note-preset-btn').forEach(btn => {

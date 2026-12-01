@@ -157,7 +157,7 @@
         import { CONFIG } from './assets/js/config.js';
         import { initAdminLayout } from './assets/js/admin-layout.js?v=6';
         import { toast } from './assets/js/toast.js';
-        import { formatPrice, parseServerDate, formatDateTime } from './assets/js/utils.js';
+        import { escapeHtml, formatPrice, formatDateTime } from './assets/js/utils.js';
 
         const PAGE_SIZE = 10;
         const TABS = [
@@ -167,101 +167,90 @@
             { key: 'CANCELLED', label: 'Đã hủy' }
         ];
 
-        let allOrders = [];
+        let currentOrders = [];
         let activeTab = 'ALL';
         let searchQuery = '';
         let currentPage = 0;
+        let totalPages = 1;
+        let totalElements = 0;
+        let loadSequence = 0;
+        let searchTimer = null;
 
         function getBadge(s) {
             if (s === 'COMPLETED') return '<span class="badge badge-success">Đã thanh toán</span>';
             if (s === 'UNPAID') return '<span class="badge badge-warning">Chờ thanh toán</span>';
             if (s === 'CANCELLED') return '<span class="badge badge-danger">Đã hủy</span>';
-            return `<span class="badge">${s || '-'}</span>`;
+            return `<span class="badge">${escapeHtml(s || '-')}</span>`;
         }
 
         function renderTabs() {
-            const counts = { ALL: allOrders.length, UNPAID: 0, COMPLETED: 0, CANCELLED: 0 };
-            allOrders.forEach(o => {
-                const st = (o.status || '').toUpperCase();
-                if (counts[st] !== undefined) counts[st]++;
-            });
             const host = document.getElementById('adminStatusTabs');
             host.innerHTML = TABS.map(t => `
                 <button type="button" class="status-tab ${activeTab === t.key ? 'active' : ''}" data-tab="${t.key}">
                     <span>${t.label}</span>
-                    <span class="tab-count">${counts[t.key]}</span>
                 </button>
             `).join('');
             host.querySelectorAll('.status-tab').forEach(btn => {
                 btn.addEventListener('click', () => {
                     activeTab = btn.dataset.tab;
-                    currentPage = 0;
-                    renderTable();
+                    loadOrders(0);
                 });
             });
         }
 
         function renderTable() {
             renderTabs();
-            const q = searchQuery.trim().toLowerCase().replace(/^#/, '');
-            let filtered = allOrders.filter(o => activeTab === 'ALL' || (o.status || '').toUpperCase() === activeTab);
-            if (q) {
-                filtered = filtered.filter(o =>
-                    String(o.id).includes(q) ||
-                    (o.orderItems || []).some(it => (it.product?.nameProduct || '').toLowerCase().includes(q))
-                );
-            }
-
             const tbody = document.getElementById('tableBody');
             const pag = document.getElementById('paginationBar');
 
-            if (!filtered.length) {
+            if (!currentOrders.length) {
                 tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:36px; color: var(--text-secondary);">Không có đơn hàng nào trong mục này.</td></tr>`;
                 pag.innerHTML = '';
+                pag.insertAdjacentHTML('beforeend', `<span style="font-size:var(--text-xs); color:var(--text-secondary);">0 đơn phù hợp</span>`);
                 return;
             }
 
-            const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-            if (currentPage >= totalPages) currentPage = totalPages - 1;
-            const start = currentPage * PAGE_SIZE;
-            const pageItems = filtered.slice(start, start + PAGE_SIZE);
-
-            tbody.innerHTML = pageItems.map(o => {
+            tbody.innerHTML = currentOrders.map(o => {
                 const items = o.orderItems || [];
                 const isPickup = (o.fulfillmentType || '').toUpperCase() === 'STORE_PICKUP';
                 const fulfillmentBadge = isPickup
-                    ? `<span class="badge badge-info" style="margin-bottom:4px;">Nhận tại: ${o.pickupBranchName || 'Cửa hàng'}</span>`
+                    ? `<span class="badge badge-info" style="margin-bottom:4px;">Nhận tại cửa hàng (123 Thái Hà)</span>`
                     : `<span class="badge" style="margin-bottom:4px;">Giao tận nơi</span>`;
                 const receiverLine = (o.receiverName || o.receiverPhone)
-                    ? `<div style="font-size:11px; color:var(--text-secondary); margin-bottom:4px;">KH: <b>${o.receiverName || ''}</b> ${o.receiverPhone ? `(${o.receiverPhone})` : ''}</div>`
+                    ? `<div style="font-size:11px; color:var(--text-secondary); margin-bottom:4px;">KH: <b>${escapeHtml(o.receiverName || '')}</b> ${o.receiverPhone ? `(${escapeHtml(o.receiverPhone)})` : ''}</div>`
+                    : '';
+                const hasShippingLocation = o.shippingLatitude != null && o.shippingLongitude != null
+                    && Number.isFinite(Number(o.shippingLatitude)) && Number.isFinite(Number(o.shippingLongitude));
+                const shippingAddressLine = !isPickup && o.shippingAddress
+                    ? `<div style="font-size:11px; color:var(--text-secondary); margin-bottom:4px;">${escapeHtml(o.shippingAddress)}${hasShippingLocation
+                        ? ` · <a href="https://www.openstreetmap.org/?mlat=${Number(o.shippingLatitude)}&mlon=${Number(o.shippingLongitude)}#map=17/${Number(o.shippingLatitude)}/${Number(o.shippingLongitude)}" target="_blank" rel="noopener noreferrer">Xem ghim bản đồ</a>`
+                        : ''}</div>`
                     : '';
 
                 const itemsSummary = items.length
-                    ? items.map(it => {
-                        const brTag = it.branchName ? ` <span style="color:var(--brand-green); font-size:11px;">[Kho: ${it.branchName.replace('HK COMPUTER - ', '')}]</span>` : '';
-                        return `<div class="admin-item-line">${it.quantity || 1}× ${it.product?.nameProduct || 'Sản phẩm'}${brTag}</div>`;
-                    }).join('')
+                    ? items.map(it => `<div class="admin-item-line">${Number(it.quantity) || 1}× ${escapeHtml(it.product?.nameProduct || 'Sản phẩm')}</div>`).join('')
                     : '<span style="color: var(--text-muted); font-size: var(--text-xs);">Không có chi tiết</span>';
 
                 return `
                     <tr>
-                        <td class="tabular-nums" style="font-weight: 700;">#${o.id}</td>
+                        <td class="tabular-nums" style="font-weight: 700;">#${escapeHtml(o.id)}</td>
                         <td>
                             ${fulfillmentBadge}
                             ${receiverLine}
+                            ${shippingAddressLine}
                             <div class="admin-items-mini">${itemsSummary}</div>
                         </td>
                         <td class="tabular-nums" style="font-weight: var(--font-semibold); color: var(--brand-orange);">${formatPrice(o.totalAmount)}</td>
                         <td>${getBadge(o.status)}</td>
                         <td class="tabular-nums" style="font-size: var(--text-xs); color: var(--text-secondary);">${formatDateTime(o.createdAt)}</td>
                         <td>
-                            <button type="button" class="btn btn-secondary btn-sm btn-edit" data-id="${o.id}" data-status="${o.status}">Cập nhật</button>
+                            <button type="button" class="btn btn-secondary btn-sm btn-edit" data-id="${escapeHtml(o.id)}" data-status="${escapeHtml(o.status || '')}">Cập nhật</button>
                         </td>
                     </tr>
                 `;
             }).join('');
 
-            document.querySelectorAll('.btn-edit').forEach(btn => {
+            tbody.querySelectorAll('.btn-edit').forEach(btn => {
                 btn.addEventListener('click', () => {
                     document.getElementById('editOrderId').value = btn.dataset.id;
                     document.getElementById('editStatus').value = btn.dataset.status;
@@ -269,48 +258,63 @@
                 });
             });
 
-            const end = Math.min(start + PAGE_SIZE, filtered.length);
             const buttonsHtml = totalPages > 1 ? Array.from({ length: totalPages }, (_, i) =>
                 `<button class="btn btn-sm ${i === currentPage ? 'btn-primary' : 'btn-secondary'}" data-page="${i}">${i + 1}</button>`
             ).join('') : '';
+            const start = totalElements === 0 ? 0 : currentPage * PAGE_SIZE + 1;
+            const end = Math.min((currentPage + 1) * PAGE_SIZE, totalElements);
 
             pag.innerHTML = `
-                <span class="tabular-nums" style="font-size: var(--text-xs); color: var(--text-secondary);">Hiển thị ${start + 1}–${end} / ${filtered.length} đơn</span>
+                <span class="tabular-nums" style="font-size: var(--text-xs); color: var(--text-secondary);">Hiển thị ${start}–${end} / ${totalElements} đơn phù hợp</span>
                 <div style="display: flex; gap: 6px;">${buttonsHtml}</div>
             `;
             pag.querySelectorAll('button[data-page]').forEach(b => b.addEventListener('click', () => {
-                currentPage = Number(b.dataset.page);
-                renderTable();
+                loadOrders(Number(b.dataset.page));
             }));
         }
 
-        async function loadOrders() {
+        async function loadOrders(page = 0) {
             if (!auth.requireAdmin()) return;
+            currentPage = page;
+            const requestSequence = ++loadSequence;
             try {
-                const data = await api.get(CONFIG.ENDPOINTS.ORDERS.LIST, { page_no: 0, page_size: 200, sortBy: 'createdAt', sortDir: 'desc' });
-                const raw = data?.content || [];
-                // Ensure newest orders are always at the top
-                allOrders = [...raw].sort((a, b) => {
-                    const ta = parseServerDate(a.createdAt)?.getTime() || 0;
-                    const tb = parseServerDate(b.createdAt)?.getTime() || 0;
-                    return (tb - ta) || (b.id - a.id);
-                });
+                const params = {
+                    page_no: page,
+                    page_size: PAGE_SIZE,
+                    sortBy: 'createdAt',
+                    sortDir: 'desc'
+                };
+                if (activeTab !== 'ALL') params.status = activeTab;
+                if (searchQuery.trim()) params.keyword = searchQuery.trim();
+                const data = await api.get(CONFIG.ENDPOINTS.ORDERS.LIST, params);
+                if (requestSequence !== loadSequence) return;
+                const pageCount = Math.max(1, Number(data?.totalPages) || 1);
+                if (page > 0 && page >= pageCount) {
+                    await loadOrders(pageCount - 1);
+                    return;
+                }
+                currentOrders = Array.isArray(data?.content) ? data.content : [];
+                totalPages = pageCount;
+                totalElements = Number(data?.totalElements) || 0;
                 renderTable();
             } catch (err) {
-                document.getElementById('tableBody').innerHTML = `<tr><td colspan="6" class="text-danger">${err.message}</td></tr>`;
+                if (requestSequence === loadSequence) {
+                    document.getElementById('tableBody').innerHTML = `<tr><td colspan="6" class="text-danger">${escapeHtml(err.message || 'Không thể tải đơn hàng.')}</td></tr>`;
+                    document.getElementById('paginationBar').innerHTML = '';
+                }
             }
         }
 
         document.getElementById('adminOrderSearch').addEventListener('input', (e) => {
             searchQuery = e.target.value;
-            currentPage = 0;
-            renderTable();
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => loadOrders(0), 250);
         });
 
         document.getElementById('btnExportOrdersExcel').addEventListener('click', async () => {
             try {
-                const params = (typeof activeStatus !== 'undefined' && activeStatus && activeStatus !== 'ALL')
-                    ? { status: activeStatus }
+                const params = activeTab !== 'ALL'
+                    ? { status: activeTab }
                     : {};
                 await api.download(CONFIG.ENDPOINTS.ORDERS.EXCEL_EXPORT, params, 'danh-sach-don-hang-hkcomputer.xlsx');
                 toast.success('Đã xuất báo cáo đơn hàng ra file Excel (.xlsx).');

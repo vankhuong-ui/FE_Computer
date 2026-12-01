@@ -233,7 +233,7 @@
                 <div class="dash-header">
                     <div>
                         <h1>Trung tâm Điều hành HK COMPUTER</h1>
-                        <p>Báo cáo doanh thu thực thu, cơ cấu ngành hàng, cảnh báo tồn kho 3 cơ sở trọng điểm và tiến độ dịch vụ kỹ thuật.</p>
+                        <p>Báo cáo doanh thu thực thu, cơ cấu ngành hàng, cảnh báo tồn kho trung tâm và tiến độ dịch vụ kỹ thuật.</p>
                     </div>
                     <div class="dash-actions">
                         <button type="button" id="btnRefreshDashboard" class="btn btn-outline btn-sm">Làm mới số liệu</button>
@@ -241,7 +241,12 @@
                         <a href="admin-product.html" class="btn btn-primary btn-sm">+ Sản phẩm mới</a>
                     </div>
                 </div>
+                <div id="dashboardLoadError" role="alert" hidden style="margin:0 0 16px; padding:12px 14px; border:1px solid #FECACA; border-radius:8px; background:#FEF2F2; color:#991B1B;">
+                    <span id="dashboardLoadErrorText"></span>
+                    <button type="button" id="btnRetryDashboardError" class="btn btn-secondary btn-sm" style="margin-left:8px;">Thử tải lại</button>
+                </div>
 
+                <div id="dashboardData" hidden>
                 <!-- ROW 1: 4 Signature Paper Dashboard KPI Stat Cards -->
                 <div class="paper-stats-grid">
                     <a href="admin-payment.html" class="paper-stat-card">
@@ -278,12 +283,12 @@
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline></svg>
                             </span>
                             <div class="paper-stat-numbers">
-                                <div class="paper-stat-label">Sản phẩm &amp; Chi nhánh</div>
+                                <div class="paper-stat-label">Sản phẩm &amp; Tồn kho</div>
                                 <div class="paper-stat-value" id="kpiProducts">0</div>
                             </div>
                         </div>
                         <hr class="paper-card-hr" />
-                        <div class="paper-card-footer" id="kpiProductsSub">Kiểm tra định mức tồn kho các cơ sở...</div>
+                        <div class="paper-card-footer" id="kpiProductsSub">Kiểm tra định mức tồn kho cửa hàng...</div>
                     </a>
 
                     <a href="admin-repairs.html" class="paper-stat-card">
@@ -314,7 +319,7 @@
                         <div class="chart-svg-wrap" id="revenueChartContainer"></div>
                         <hr class="paper-card-hr" />
                         <div class="paper-card-footer" id="gatewayFooterStats">
-                            Tự động hủy đơn UNPAID quá 30 phút &amp; hoàn tồn kho chi nhánh
+                            Tự động hủy đơn UNPAID quá 30 phút &amp; hoàn tồn kho
                         </div>
                     </section>
 
@@ -368,20 +373,20 @@
                         <div class="paper-card-header">
                             <div>
                                 <h2 class="paper-card-title">Cảnh báo Tồn kho chạm đáy (≤ 3)</h2>
-                                <p class="paper-card-category">Các cơ sở cần điều chuyển hoặc nhập bổ sung hàng sớm</p>
+                                <p class="paper-card-category">Các sản phẩm cần nhập bổ sung hàng sớm vào kho trung tâm</p>
                             </div>
-                            <a href="admin-inventory.html" class="btn btn-outline btn-sm">Điều kho</a>
+                            <a href="admin-inventory.html" class="btn btn-outline btn-sm">Nhập kho</a>
                         </div>
                         <div class="stock-alert-list" id="lowStockList">
-                            <div style="font-size: 13px; color: var(--text-muted);">Đang kiểm tra tồn kho các chi nhánh...</div>
+                            <div style="font-size: 13px; color: var(--text-muted);">Đang kiểm tra tồn kho cửa hàng...</div>
                         </div>
                     </section>
                 </div>
 
                 <!-- Quick Navigation Strip -->
                 <div class="quick-links-strip">
-                    <a href="admin-branches.html" class="quick-link-chip">
-                        <span>Quản lý 3 Chi nhánh</span>
+                    <a href="admin-inventory.html" class="quick-link-chip">
+                        <span>Quản lý Kho hàng Trung tâm</span>
                         <span>→</span>
                     </a>
                     <a href="admin-repairs.html" class="quick-link-chip">
@@ -396,6 +401,7 @@
                         <span>Quản lý Tài khoản Thành viên</span>
                         <span>→</span>
                     </a>
+                </div>
                 </div>
             </main>
         </div>
@@ -557,9 +563,9 @@
                     <div class="stock-alert-item">
                         <div style="min-width:0;">
                             <div class="stock-alert-name">${escapeHtml(item.productName)}</div>
-                            <div class="stock-alert-branch">${escapeHtml(item.branchName)} (${escapeHtml(item.city || '')})</div>
+                            <div class="stock-alert-branch">Kho trung tâm 123 Thái Hà</div>
                         </div>
-                        <span class="status-pill ${Number(item.stock) === 0 ? 'cancelled' : 'unpaid'}">Còn ${item.stock} máy</span>
+                        <span class="status-pill ${Number(item.stock) === 0 ? 'cancelled' : 'unpaid'}">${Number(item.stock) === 0 ? 'Hết hàng' : `Còn ${item.stock} máy`}</span>
                     </div>
                 `).join('');
                 return;
@@ -567,58 +573,70 @@
 
             if (topProducts.length) {
                 host.innerHTML = `
-                    <div style="font-size: 12px; color: #2E9E62; font-weight: 600; margin-bottom: 4px;">Tất cả chi nhánh đều đủ định mức tồn kho an toàn (> 3). Top sản phẩm bán chạy:</div>
+                    <div style="font-size: 12px; color: #2E9E62; font-weight: 600; margin-bottom: 4px;">Kho hàng đủ định mức an toàn (> 3). Top sản phẩm bán chạy:</div>
                     ${topProducts.slice(0, 4).map(tp => `
                         <div class="stock-alert-item">
                             <div style="min-width:0;">
                                 <div class="stock-alert-name">${escapeHtml(tp.name)}</div>
-                                <div class="stock-alert-branch">Tồn toàn hệ thống: ${tp.stock} máy</div>
+                                <div class="stock-alert-branch">Tồn kho hiện tại: ${tp.stock} máy</div>
                             </div>
                             <span class="status-pill completed">Đã bán ${tp.sold}</span>
                         </div>
                     `).join('')}
                 `;
             } else {
-                host.innerHTML = `<div style="font-size: 13px; color: var(--text-muted);">Kho hàng ổn định tại tất cả chi nhánh.</div>`;
+                host.innerHTML = `<div style="font-size: 13px; color: var(--text-muted);">Kho hàng ổn định.</div>`;
             }
         }
 
         async function loadDashboard(force = false) {
             if (!auth.requireAdmin()) return;
-            const summary = await fetchAdminSummaryShared(force);
-            if (!summary) return;
+            try {
+                const summary = await fetchAdminSummaryShared(force);
+                if (!summary || typeof summary !== 'object') {
+                    throw new Error('Dữ liệu tổng quan không hợp lệ.');
+                }
+                document.getElementById('dashboardLoadError').hidden = true;
+                document.getElementById('dashboardData').hidden = false;
 
-            document.getElementById('kpiRevenue').textContent = formatCompactVnd(summary.totalRevenue || 0);
-            const gw = summary.paymentGateways || {};
-            document.getElementById('kpiRevenueSub').textContent =
-                `VietQR SePay: ${gw.SEPAY ?? 0} GD · VNPay: ${gw.VNPAY ?? 0} GD`;
+                document.getElementById('kpiRevenue').textContent = formatCompactVnd(summary.totalRevenue || 0);
+                const gw = summary.paymentGateways || {};
+                document.getElementById('kpiRevenueSub').textContent =
+                    `Chuyển khoản VietQR: ${gw.SEPAY ?? 0} GD · VNPay: ${gw.VNPAY ?? 0} GD`;
 
-            document.getElementById('kpiOrders').textContent = summary.totalOrders ?? 0;
-            document.getElementById('kpiOrdersSub').textContent =
-                `${summary.completedOrders ?? 0} hoàn tất · ${summary.unpaidOrders ?? 0} chờ TT · ${summary.cancelledOrders ?? 0} hủy`;
+                document.getElementById('kpiOrders').textContent = summary.totalOrders ?? 0;
+                document.getElementById('kpiOrdersSub').textContent =
+                    `${summary.completedOrders ?? 0} hoàn tất · ${summary.unpaidOrders ?? 0} chờ TT · ${summary.cancelledOrders ?? 0} hủy`;
 
-            document.getElementById('kpiProducts').textContent = `${summary.totalProducts ?? 0} SP`;
-            document.getElementById('kpiProductsSub').textContent =
-                `${summary.activeBranches ?? 3} cơ sở · ${summary.lowStockCount ?? 0} điểm báo động kho`;
+                document.getElementById('kpiProducts').textContent = `${summary.totalProducts ?? 0} SP`;
+                document.getElementById('kpiProductsSub').textContent =
+                    `Kho trung tâm · ${summary.lowStockCount ?? 0} sản phẩm chạm mức cảnh báo (≤3)`;
 
-            const totalPendingSvc = Number(summary.pendingWarranties || 0) + Number(summary.pendingRepairs || 0);
-            document.getElementById('kpiServices').textContent = totalPendingSvc;
-            document.getElementById('kpiServicesSub').textContent =
-                `${summary.pendingWarranties ?? 0} ca bảo hành · ${summary.pendingRepairs ?? 0} lịch sửa chờ xử lý`;
+                const totalPendingSvc = Number(summary.pendingWarranties || 0) + Number(summary.pendingRepairs || 0);
+                document.getElementById('kpiServices').textContent = totalPendingSvc;
+                document.getElementById('kpiServicesSub').textContent =
+                    `${summary.pendingWarranties ?? 0} ca bảo hành · ${summary.pendingRepairs ?? 0} lịch sửa chờ xử lý`;
 
-            document.getElementById('customerFooterStats').textContent =
-                `${summary.totalCustomers ?? 0} tài khoản thành viên · ${summary.activeBranches ?? 3} chi nhánh đang hoạt động`;
+                document.getElementById('customerFooterStats').textContent =
+                    `${summary.totalCustomers ?? 0} tài khoản thành viên đang hoạt động`;
 
-            renderRevenueChart(summary.revenueLast7Days || []);
-            renderGroupDonut(summary.revenueByGroup || {});
-            renderRecentOrders(summary.recentOrders || []);
-            renderLowStockAndTop(summary.lowStockItems || [], summary.topProducts || []);
+                renderRevenueChart(summary.revenueLast7Days || []);
+                renderGroupDonut(summary.revenueByGroup || {});
+                renderRecentOrders(summary.recentOrders || []);
+                renderLowStockAndTop(summary.lowStockItems || [], summary.topProducts || []);
+            } catch (err) {
+                document.getElementById('dashboardData').hidden = true;
+                document.getElementById('dashboardLoadErrorText').textContent =
+                    `Không thể tải số liệu tổng quan. ${err.message || 'Vui lòng thử lại.'}`;
+                document.getElementById('dashboardLoadError').hidden = false;
+            }
         }
 
         document.addEventListener('DOMContentLoaded', () => {
             initAdminLayout({ active: 'dashboard', title: 'Bảng điều khiển BI' });
             loadDashboard(false);
             document.getElementById('btnRefreshDashboard')?.addEventListener('click', () => loadDashboard(true));
+            document.getElementById('btnRetryDashboardError')?.addEventListener('click', () => loadDashboard(true));
         });
     </script>
 </body>

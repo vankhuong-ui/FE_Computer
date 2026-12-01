@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Đơn hàng & Thanh toán — HK COMPUTER</title>
     <link rel="stylesheet" href="./assets/css/base.css?v=6" />
-    <link rel="stylesheet" href="./assets/css/components.css?v=6" />
+    <link rel="stylesheet" href="./assets/css/components.css?v=16" />
     <style>
         .page-header {
             padding: 32px 0 20px;
@@ -614,9 +614,9 @@
         import { auth } from './assets/js/auth.js';
         import { cart } from './assets/js/cart.js';
         import { CONFIG } from './assets/js/config.js';
-        import { initStoreLayout } from './assets/js/layout.js?v=6';
+        import { initStoreLayout } from './assets/js/layout.js?v=14';
         import { toast } from './assets/js/toast.js';
-        import { formatPrice, escapeHtml, parseServerDate, formatDateTime } from './assets/js/utils.js';
+        import { formatPrice, escapeHtml, parseServerDate, formatDateTime, resolveMediaUrl } from './assets/js/utils.js';
         import './assets/js/chat-widget.js?v=6';
 
         const ordersContainer = document.getElementById('ordersContainer');
@@ -875,7 +875,7 @@
                     const prod = item.product || {};
                     const prodName = escapeHtml(prod.nameProduct || 'Sản phẩm');
                     const prodId = prod.id;
-                    const img = prod.image || FALLBACK_IMG;
+                    const img = resolveMediaUrl(prod.image) || FALLBACK_IMG;
                     const price = item.price || 0;
                     const qty = item.quantity || 1;
                     const reviewed = reviewStatusMap.get(`${order.id}_${prodId}`) || false;
@@ -890,10 +890,6 @@
                         itemActions = `${warrantyBtn}${reviewBtn}`;
                     }
 
-                    const branchBadge = item.branchName
-                        ? `<span class="serial-chip" style="margin-right: 4px;">Kho xuất: ${escapeHtml(item.branchName)}</span>`
-                        : '';
-
                     return `
                         <div class="order-item-row">
                             <img class="item-thumb" src="${img}" alt="${prodName}" loading="lazy" />
@@ -901,7 +897,6 @@
                                 <a href="detailproductuser.html?id=${prodId}" class="order-item-title">${prodName}</a>
                                 <div class="order-item-sub">${qty} × ${formatPrice(price)}</div>
                                 <div>
-                                    ${branchBadge}
                                     ${isCompleted && prodId ? `<span class="serial-chip">Mã BH: ${serialCode}</span>` : ''}
                                 </div>
                             </div>
@@ -926,7 +921,7 @@
 
                 const isStorePickup = (order.fulfillmentType || '').toUpperCase() === 'STORE_PICKUP';
                 const fulfillmentLabel = isStorePickup
-                    ? `Nhận tại: ${escapeHtml(order.pickupBranchName || 'Cửa hàng HK COMPUTER')}`
+                    ? 'Nhận tại showroom HK COMPUTER, 123 Thái Hà'
                     : 'Giao tận nơi';
 
                 return `
@@ -1069,11 +1064,13 @@
                     stompClient = Stomp.over(socket);
                     stompClient.debug = () => {};
                     stompClient.connect({}, () => {
-                        activeSubscription = stompClient.subscribe(`/topic/payment/${orderId}`, (msg) => {
+                        activeSubscription = stompClient.subscribe(`/topic/payment/${orderId}`, async (msg) => {
                             try {
-                                const payment = JSON.parse(msg.body);
-                                if (payment && (payment.status || '').toUpperCase() === 'SUCCESS') {
-                                    onPaymentConfirmed(orderId);
+                                const signal = JSON.parse(msg.body);
+                                if (signal && (signal.status || '').toUpperCase() === 'SUCCESS') {
+                                    if (await checkOrderPaid(orderId)) {
+                                        onPaymentConfirmed(orderId);
+                                    }
                                 }
                             } catch (_) {}
                         });

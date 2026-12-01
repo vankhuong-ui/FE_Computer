@@ -1,96 +1,93 @@
 /**
- * quick-repair-modal.js - Header & Mobile Quick Repair Booking Modal (AT_STORE / AT_HOME)
+ * quick-repair-modal.js - Header & Mobile Quick Repair Booking Modal (Single-Store Flagship)
  */
 
 import { api } from './api.js';
-import { auth } from './auth.js?v=10';
+import { auth } from './auth.js?v=20';
 import { CONFIG } from './config.js';
-import { getCachedBranches, loadActiveBranches } from './branch-store.js';
 import { toast } from './toast.js';
 import { getVietnamTodayIso } from './utils.js';
 
 export function mountQuickRepairModal() {
     if (document.getElementById('hkQuickRepairModal')) return;
 
-    const initialBranches = getCachedBranches();
     const modalEl = document.createElement('div');
     modalEl.id = 'hkQuickRepairModal';
     modalEl.className = 'hk-modal-backdrop';
+    modalEl.setAttribute('aria-hidden', 'true');
     modalEl.innerHTML = `
-        <div class="hk-modal-box">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap: 12px; margin-bottom:14px;">
+        <div class="hk-modal-box repair-booking-modal" role="dialog" aria-modal="true" aria-labelledby="quickRepairTitle">
+            <div class="repair-modal-header">
                 <div>
-                    <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom: 4px;">
-                        <h3 style="font-size: var(--text-lg); margin: 0;">Đặt lịch sửa chữa nhanh</h3>
-                        <span class="badge badge-info">Tại cửa hàng &amp; tận nơi</span>
+                    <span class="repair-eyebrow">HK COMPUTER · HỖ TRỢ KỸ THUẬT</span>
+                    <div class="repair-modal-title-row">
+                        <h3 id="quickRepairTitle" class="repair-modal-title">Đặt lịch sửa chữa</h3>
+                        <span class="badge badge-warning">Ưu đãi 20.000₫</span>
                     </div>
-                    <p style="font-size: var(--text-xs);">Chọn mang máy tới cửa hàng hoặc kỹ thuật viên đến tận nhà</p>
+                    <p class="repair-modal-description">Chọn hình thức tiếp nhận và thời gian phù hợp. Kỹ thuật viên sẽ xác nhận lịch với bạn.</p>
                 </div>
-                <button type="button" id="btnCloseQuickRepair" style="background:none; border:none; font-size:22px; cursor:pointer; color:var(--text-secondary);">×</button>
+                <button type="button" id="btnCloseQuickRepair" class="repair-modal-close" aria-label="Đóng cửa sổ đặt lịch">×</button>
             </div>
 
-            <form id="quickRepairForm">
-                <div class="qr-grid-2" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                    <div class="form-group" style="margin-bottom:12px;">
+            <form id="quickRepairForm" class="repair-modal-form">
+                <div class="qr-grid-2 repair-modal-grid">
+                    <div class="form-group">
                         <label class="form-label" for="qrName">Họ và tên</label>
-                        <input type="text" id="qrName" class="input" required />
+                        <input type="text" id="qrName" class="input" autocomplete="name" required />
                     </div>
-                    <div class="form-group" style="margin-bottom:12px;">
+                    <div class="form-group">
                         <label class="form-label" for="qrPhone">Số điện thoại</label>
-                        <input type="tel" id="qrPhone" class="input tabular-nums" required />
+                        <input type="tel" id="qrPhone" class="input tabular-nums" autocomplete="tel" placeholder="09xxxxxxxx" required maxlength="10" />
                     </div>
                 </div>
 
-                <div class="form-group" style="margin-bottom:12px;">
-                    <label class="form-label">Hình thức tiếp nhận</label>
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                        <label class="method-pill active" data-qr-method="AT_STORE" style="display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px solid var(--brand-green); background:var(--brand-green-soft); border-radius:var(--radius-sm); cursor:pointer; font-size:var(--text-xs); font-weight:600;">
-                            <input type="radio" name="qrMethod" value="AT_STORE" checked style="accent-color:var(--brand-green);" />
-                            <span>Mang tới cửa hàng</span>
+                <fieldset class="form-group repair-modal-method-group">
+                    <legend class="form-label">Hình thức tiếp nhận</legend>
+                    <div class="repair-method-options">
+                        <label class="repair-method-option active" data-qr-method="AT_STORE">
+                            <input type="radio" name="qrMethod" value="AT_STORE" checked style="accent-color:var(--brand-blue);" />
+                            <span><strong>Mang tới showroom</strong><small>Tiếp nhận tại Thái Hà</small></span>
                         </label>
-                        <label class="method-pill" data-qr-method="AT_HOME" style="display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px solid var(--border); background:var(--surface-subtle); border-radius:var(--radius-sm); cursor:pointer; font-size:var(--text-xs); font-weight:600;">
-                            <input type="radio" name="qrMethod" value="AT_HOME" style="accent-color:var(--brand-green);" />
-                            <span>Sửa tại nhà / Tận nơi</span>
+                        <label class="repair-method-option" data-qr-method="AT_HOME">
+                            <input type="radio" name="qrMethod" value="AT_HOME" style="accent-color:var(--brand-blue);" />
+                            <span><strong>Kỹ thuật viên tới nhà</strong><small>Nhập địa chỉ bên dưới</small></span>
                         </label>
                     </div>
+                </fieldset>
+
+                <div id="qrStoreInfoBox" class="repair-modal-store-info">
+                    <strong style="color:var(--text-primary);">${CONFIG.STORE.name}:</strong> ${CONFIG.STORE.address} (${CONFIG.OPEN_HOURS})
                 </div>
 
-                <div class="form-group" id="qrBranchGroup" style="margin-bottom:12px;">
-                    <label class="form-label" for="qrBranch">Chọn cửa hàng gần bạn</label>
-                    <select id="qrBranch" class="select">
-                        ${initialBranches.map(b => `<option value="${b.name}">${b.name} (${b.city})</option>`).join('')}
-                    </select>
+                <div class="form-group repair-modal-home-address" id="qrHomeAddrGroup">
+                    <label class="form-label" for="qrHomeAddress">Địa chỉ kỹ thuật viên đến hỗ trợ</label>
+                    <input type="text" id="qrHomeAddress" class="input" autocomplete="street-address" placeholder="Số nhà, đường, phường/xã, quận/huyện" />
                 </div>
 
-                <div class="form-group" id="qrHomeAddrGroup" style="margin-bottom:12px; display:none;">
-                    <label class="form-label" for="qrHomeAddress">Địa chỉ sửa tại nhà</label>
-                    <input type="text" id="qrHomeAddress" class="input" />
-                </div>
-
-                <div class="qr-grid-2" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                    <div class="form-group" style="margin-bottom:12px;">
-                        <label class="form-label" for="qrDevice">Dòng máy</label>
-                        <input type="text" id="qrDevice" class="input" required />
+                <div class="qr-grid-2 repair-modal-grid">
+                    <div class="form-group">
+                        <label class="form-label" for="qrDevice">Dòng máy / Thiết bị</label>
+                        <input type="text" id="qrDevice" class="input" placeholder="Ví dụ: Laptop Dell Inspiron 15" required />
                     </div>
-                    <div class="form-group" style="margin-bottom:12px;">
-                        <label class="form-label" for="qrService">Dịch vụ</label>
+                    <div class="form-group">
+                        <label class="form-label" for="qrService">Dịch vụ dự kiến</label>
                         <select id="qrService" class="select" required>
                             <option value="Kiểm tra lỗi tổng quát (Miễn phí)">Kiểm tra lỗi tổng quát — Miễn phí</option>
-                            <option value="Vệ sinh & Tra keo tản nhiệt (150.000đ)">Vệ sinh &amp; Tra keo — 150.000đ</option>
+                            <option value="Vệ sinh & Tra keo tản nhiệt (150.000đ)">Vệ sinh &amp; Tra keo — 150.000₫</option>
                             <option value="Nâng cấp RAM / Ổ cứng SSD">Nâng cấp RAM / SSD — Miễn phí lắp</option>
-                            <option value="Cài đặt Windows & Phần mềm (100.000đ)">Cài Windows &amp; Phần mềm — 100.000đ</option>
+                            <option value="Cài đặt Windows & Phần mềm (100.000đ)">Cài Windows &amp; Phần mềm — 100.000₫</option>
                             <option value="Thay Pin / Màn hình / Bàn phím">Thay Pin / Màn hình / Bàn phím</option>
                             <option value="Sửa phần cứng / Nguồn / Mainboard">Sửa phần cứng / Nguồn</option>
                         </select>
                     </div>
                 </div>
 
-                <div class="qr-grid-2" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                    <div class="form-group" style="margin-bottom:12px;">
+                <div class="qr-grid-2 repair-modal-grid">
+                    <div class="form-group">
                         <label class="form-label" for="qrDate">Ngày hẹn</label>
                         <input type="date" id="qrDate" class="input tabular-nums" required />
                     </div>
-                    <div class="form-group" style="margin-bottom:12px;">
+                    <div class="form-group">
                         <label class="form-label" for="qrTime">Khung giờ</label>
                         <select id="qrTime" class="select" required>
                             <option value="08:30 - 10:00">08:30 - 10:00</option>
@@ -102,14 +99,14 @@ export function mountQuickRepairModal() {
                     </div>
                 </div>
 
-                <div class="form-group" style="margin-bottom:14px;">
+                <div class="form-group repair-modal-issue">
                     <label class="form-label" for="qrIssue">Mô tả tình trạng máy (Tùy chọn)</label>
-                    <textarea id="qrIssue" class="textarea" rows="2"></textarea>
+                    <textarea id="qrIssue" class="textarea" rows="3" placeholder="Mô tả ngắn tình trạng hoặc lỗi bạn gặp"></textarea>
                 </div>
 
-                <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <div class="repair-modal-actions">
                     <button type="button" id="btnCancelQuickRepair" class="btn btn-secondary btn-sm">Đóng</button>
-                    <button type="submit" id="btnSubmitQuickRepair" class="btn btn-accent btn-sm">Xác nhận đặt lịch</button>
+                    <button type="submit" id="btnSubmitQuickRepair" class="btn btn-primary btn-sm">Xác nhận đặt lịch</button>
                 </div>
             </form>
         </div>
@@ -125,26 +122,27 @@ export function mountQuickRepairModal() {
     const user = auth.getUser();
     if (user?.accountname) document.getElementById('qrName').value = user.accountname;
 
-    const branchGroup = document.getElementById('qrBranchGroup');
+    const storeInfoBox = document.getElementById('qrStoreInfoBox');
     const homeGroup = document.getElementById('qrHomeAddrGroup');
     const homeInput = document.getElementById('qrHomeAddress');
 
     modalEl.querySelectorAll('input[name="qrMethod"]').forEach(radio => {
         radio.addEventListener('change', () => {
             const isHome = radio.value === 'AT_HOME';
-            branchGroup.style.display = isHome ? 'none' : 'flex';
+            if (storeInfoBox) storeInfoBox.style.display = isHome ? 'none' : 'block';
             homeGroup.style.display = isHome ? 'flex' : 'none';
             homeInput.required = isHome;
 
             modalEl.querySelectorAll('[data-qr-method]').forEach(lbl => {
-                const active = lbl.dataset.qrMethod === radio.value;
-                lbl.style.borderColor = active ? 'var(--brand-green)' : 'var(--border)';
-                lbl.style.background = active ? 'var(--brand-green-soft)' : 'var(--surface-subtle)';
+                lbl.classList.toggle('active', lbl.dataset.qrMethod === radio.value);
             });
         });
     });
 
-    const close = () => modalEl.classList.remove('active');
+    const close = () => {
+        modalEl.classList.remove('active');
+        modalEl.setAttribute('aria-hidden', 'true');
+    };
     document.getElementById('btnCloseQuickRepair').addEventListener('click', close);
     document.getElementById('btnCancelQuickRepair').addEventListener('click', close);
     modalEl.addEventListener('click', (e) => { if (e.target === modalEl) close(); });
@@ -163,7 +161,6 @@ export function mountQuickRepairModal() {
                 customerPhone: document.getElementById('qrPhone').value.trim(),
                 customerEmail: u?.gmail || null,
                 serviceMethod: method,
-                branchName: method === 'AT_STORE' ? document.getElementById('qrBranch').value : '',
                 homeAddress: method === 'AT_HOME' ? homeInput.value.trim() : null,
                 deviceModel: document.getElementById('qrDevice').value.trim(),
                 serviceType: document.getElementById('qrService').value,
@@ -171,11 +168,15 @@ export function mountQuickRepairModal() {
                 appointmentTime: document.getElementById('qrTime').value,
                 issueDescription: document.getElementById('qrIssue').value.trim()
             });
-            toast.success(`Đã tiếp nhận lịch hẹn #${saved.id}.`);
+            toast.success(`Đã tiếp nhận lịch hẹn #SC-${saved.id}.`);
             document.getElementById('quickRepairForm').reset();
             dateEl.value = todayStr;
-            branchGroup.style.display = 'flex';
+            if (storeInfoBox) storeInfoBox.style.display = 'block';
             homeGroup.style.display = 'none';
+            homeInput.required = false;
+            modalEl.querySelectorAll('[data-qr-method]').forEach(label => {
+                label.classList.toggle('active', label.dataset.qrMethod === 'AT_STORE');
+            });
             close();
         } catch (err) {
             toast.error(err.message || 'Không thể đặt lịch sửa chữa.');
@@ -186,11 +187,12 @@ export function mountQuickRepairModal() {
     });
 }
 
-export async function openQuickRepairModal() {
-    const branches = await loadActiveBranches();
-    const qrBranch = document.getElementById('qrBranch');
-    if (qrBranch && branches.length) {
-        qrBranch.innerHTML = branches.map(b => `<option value="${b.name}">${b.name} (${b.city})</option>`).join('');
-    }
-    document.getElementById('hkQuickRepairModal')?.classList.add('active');
+export function openQuickRepairModal() {
+    const modal = document.getElementById('hkQuickRepairModal');
+    if (!modal) return;
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+    const box = modal.querySelector('.repair-booking-modal');
+    if (box) box.scrollTop = 0;
+    document.getElementById('qrName')?.focus({ preventScroll: true });
 }

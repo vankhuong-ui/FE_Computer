@@ -14,7 +14,7 @@
         }
     </script>
     <link rel="stylesheet" href="./assets/css/base.css?v=6" />
-    <link rel="stylesheet" href="./assets/css/components.css?v=6" />
+    <link rel="stylesheet" href="./assets/css/components.css?v=16" />
     <style>
         .breadcrumb-bar {
             display: flex;
@@ -81,7 +81,7 @@
             }
         }
 
-        .branch-avail-box {
+        .showroom-stock-box {
             background: var(--surface-subtle);
             border: 1px solid var(--border);
             border-radius: var(--radius-md);
@@ -89,7 +89,7 @@
             font-size: var(--text-xs);
         }
 
-        .branch-avail-title {
+        .showroom-stock-title {
             font-weight: 700;
             color: var(--text-primary);
             margin-bottom: 8px;
@@ -98,15 +98,86 @@
             gap: 6px;
         }
 
-        .branch-avail-row {
+        .specs-header {
+            cursor: pointer;
+            list-style: none;
+        }
+
+        .specs-header::-webkit-details-marker {
+            display: none;
+        }
+
+        .specs-toggle-label {
+            margin-left: auto;
+            color: var(--brand-blue);
+            text-transform: none;
+            letter-spacing: normal;
+            font-size: 0;
+        }
+
+        .specs-details:not([open]) .specs-toggle-label::after {
+            content: "Mở rộng";
+            font-size: 12px;
+        }
+
+        .specs-details[open] .specs-toggle-label::after {
+            content: "Thu gọn";
+            font-size: 12px;
+        }
+
+        .product-gallery-thumbnails {
             display: flex;
-            align-items: center;
-            justify-content: space-between;
             gap: 8px;
-            padding: 4px 0;
-            font-family: var(--font-mono);
-            font-size: 11px;
-            color: var(--text-secondary);
+            overflow-x: auto;
+            padding: 2px 0 4px;
+        }
+
+        .gallery-thumbnail {
+            flex: 0 0 72px;
+            height: 58px;
+            padding: 4px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            background: var(--surface);
+            cursor: pointer;
+        }
+
+        .gallery-thumbnail.active {
+            border-color: var(--brand-blue);
+            box-shadow: 0 0 0 2px var(--brand-blue-ring);
+        }
+
+        .gallery-thumbnail img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .gallery-arrow {
+            position: absolute;
+            z-index: 1;
+            top: 50%;
+            width: 38px;
+            height: 38px;
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            background: var(--surface-glass);
+            color: var(--brand-blue);
+            font-size: 25px;
+            line-height: 1;
+            cursor: pointer;
+            transform: translateY(-50%);
+        }
+
+        .gallery-prev { left: 12px; }
+        .gallery-next { right: 12px; }
+
+        .mobile-sticky-buy {
+            display: none;
+        }
+
+        .mobile-sticky-buy.out-of-stock {
+            display: none !important;
         }
 
         .buy-footer-hotline {
@@ -181,6 +252,48 @@
             }
             .detail-image-card {
                 padding: 16px;
+            }
+        }
+
+        @media (max-width: 767px) {
+            body {
+                padding-bottom: calc(160px + env(safe-area-inset-bottom, 0px));
+            }
+
+            .mobile-sticky-buy {
+                position: fixed;
+                z-index: 42;
+                right: 0;
+                bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+                left: 0;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 10px 12px;
+                border-top: 1px solid var(--border);
+                background: var(--surface);
+                box-shadow: 0 -5px 18px rgba(15, 23, 42, 0.1);
+            }
+
+            .mobile-sticky-price {
+                display: flex;
+                flex: 1;
+                min-width: 0;
+                flex-direction: column;
+                font-size: 11px;
+                color: var(--text-muted);
+            }
+
+            .mobile-sticky-price strong {
+                color: var(--price-red);
+                font-size: 14px;
+                white-space: nowrap;
+            }
+
+            .mobile-sticky-buy .btn {
+                min-height: 42px;
+                padding: 0 10px;
+                white-space: nowrap;
             }
         }
 
@@ -559,7 +672,7 @@
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
                 <div>
                     <h2 style="font-size: var(--text-lg); margin: 0 0 2px;">Phụ kiện gợi ý mua kèm</h2>
-                    <p style="font-size: var(--text-xs); color: var(--text-secondary); margin: 0;">Nâng cấp trải nghiệm làm việc &amp; giải trí với phụ kiện chính hãng sẵn hàng tại các cơ sở</p>
+                    <p style="font-size: var(--text-xs); color: var(--text-secondary); margin: 0;">Nâng cấp trải nghiệm làm việc &amp; giải trí với phụ kiện chính hãng tại showroom</p>
                 </div>
                 <a href="index.html#catalog" class="btn btn-secondary btn-sm">Xem tất cả phụ kiện →</a>
             </div>
@@ -584,12 +697,12 @@
         import { api } from './assets/js/api.js';
         import { auth } from './assets/js/auth.js';
         import { cart } from './assets/js/cart.js?v=7';
-        import { CONFIG, buildProductPath, parseProductRouteParams } from './assets/js/config.js';
-        import { initStoreLayout } from './assets/js/layout.js?v=7';
+        import { CONFIG, STORE_INFO, buildProductPath, parseProductRouteParams } from './assets/js/config.js';
+        import { initStoreLayout } from './assets/js/layout.js?v=14';
         import { toast } from './assets/js/toast.js';
-        import { formatPrice, escapeHtml, formatDate } from './assets/js/utils.js';
+        import { formatPrice, escapeHtml, formatDate, resolveMediaUrl } from './assets/js/utils.js';
         import { buildShareableProductUrl, updateProductMetaTags } from './assets/js/product-share.js';
-        import './assets/js/chat-widget.js?v=6';
+        import './assets/js/chat-widget.js?v=8';
 
         const parsedRoute = parseProductRouteParams();
         let productId = parsedRoute.id;
@@ -598,6 +711,8 @@
         const breadcrumbProductName = document.getElementById('breadcrumbProductName');
         let currentStock = 0;
         let currentProduct = null;
+        let currentGallery = [];
+        let currentGalleryIndex = 0;
 
         function renderSpecsHtml(rawSpecs) {
             if (!rawSpecs) return '';
@@ -612,19 +727,21 @@
                 if (colonIdx > 0 && colonIdx < 28) {
                     const k = part.slice(0, colonIdx).trim();
                     const v = part.slice(colonIdx + 1).trim();
-                    return `<tr><td class="spec-key">${k}</td><td class="spec-val">${v}</td></tr>`;
+                    return `<tr><td class="spec-key">${escapeHtml(k)}</td><td class="spec-val">${escapeHtml(v)}</td></tr>`;
                 }
                 const label = parts.length > 1 ? (defaultLabels[idx] || `Thông số #${idx + 1}`) : 'Cấu hình tiêu chuẩn';
-                return `<tr><td class="spec-key">${label}</td><td class="spec-val">${part}</td></tr>`;
+                return `<tr><td class="spec-key">${escapeHtml(label)}</td><td class="spec-val">${escapeHtml(part)}</td></tr>`;
             }).join('');
 
             return `
                 <div class="specs-box">
-                    <div class="specs-header">
+                    <details class="specs-details" open>
+                    <summary class="specs-header">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="14" x2="23" y2="14"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="14" x2="4" y2="14"></line></svg>
-                        <span>Bảng thông số kỹ thuật</span>
-                    </div>
+                        <span>Bảng thông số kỹ thuật</span><span class="specs-toggle-label"></span>
+                    </summary>
                     <table class="spec-table"><tbody>${rowsHtml}</tbody></table>
+                    </details>
                 </div>
             `;
         }
@@ -635,52 +752,38 @@
                 return;
             }
 
-            const loc = CONFIG.getSelectedLocation();
-            const invParams = {
-                branch_id: loc.branchId || undefined,
-                city: (!loc.branchId && loc.city) ? loc.city : undefined
-            };
-
             try {
                 let product;
                 let inv;
                 if (productId) {
                     const [prodRes, invRes] = await Promise.all([
                         api.get(CONFIG.ENDPOINTS.PRODUCTS.DETAIL(productId)),
-                        api.get(CONFIG.ENDPOINTS.INVENTORY.USER_DETAIL(productId), invParams).catch(() => null)
+                        api.get(CONFIG.ENDPOINTS.INVENTORY.USER_DETAIL(productId)).catch(() => null)
                     ]);
                     product = prodRes;
                     inv = invRes;
                 } else {
                     product = await api.get(CONFIG.ENDPOINTS.PRODUCTS.DETAIL_BY_SLUG(productSlug));
                     productId = String(product.id);
-                    inv = await api.get(CONFIG.ENDPOINTS.INVENTORY.USER_DETAIL(productId), invParams).catch(() => null);
+                    inv = await api.get(CONFIG.ENDPOINTS.INVENTORY.USER_DETAIL(productId)).catch(() => null);
                 }
 
                 productId = String(product.id);
 
                 currentProduct = product;
-                const branchStocks = Array.isArray(inv?.branches) && inv.branches.length > 0
-                    ? inv.branches
-                    : CONFIG.BRANCHES.map(b => ({
-                        branchId: b.id,
-                        branchName: b.name,
-                        branchCity: b.city,
-                        branchAddress: b.address,
-                        branchPhone: b.phone,
-                        soluong: inv?.soluong ?? 0
-                    }));
-
-                const totalStock = inv?.totalStock ?? branchStocks.reduce((sum, b) => sum + Math.max(0, b.soluong || 0), 0);
-                const locStock = inv?.soluong ?? totalStock;
-                const availBranchesCount = inv?.availableBranchCount ?? branchStocks.filter(b => (b.soluong || 0) > 0).length;
-
+                const totalStock = Math.max(0, Number(inv?.soluong ?? product.totalStock ?? 0));
                 currentStock = totalStock;
                 const isAccessory = (product.groupType || '').toUpperCase() === 'ACCESSORY';
                 const unitLabel = isAccessory ? 'sản phẩm' : 'máy';
-                const img = product.image || 'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=600&q=80';
+                currentGallery = [...new Set((Array.isArray(product.images) ? product.images : [product.image])
+                    .map(resolveMediaUrl)
+                    .filter(Boolean))];
+                const img = currentGallery[0] || 'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=600&q=80';
+                if (!currentGallery.length) currentGallery = [img];
                 const inStock = totalStock > 0;
-                const safeTitle = (product.nameProduct || 'Sản phẩm').replace(/"/g, '&quot;');
+                document.body.classList.toggle('has-sticky-buy-bar', inStock);
+                const safeTitle = escapeHtml(product.nameProduct || 'Sản phẩm');
+                currentGalleryIndex = 0;
 
                 const shareUrl = buildShareableProductUrl(product);
                 updateProductMetaTags(product, shareUrl);
@@ -689,25 +792,34 @@
                 if (rightMeta) {
                     rightMeta.innerHTML = `
                         <span class="badge">SKU: #HK-${product.id}</span>
-                        <span style="color: ${inStock ? 'var(--brand-green)' : '#EF4444'}; font-weight: 600;">
-                            ● ${inStock ? `Sẵn hàng tại ${availBranchesCount} cơ sở` : 'Tạm hết hàng'}
+                        <span style="color: ${inStock ? 'var(--brand-blue)' : '#EF4444'}; font-weight: 600;">
+                            ● ${inStock ? `Còn ${totalStock} ${unitLabel} tại showroom` : 'Tạm hết hàng'}
                         </span>
                     `;
                 }
 
-                const stockBadgeLabel = (loc.branchId || loc.city)
-                    ? (locStock > 0
-                        ? `Sẵn ${locStock} ${unitLabel} tại ${loc.label} (Tổng ${totalStock})`
-                        : (totalStock > 0 ? `Tạm hết tại ${loc.label} · Còn ${totalStock} ở ${availBranchesCount} cơ sở khác` : 'Tạm hết hàng'))
-                    : (inStock ? `Còn ${totalStock} ${unitLabel} tại ${availBranchesCount} cơ sở` : 'Tạm hết hàng');
+                const stockBadgeLabel = inStock
+                    ? `Còn ${totalStock} ${unitLabel} tại showroom`
+                    : 'Tạm hết hàng';
 
                 detailContainer.innerHTML = `
                     <div class="product-detail-grid">
                         <!-- Left Column: Visual Showcase, Trust Chips & Striped Technical Spec Table -->
                         <div class="detail-media-col">
                             <div class="detail-image-card">
-                                <img src="${img}" alt="${safeTitle}" />
+                                ${currentGallery.length > 1 ? '<button type="button" class="gallery-arrow gallery-prev" id="galleryPrev" aria-label="Ảnh trước">‹</button>' : ''}
+                                <img id="detailMainImage" src="${escapeHtml(img)}" alt="${safeTitle}" />
+                                ${currentGallery.length > 1 ? '<button type="button" class="gallery-arrow gallery-next" id="galleryNext" aria-label="Ảnh tiếp theo">›</button>' : ''}
                             </div>
+                            ${currentGallery.length > 1 ? `
+                                <div class="product-gallery-thumbnails" id="productGalleryThumbnails" aria-label="Ảnh sản phẩm">
+                                    ${currentGallery.map((image, index) => `
+                                        <button type="button" class="gallery-thumbnail ${index === 0 ? 'active' : ''}" data-gallery-index="${index}" aria-label="Xem ảnh ${index + 1}">
+                                            <img src="${escapeHtml(image)}" alt="" loading="lazy" />
+                                        </button>
+                                    `).join('')}
+                                </div>
+                            ` : ''}
 
                             <div class="media-highlights">
                                 <div class="media-highlight-item">
@@ -735,12 +847,12 @@
                             ${product.description ? `
                                 <div class="card" style="padding: 18px 20px;">
                                     <div style="font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); margin-bottom: 8px;">Mô tả &amp; Đánh giá chi tiết</div>
-                                    <p class="detail-description">${product.description}</p>
+                                    <p class="detail-description">${escapeHtml(product.description)}</p>
                                 </div>
                             ` : ''}
                         </div>
 
-                        <!-- Right Column: Sticky Buy Box & Real Multi-Branch Availability -->
+                        <!-- Right Column: Sticky Buy Box & Showroom Availability -->
                         <div class="card detail-buy-card">
                             <div class="detail-meta-row">
                                 <span class="badge badge-info">SKU #${product.id}</span>
@@ -754,8 +866,8 @@
                             </div>
 
                             <div>
-                                <h1 class="detail-title">${product.nameProduct}</h1>
-                                ${product.specs ? `<div class="mono-spec" style="font-size: 11.5px; color: var(--text-secondary); margin-top: 6px;">${product.specs}</div>` : ''}
+                                <h1 class="detail-title">${escapeHtml(product.nameProduct)}</h1>
+                                ${product.specs ? `<div class="mono-spec" style="font-size: 11.5px; color: var(--text-secondary); margin-top: 6px;">${escapeHtml(product.specs)}</div>` : ''}
                             </div>
 
                             <div class="price-banner">
@@ -770,7 +882,7 @@
                                 <div class="perks-box-title">Quyền lợi &amp; Dịch vụ kỹ thuật tại HK COMPUTER</div>
                                 <ul class="perks-list">
                                     <li><span class="perks-check">✓</span><span>Kích hoạt <b>bảo hành điện tử chính hãng 12–36 tháng</b> theo mã đơn hàng</span></li>
-                                    <li><span class="perks-check">✓</span><span><b>Miễn phí công lắp đặt</b> khi nâng cấp thêm RAM hoặc SSD NVMe tại hệ thống 3 chi nhánh trọng điểm</span></li>
+                                    <li><span class="perks-check">✓</span><span><b>Miễn phí công lắp đặt</b> khi nâng cấp thêm RAM hoặc SSD NVMe tại showroom</span></li>
                                     <li><span class="perks-check">✓</span><span><b>Kiểm tra &amp; chẩn đoán lỗi miễn phí</b>, hỗ trợ đặt lịch sửa chữa tại cửa hàng hoặc tận nơi</span></li>
                                 </ul>
                             </div>
@@ -787,7 +899,7 @@
                                             </div>
                                         </div>
                                         <span id="stockHint" style="font-size: var(--text-xs); color: var(--brand-green); font-weight: 600;" class="tabular-nums">
-                                            ${inStock ? `${totalStock} ${unitLabel} sẵn có (${availBranchesCount} cơ sở)` : ''}
+                                            ${inStock ? `${totalStock} ${unitLabel} sẵn có tại showroom` : ''}
                                         </span>
                                     </div>
 
@@ -803,20 +915,18 @@
                                 </div>
 
                                 <div id="outOfStockNotice" class="out-of-stock-notice" style="display: ${inStock ? 'none' : 'block'};">
-                                    Sản phẩm hiện tạm hết hàng tại tất cả cơ sở. Bạn vẫn có thể xem bảng thông số kỹ thuật bên trái hoặc liên hệ cửa hàng để được tư vấn mẫu tương đương.
+                                    Sản phẩm hiện tạm hết hàng tại showroom. Bạn vẫn có thể xem bảng thông số kỹ thuật hoặc liên hệ cửa hàng để được tư vấn mẫu tương đương.
                                 </div>
                             </div>
 
-                            <!-- Real Multi-Branch Availability Box (TGDD Style) -->
-                            <div class="branch-avail-box">
-                                <div class="branch-avail-title" style="justify-content: space-between; flex-wrap: wrap;">
-                                    <div style="display:flex; align-items:center; gap:6px;">
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--brand-green)" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-                                        <span>Kiểm tra tồn kho tại ${branchStocks.length} cơ sở (${availBranchesCount} nơi có sẵn):</span>
-                                    </div>
-                                    <select id="detailBranchCityFilter" class="select" style="height: 28px; width: auto; font-size: 11.5px; padding: 0 24px 0 8px;"></select>
+                            <div class="showroom-stock-box">
+                                <div class="showroom-stock-title">Thông tin showroom &amp; tồn kho</div>
+                                <div style="font-weight: 600; color: var(--text-primary);">${escapeHtml(STORE_INFO.name)}</div>
+                                <div style="margin-top: 4px;">${escapeHtml(STORE_INFO.address)}</div>
+                                <div style="margin-top: 8px; color: ${inStock ? 'var(--brand-blue)' : 'var(--text-muted)'}; font-weight: 700;">
+                                    ${inStock ? `Còn ${totalStock} ${unitLabel}` : 'Tạm hết hàng'}
                                 </div>
-                                <div id="detailBranchStockList" style="max-height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; padding-right: 4px;"></div>
+                                <div style="margin-top: 4px;">${escapeHtml(STORE_INFO.hours)} · ${escapeHtml(STORE_INFO.hotline)}</div>
                             </div>
 
                             <div class="buy-footer-hotline">
@@ -825,10 +935,18 @@
                             </div>
                         </div>
                     </div>
+                    <div class="mobile-sticky-buy ${inStock ? '' : 'out-of-stock'}">
+                        <div class="mobile-sticky-price">
+                            <span>Giá bán</span>
+                            <strong>${formatPrice(product.price)}</strong>
+                        </div>
+                        <button type="button" class="btn btn-cart-outline" id="mobileBtnAddToCart" aria-label="Thêm vào giỏ">Giỏ hàng</button>
+                        <button type="button" class="btn btn-primary" id="mobileBtnBuyNow">Mua ngay</button>
+                    </div>
                 `;
 
-                renderDetailBranchBox(branchStocks, unitLabel, loc.city || '');
                 bindDetailEvents(shareUrl);
+                bindGalleryEvents();
                 loadAccessoryCrossSell(product.id);
                 loadReviews(0);
             } catch (err) {
@@ -841,77 +959,6 @@
                 `;
                 document.getElementById('btnRetryDetail')?.addEventListener('click', () => loadDetail());
             }
-        }
-
-        function renderDetailBranchBox(branchStocks, unitLabel, initialCity) {
-            const citySelect = document.getElementById('detailBranchCityFilter');
-            const listEl = document.getElementById('detailBranchStockList');
-            if (!citySelect || !listEl) return;
-
-            const cities = [...new Set(branchStocks.map(b => b.branchCity).filter(Boolean))];
-            citySelect.innerHTML = `
-                <option value="">Tất cả khu vực (${branchStocks.length})</option>
-                ${cities.map(c => {
-                    const inStockInCity = branchStocks.filter(b => b.branchCity === c && (b.soluong || 0) > 0).length;
-                    return `<option value="${c}" ${c === initialCity ? 'selected' : ''}>${c} (${inStockInCity} cơ sở có hàng)</option>`;
-                }).join('')}
-            `;
-
-            const renderRows = () => {
-                const filterCity = citySelect.value;
-                const rows = filterCity
-                    ? branchStocks.filter(b => b.branchCity === filterCity)
-                    : branchStocks;
-
-                listEl.innerHTML = rows.map(b => {
-                    const qty = Math.max(0, b.soluong || 0);
-                    const has = qty > 0;
-                    return `
-                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 9px; border-radius:6px; background:var(--surface); border:1px solid var(--border-subtle);">
-                            <div style="min-width:0; flex:1;">
-                                <div style="font-weight:600; font-size:12px; color:var(--text-primary);">${b.branchName} <span style="color:var(--text-muted); font-weight:normal;">(${b.branchCity || ''})</span></div>
-                                <div style="font-size:11px; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${(b.branchAddress || '').replace(/"/g, '&quot;')}">${b.branchAddress || ''}</div>
-                            </div>
-                            <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-                                <span style="font-size:11.5px; font-weight:700; color:${has ? 'var(--brand-green)' : '#98A2B3'};" class="tabular-nums">
-                                    ${has ? `Còn ${qty} ${unitLabel}` : 'Tạm hết'}
-                                </span>
-                                ${has ? `
-                                    <button type="button" class="btn btn-secondary btn-sm btn-pickup-here"
-                                        style="height:24px; padding:0 8px; font-size:11px; font-weight:600; border-color:var(--brand-green); color:var(--brand-green);"
-                                        data-branch-id="${b.branchId}"
-                                        data-branch-name="${(b.branchName || '').replace(/"/g, '&quot;')}">
-                                        Nhận tại đây
-                                    </button>
-                                ` : ''}
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-
-                listEl.querySelectorAll('.btn-pickup-here').forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        const bId = Number(btn.dataset.branchId);
-                        const bName = btn.dataset.branchName;
-                        sessionStorage.setItem('hk_checkout_pickup_branch', JSON.stringify({
-                            fulfillmentType: 'STORE_PICKUP',
-                            pickupBranchId: bId,
-                            pickupBranchName: bName
-                        }));
-                        const qtyInput = document.getElementById('qtyInput');
-                        const qty = Math.max(1, parseInt(qtyInput?.value) || 1);
-                        cart.buyNow({
-                            id: currentProduct.id,
-                            name: currentProduct.nameProduct,
-                            price: currentProduct.price,
-                            image: currentProduct.image
-                        }, qty);
-                    });
-                });
-            };
-
-            citySelect.addEventListener('change', renderRows);
-            renderRows();
         }
 
         async function loadAccessoryCrossSell(currentProdId) {
@@ -934,20 +981,20 @@
                 sectionEl.style.display = 'block';
                 gridEl.innerHTML = list.map(a => {
                     const safeName = (a.nameProduct || 'Phụ kiện').replace(/"/g, '&quot;');
-                    const img = a.image || 'https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=400&q=80';
-                    const stock = a.locationStock ?? a.totalStock ?? 1;
+                    const img = resolveMediaUrl(a.image || a.images?.[0]) || 'https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=400&q=80';
+                    const stock = Math.max(0, Number(a.totalStock ?? a.locationStock ?? 0));
                     const accHref = buildProductPath(a);
                     return `
                         <div style="border:1px solid var(--border); border-radius:8px; padding:12px; display:flex; flex-direction:column; justify-content:space-between; gap:8px; background:var(--surface);">
                             <a href="${accHref}" style="display:flex; align-items:center; gap:10px;">
                                 <img src="${img}" alt="${safeName}" style="width:54px; height:54px; object-fit:contain; flex-shrink:0;" />
                                 <div style="min-width:0;">
-                                    <div style="font-size:12.5px; font-weight:600; color:var(--text-primary); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${a.nameProduct}</div>
+                                    <div style="font-size:12.5px; font-weight:600; color:var(--text-primary); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${escapeHtml(a.nameProduct)}</div>
                                     <div style="font-size:13px; font-weight:700; color:#D0021C; margin-top:2px;" class="tabular-nums">${formatPrice(a.price)}</div>
                                 </div>
                             </a>
                             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:6px; border-top:1px solid var(--border-subtle);">
-                                <span style="font-size:11px; color:var(--brand-green); font-weight:600;">Sẵn ${stock} sản phẩm</span>
+                                <span style="font-size:11px; color:${stock > 0 ? 'var(--brand-blue)' : 'var(--text-muted)'}; font-weight:600;">${stock > 0 ? `Còn ${stock} sản phẩm` : 'Tạm hết hàng'}</span>
                                 <a href="${accHref}" class="btn btn-secondary btn-sm" style="height:28px; font-size:11.5px; font-weight:600;">
                                     Xem chi tiết →
                                 </a>
@@ -962,6 +1009,12 @@
 
         function bindDetailEvents(shareUrl) {
             const qtyInput = document.getElementById('qtyInput');
+            const cartProduct = () => ({
+                id: currentProduct.id,
+                name: currentProduct.nameProduct,
+                price: currentProduct.price,
+                image: currentGallery[currentGalleryIndex] || currentProduct.image
+            });
             const getQty = () => {
                 if (!qtyInput) return 1;
                 const max = currentStock > 0 ? currentStock : 99;
@@ -1005,24 +1058,37 @@
             });
 
             document.getElementById('btnBuyNow')?.addEventListener('click', () => {
-                const qty = getQty();
-                cart.buyNow({
-                    id: currentProduct.id,
-                    name: currentProduct.nameProduct,
-                    price: currentProduct.price,
-                    image: currentProduct.image
-                }, qty);
+                cart.buyNow(cartProduct(), getQty());
             });
 
             document.getElementById('btnAddToCart')?.addEventListener('click', async () => {
-                const qty = getQty();
-                await cart.addItem({
-                    id: currentProduct.id,
-                    name: currentProduct.nameProduct,
-                    price: currentProduct.price,
-                    image: currentProduct.image
-                }, qty);
+                await cart.addItem(cartProduct(), getQty());
             });
+            document.getElementById('mobileBtnBuyNow')?.addEventListener('click', () => {
+                cart.buyNow(cartProduct(), getQty());
+            });
+            document.getElementById('mobileBtnAddToCart')?.addEventListener('click', async () => {
+                await cart.addItem(cartProduct(), getQty());
+            });
+        }
+
+        function bindGalleryEvents() {
+            const mainImage = document.getElementById('detailMainImage');
+            const thumbnails = document.querySelectorAll('[data-gallery-index]');
+            const showImage = (index) => {
+                if (!currentGallery.length || !mainImage) return;
+                currentGalleryIndex = (index + currentGallery.length) % currentGallery.length;
+                mainImage.src = currentGallery[currentGalleryIndex];
+                thumbnails.forEach((thumbnail) => {
+                    thumbnail.classList.toggle('active', Number(thumbnail.dataset.galleryIndex) === currentGalleryIndex);
+                });
+            };
+
+            thumbnails.forEach((thumbnail) => {
+                thumbnail.addEventListener('click', () => showImage(Number(thumbnail.dataset.galleryIndex)));
+            });
+            document.getElementById('galleryPrev')?.addEventListener('click', () => showImage(currentGalleryIndex - 1));
+            document.getElementById('galleryNext')?.addEventListener('click', () => showImage(currentGalleryIndex + 1));
         }
 
         async function loadReviews(page = 0) {
@@ -1083,8 +1149,6 @@
                 }
             } catch (_) {}
         }
-
-        window.addEventListener('hk:location-changed', () => loadDetail());
 
         document.addEventListener('DOMContentLoaded', () => {
             initStoreLayout({ activeNav: 'home' });

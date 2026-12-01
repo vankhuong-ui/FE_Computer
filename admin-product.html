@@ -9,8 +9,18 @@
     <style>
         .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); backdrop-filter: blur(2px); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
         .modal-backdrop.active { display: flex; }
-        .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); max-width: 580px; width: 100%; padding: 26px; max-height: 92dvh; overflow-y: auto; }
+        .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); max-width: 660px; width: 100%; padding: 24px; max-height: 92dvh; overflow-y: auto; }
         .prod-filter-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+        .upload-dropzone { border: 1.5px dashed #93C5FD; border-radius: 10px; background: #F8FAFC; padding: 14px; text-align: center; cursor: pointer; transition: border-color 0.16s ease, background 0.16s ease; }
+        .upload-dropzone:hover, .upload-dropzone.dragover { border-color: #0072BC; background: #EFF6FF; }
+        .gallery-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-top: 10px; }
+        .gallery-thumb-card { position: relative; border: 1.5px solid var(--border); border-radius: 8px; background: #fff; padding: 6px; display: flex; flex-direction: column; gap: 6px; }
+        .gallery-thumb-card.is-cover { border-color: #0072BC; box-shadow: 0 0 0 2px rgba(0,114,188,0.12); }
+        .gallery-thumb-card img { width: 100%; aspect-ratio: 4/3; object-fit: contain; border-radius: 4px; background: #F8FAFC; }
+        .gallery-thumb-actions { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+        .thumb-cover-btn { border: none; border-radius: 4px; padding: 2px 6px; font-size: 10.5px; font-weight: 700; cursor: pointer; background: #E2E8F0; color: #334155; }
+        .gallery-thumb-card.is-cover .thumb-cover-btn { background: #0072BC; color: #fff; cursor: default; }
+        .thumb-del-btn { border: none; border-radius: 4px; width: 20px; height: 20px; font-size: 13px; font-weight: 700; cursor: pointer; background: #FEE2E2; color: #DC2626; line-height: 1; }
     </style>
 </head>
 <body>
@@ -24,14 +34,18 @@
                 <div class="table-toolbar" style="flex-wrap: wrap; gap: 12px;">
                     <div>
                         <h1 style="font-size: var(--text-2xl);">Danh mục Sản phẩm (Laptop · PC · Phụ kiện)</h1>
-                        <p style="font-size: var(--text-xs);">Thêm mới, chỉnh sửa cấu hình, nhập/xuất hàng loạt bằng Excel (.xlsx) và quản lý tồn kho tại 3 cơ sở.</p>
+                        <p style="font-size: var(--text-xs);">Tải nhiều ảnh trực tiếp từ máy tính, chỉnh sửa cấu hình, nhập/xuất Excel (.xlsx) và quản lý tồn kho cửa hàng.</p>
                     </div>
                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                         <button type="button" id="btnExcelTemplate" class="btn btn-secondary btn-sm" title="Tải file Excel mẫu (.xlsx)">Tải mẫu Excel</button>
                         <button type="button" id="btnExcelImportOpen" class="btn btn-secondary btn-sm" title="Nhập sản phẩm & tồn kho từ file .xlsx">Nhập Excel</button>
                         <button type="button" id="btnExcelExport" class="btn btn-secondary btn-sm" title="Xuất danh sách hiện tại ra file .xlsx">Xuất Excel</button>
-                        <button type="button" id="btnAdd" class="btn btn-primary btn-sm">+ Thêm sản phẩm mới</button>
+                        <button type="button" id="btnAdd" class="btn btn-primary btn-sm" disabled>+ Thêm sản phẩm mới</button>
                     </div>
+                </div>
+                <div id="productMetadataError" role="alert" hidden style="margin-bottom:14px; padding:12px 14px; border:1px solid #FECACA; border-radius:8px; background:#FEF2F2; color:#991B1B;">
+                    <span id="productMetadataErrorText"></span>
+                    <button type="button" id="btnRetryProductMetadata" class="btn btn-secondary btn-sm" style="margin-left:8px;">Thử tải lại</button>
                 </div>
 
                 <div class="prod-filter-bar">
@@ -55,11 +69,11 @@
                         <thead>
                             <tr>
                                 <th>ID</th>
-                                <th>Hình ảnh</th>
+                                <th>Bộ ảnh</th>
                                 <th>Tên sản phẩm &amp; Thông số</th>
                                 <th>Danh mục / Hãng</th>
                                 <th>Giá bán</th>
-                                <th>Tổng tồn kho</th>
+                                <th>Tồn kho</th>
                                 <th>Thao tác</th>
                             </tr>
                         </thead>
@@ -85,11 +99,26 @@
                     <label class="form-label" for="nameProduct">Tên sản phẩm</label>
                     <input type="text" id="nameProduct" class="input" required />
                 </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px;">
                     <div class="form-group">
                         <label class="form-label" for="price">Giá bán (VNĐ)</label>
-                        <input type="number" id="price" class="input tabular-nums" required min="0" />
+                        <input type="number" id="price" class="input tabular-nums" required min="1000" />
                     </div>
+                    <div class="form-group">
+                        <label class="form-label" for="warrantyMonths">Bảo hành (tháng)</label>
+                        <select id="warrantyMonths" class="select">
+                            <option value="24">24 tháng</option>
+                            <option value="12">12 tháng</option>
+                            <option value="36">36 tháng</option>
+                            <option value="6">6 tháng</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="initialStock">Tồn kho hiện tại</label>
+                        <input type="number" id="initialStock" class="input tabular-nums" min="0" value="10" required />
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                     <div class="form-group">
                         <label class="form-label" for="categoriesId">Danh mục</label>
                         <select id="categoriesId" class="select" required></select>
@@ -99,40 +128,33 @@
                         <select id="brandsId" class="select" required></select>
                     </div>
                 </div>
+
                 <div class="form-group">
-                    <label class="form-label" for="image">Hình ảnh URL</label>
-                    <input type="text" id="image" class="input" placeholder="https://..." />
+                    <label class="form-label">Hình ảnh sản phẩm (Hỗ trợ nhiều góc chụp — ảnh đầu tiên là ảnh đại diện)</label>
+                    <input type="file" id="productImageFiles" accept="image/*" multiple hidden />
+                    <div class="upload-dropzone" id="uploadDropzone">
+                        <div style="font-weight: 700; font-size: 13px; color: #0072BC;" id="uploadStatusText">+ Bấm chọn hoặc kéo thả nhiều ảnh từ máy tính vào đây</div>
+                        <div style="font-size: 11.5px; color: var(--text-secondary); margin-top: 3px;">Hỗ trợ JPG, PNG, WEBP (tối đa 5MB/ảnh, tối đa 10 ảnh/lần tải)</div>
+                    </div>
+                    <div style="display:flex; gap:8px; margin-top:8px;">
+                        <input type="url" id="externalImageUrl" class="input" style="height:34px; font-size:12px;" placeholder="Hoặc dán thêm link ảnh ngoài (tùy chọn)..." />
+                        <button type="button" id="btnAddExternalUrl" class="btn btn-secondary btn-sm" style="height:34px; white-space:nowrap;">+ Thêm ảnh</button>
+                    </div>
+                    <div id="galleryThumbsHost" class="gallery-thumbs"></div>
                 </div>
+
                 <div class="form-group">
-                    <label class="form-label" for="specs">Thông số kỹ thuật (Ngăn cách bằng dấu | hoặc dấu phẩy)</label>
-                    <input type="text" id="specs" class="input" placeholder="VD: 15.6 inch | RAM 16 GB | SSD 512 GB (hoặc Không dây | DPI 12000)" />
+                    <label class="form-label" for="specs">Thông số kỹ thuật (Chuẩn định dạng Nhãn: Giá trị | Nhãn: Giá trị)</label>
+                    <input type="text" id="specs" class="input" placeholder="CPU: Intel Core i5-13420H | RAM: 16GB DDR5 | Ổ cứng: 512GB SSD | Màn hình: 15.6 inch FHD" />
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="description">Mô tả chi tiết</label>
                     <textarea id="description" class="textarea" rows="3"></textarea>
                 </div>
 
-                <!-- Initial Multi-Branch Stock Allocation (Only shown when creating a new product) -->
-                <div id="initialStockSection" style="padding: 12px 14px; border-radius: 8px; background: var(--surface-subtle); border: 1px solid var(--border); margin-bottom: 14px;">
-                    <div style="font-weight: 700; font-size: 12.5px; margin-bottom: 8px;">Khởi tạo tồn kho ban đầu (Tùy chọn)</div>
-                    <div style="display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; align-items: end;">
-                        <div class="form-group" style="margin: 0;">
-                            <label class="form-label" for="initialStock">Số lượng mỗi cơ sở</label>
-                            <input type="number" id="initialStock" class="input tabular-nums" min="0" value="5" />
-                        </div>
-                        <div class="form-group" style="margin: 0;">
-                            <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; margin-bottom:6px; cursor:pointer;">
-                                <input type="checkbox" id="initialAllBranches" checked style="accent-color: var(--brand-green);" />
-                                <span>Phân bổ cho tất cả cơ sở</span>
-                            </label>
-                            <select id="initialBranchId" class="select" disabled></select>
-                        </div>
-                    </div>
-                </div>
-
                 <div style="display: flex; justify-content: flex-end; gap: 10px;">
                     <button type="button" id="btnCancelModal" class="btn btn-secondary">Hủy</button>
-                    <button type="submit" class="btn btn-primary">Lưu sản phẩm</button>
+                    <button type="submit" id="btnSaveProduct" class="btn btn-primary">Lưu sản phẩm</button>
                 </div>
             </form>
         </div>
@@ -184,39 +206,138 @@
         import { api } from './assets/js/api.js';
         import { auth } from './assets/js/auth.js';
         import { CONFIG } from './assets/js/config.js';
-        import { initAdminLayout } from './assets/js/admin-layout.js?v=8';
+        import { initAdminLayout } from './assets/js/admin-layout.js?v=9';
         import { toast } from './assets/js/toast.js';
-        import { formatPrice, escapeHtml, formatDateTime } from './assets/js/utils.js';
+        import { formatPrice, escapeHtml, formatDateTime, resolveMediaUrl } from './assets/js/utils.js';
 
         const modal = document.getElementById('productModal');
         const form = document.getElementById('productForm');
+        const fileInput = document.getElementById('productImageFiles');
+        const dropzone = document.getElementById('uploadDropzone');
+        const uploadStatusText = document.getElementById('uploadStatusText');
+        const galleryHost = document.getElementById('galleryThumbsHost');
+        const extUrlInput = document.getElementById('externalImageUrl');
         let currentPage = 0;
+        let galleryImages = [];
+        let dropdownsLoaded = false;
 
         const filterGroup = document.getElementById('filterGroup');
         const filterCategory = document.getElementById('filterCategory');
         const filterBrand = document.getElementById('filterBrand');
         const filterKeyword = document.getElementById('filterKeyword');
 
-        async function loadDropdowns() {
-            try {
-                const [cats, brands, branches] = await Promise.all([
-                    api.get(CONFIG.ENDPOINTS.CATEGORIES.LIST).catch(() => []),
-                    api.get(CONFIG.ENDPOINTS.BRANDS.LIST).catch(() => []),
-                    api.get(CONFIG.ENDPOINTS.BRANCHES.ADMIN_ALL).catch(() => CONFIG.BRANCHES)
-                ]);
+        function renderGalleryThumbs() {
+            if (!galleryImages.length) {
+                galleryHost.innerHTML = `<div style="grid-column: 1 / -1; font-size: 12px; color: var(--text-muted); padding: 6px 0;">Chưa có hình ảnh nào được chọn.</div>`;
+                return;
+            }
+            galleryHost.innerHTML = galleryImages.map((url, idx) => {
+                const isCover = idx === 0;
+                return `
+                    <div class="gallery-thumb-card ${isCover ? 'is-cover' : ''}">
+                        <img src="${escapeHtml(resolveMediaUrl(url))}" alt="Ảnh ${idx + 1}" />
+                        <div class="gallery-thumb-actions">
+                            <button type="button" class="thumb-cover-btn" data-idx="${idx}" ${isCover ? 'disabled' : ''}>
+                                ${isCover ? 'Ảnh bìa' : 'Đặt bìa'}
+                            </button>
+                            <button type="button" class="thumb-del-btn" data-idx="${idx}" title="Xóa ảnh này">×</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
 
-                const catOpts = (cats || []).map(c => `<option value="${c.id}">${c.nameCategories || c.name} (${c.groupType || 'LAPTOP'})</option>`).join('');
-                const brandOpts = (brands || []).map(b => `<option value="${b.id}">${b.nameBrands || b.name}</option>`).join('');
+            galleryHost.querySelectorAll('.thumb-cover-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.dataset.idx);
+                    if (idx > 0 && idx < galleryImages.length) {
+                        const [picked] = galleryImages.splice(idx, 1);
+                        galleryImages.unshift(picked);
+                        renderGalleryThumbs();
+                    }
+                });
+            });
+            galleryHost.querySelectorAll('.thumb-del-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.dataset.idx);
+                    galleryImages.splice(idx, 1);
+                    renderGalleryThumbs();
+                });
+            });
+        }
+
+        async function uploadSelectedFiles(fileList) {
+            const files = Array.from(fileList || []).filter(f => f && f.size > 0);
+            if (!files.length) return;
+            uploadStatusText.textContent = `Đang tải ${files.length} ảnh lên máy chủ...`;
+            try {
+                const fd = new FormData();
+                files.forEach(f => fd.append('files', f));
+                const uploaded = await api.upload(CONFIG.ENDPOINTS.MEDIA.UPLOAD, fd);
+                const urls = (Array.isArray(uploaded) ? uploaded : []).map(item => item.url).filter(Boolean);
+                urls.forEach(u => {
+                    if (!galleryImages.includes(u)) galleryImages.push(u);
+                });
+                renderGalleryThumbs();
+                toast.success(`Đã tải lên ${urls.length} ảnh sản phẩm!`);
+            } catch (err) {
+                toast.error(err.message || 'Không thể tải ảnh lên.');
+            } finally {
+                fileInput.value = '';
+                uploadStatusText.textContent = '+ Bấm chọn hoặc kéo thả nhiều ảnh từ máy tính vào đây';
+            }
+        }
+
+        dropzone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', () => uploadSelectedFiles(fileInput.files));
+        dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+            uploadSelectedFiles(e.dataTransfer?.files);
+        });
+
+        document.getElementById('btnAddExternalUrl').addEventListener('click', () => {
+            const raw = extUrlInput.value.trim();
+            if (!raw) return;
+            if (!galleryImages.includes(raw)) {
+                galleryImages.push(raw);
+                renderGalleryThumbs();
+            }
+            extUrlInput.value = '';
+        });
+
+        async function loadDropdowns() {
+            const addButton = document.getElementById('btnAdd');
+            addButton.disabled = true;
+            try {
+                const [cats, brands] = await Promise.all([
+                    api.get(CONFIG.ENDPOINTS.CATEGORIES.LIST),
+                    api.get(CONFIG.ENDPOINTS.BRANDS.LIST)
+                ]);
+                if (!Array.isArray(cats) || !Array.isArray(brands)) {
+                    throw new Error('Danh mục hoặc thương hiệu trả về không đúng định dạng.');
+                }
+
+                const catOpts = (cats || []).map(c => `<option value="${c.id}">${escapeHtml(c.nameCategories || c.name)} (${escapeHtml(c.groupType || 'LAPTOP')})</option>`).join('');
+                const brandOpts = (brands || []).map(b => `<option value="${b.id}">${escapeHtml(b.nameBrands || b.name)}</option>`).join('');
 
                 document.getElementById('categoriesId').innerHTML = catOpts;
                 document.getElementById('brandsId').innerHTML = brandOpts;
                 filterCategory.innerHTML = `<option value="">Tất cả danh mục</option>` + catOpts;
                 filterBrand.innerHTML = `<option value="">Tất cả thương hiệu</option>` + brandOpts;
-
-                const brList = Array.isArray(branches) && branches.length ? branches : CONFIG.BRANCHES;
-                document.getElementById('initialBranchId').innerHTML = brList.map(b => `<option value="${b.id}">${b.name} (${b.city})</option>`).join('');
-            } catch (_) {}
+                dropdownsLoaded = true;
+                document.getElementById('productMetadataError').hidden = true;
+            } catch (err) {
+                dropdownsLoaded = false;
+                document.getElementById('productMetadataErrorText').textContent =
+                    `Không tải được danh mục/thương hiệu; thao tác lưu sản phẩm đang bị khóa. ${err.message || 'Vui lòng thử lại.'}`;
+                document.getElementById('productMetadataError').hidden = false;
+            } finally {
+                addButton.disabled = !dropdownsLoaded;
+            }
         }
+        document.getElementById('btnRetryProductMetadata').addEventListener('click', loadDropdowns);
 
         async function loadProducts(page = 0) {
             if (!auth.requireAdmin()) return;
@@ -245,23 +366,29 @@
 
                 tbody.innerHTML = items.map(p => {
                     const totStock = p.totalStock ?? 0;
-                    const brCount = p.availableBranchCount ?? 0;
+                    const imgCount = Array.isArray(p.images) && p.images.length ? p.images.length : (p.image ? 1 : 0);
+                    const coverSrc = resolveMediaUrl(p.image || (p.images && p.images[0]) || '');
                     return `
                         <tr>
                             <td class="tabular-nums">#${p.id}</td>
-                            <td><img src="${p.image || ''}" alt="" style="width:44px; height:44px; object-fit:contain; border:1px solid var(--border); border-radius:4px; background:var(--surface-subtle);" /></td>
                             <td>
-                                <div style="font-weight: var(--font-semibold); color: var(--text-primary);">${p.nameProduct}</div>
-                                <div style="font-size: 11.5px; color: var(--text-secondary); margin-top: 2px;">${p.specs || '-'}</div>
+                                <div style="display:flex; align-items:center; gap:6px;">
+                                    <img src="${escapeHtml(coverSrc)}" alt="" style="width:46px; height:46px; object-fit:contain; border:1px solid var(--border); border-radius:6px; background:#fff; padding:3px;" />
+                                    <span style="font-size:11px; color:var(--text-secondary); font-weight:600;">${imgCount} ảnh</span>
+                                </div>
+                            </td>
+                            <td>
+                                <div style="font-weight: var(--font-semibold); color: var(--text-primary);">${escapeHtml(p.nameProduct || '')}</div>
+                                <div style="font-size: 11.5px; color: var(--text-secondary); margin-top: 2px;">${escapeHtml(p.specs || '-')}</div>
                             </td>
                             <td style="font-size: 12px;">
-                                <div><span class="badge badge-info">${p.categoriesName || 'Danh mục'}</span></div>
-                                <div style="color: var(--text-secondary); margin-top: 3px; font-weight: 600;">${p.brandsName || ''}</div>
+                                <div><span class="badge badge-info">${escapeHtml(p.categoriesName || 'Danh mục')}</span></div>
+                                <div style="color: var(--text-secondary); margin-top: 3px; font-weight: 600;">${escapeHtml(p.brandsName || '')} · BH ${p.warrantyMonths || 24}T</div>
                             </td>
                             <td class="tabular-nums" style="font-weight: 700; color: #D0021C;">${formatPrice(p.price)}</td>
                             <td class="tabular-nums">
-                                <span class="badge ${totStock > 0 ? 'badge-success' : 'badge-danger'}">
-                                    ${totStock > 0 ? `${totStock} (${brCount} cơ sở)` : 'Hết kho'}
+                                <span class="badge ${totStock > 3 ? 'badge-success' : (totStock > 0 ? 'badge-warning' : 'badge-danger')}">
+                                    ${totStock > 0 ? `${totStock} SP` : 'Hết hàng'}
                                 </span>
                             </td>
                             <td>
@@ -277,18 +404,26 @@
 
                 document.querySelectorAll('.btn-edit').forEach(btn => {
                     btn.addEventListener('click', async () => {
+                        if (!dropdownsLoaded) {
+                            toast.error('Danh mục/thương hiệu chưa tải được. Hãy thử tải lại trước.');
+                            return;
+                        }
                         try {
                             const p = await api.get(CONFIG.ENDPOINTS.PRODUCTS.DETAIL(btn.dataset.id));
                             document.getElementById('modalTitle').textContent = `Cập nhật sản phẩm #${p.id}`;
                             document.getElementById('editId').value = p.id;
                             document.getElementById('nameProduct').value = p.nameProduct || '';
                             document.getElementById('price').value = p.price || 0;
-                            document.getElementById('image').value = p.image || '';
+                            document.getElementById('warrantyMonths').value = String(p.warrantyMonths || 24);
+                            document.getElementById('initialStock').value = p.totalStock ?? 0;
                             document.getElementById('specs').value = p.specs || '';
                             document.getElementById('description').value = p.description || '';
                             if (p.brandsId || p.brands?.id) document.getElementById('brandsId').value = p.brandsId || p.brands?.id;
                             if (p.categoriesId || p.categories?.id) document.getElementById('categoriesId').value = p.categoriesId || p.categories?.id;
-                            document.getElementById('initialStockSection').style.display = 'none';
+                            galleryImages = Array.isArray(p.images) && p.images.length
+                                ? [...p.images]
+                                : (p.image ? [p.image] : []);
+                            renderGalleryThumbs();
                             modal.classList.add('active');
                         } catch (err) { toast.error(err.message); }
                     });
@@ -315,7 +450,7 @@
                 ).join('') : '';
                 pag.querySelectorAll('button').forEach(b => b.addEventListener('click', () => loadProducts(Number(b.dataset.page))));
             } catch (err) {
-                document.getElementById('tableBody').innerHTML = `<tr><td colspan="7" class="text-danger">${err.message}</td></tr>`;
+                document.getElementById('tableBody').innerHTML = `<tr><td colspan="7" class="text-danger">${escapeHtml(err.message)}</td></tr>`;
             }
         }
 
@@ -328,18 +463,23 @@
             kwTimer = setTimeout(() => loadProducts(0), 220);
         });
 
-        document.getElementById('initialAllBranches').addEventListener('change', (e) => {
-            document.getElementById('initialBranchId').disabled = e.target.checked;
-        });
-
         document.getElementById('btnAdd').addEventListener('click', () => {
+            if (!dropdownsLoaded) {
+                toast.error('Danh mục/thương hiệu chưa tải được. Hãy thử tải lại trước.');
+                return;
+            }
+            if (!document.getElementById('categoriesId').options.length
+                    || !document.getElementById('brandsId').options.length) {
+                toast.warning('Cần tạo ít nhất một danh mục và một thương hiệu trước khi thêm sản phẩm.');
+                return;
+            }
             document.getElementById('modalTitle').textContent = 'Thêm sản phẩm mới';
             form.reset();
             document.getElementById('editId').value = '';
-            document.getElementById('initialStock').value = 5;
-            document.getElementById('initialAllBranches').checked = true;
-            document.getElementById('initialBranchId').disabled = true;
-            document.getElementById('initialStockSection').style.display = 'block';
+            document.getElementById('warrantyMonths').value = '24';
+            document.getElementById('initialStock').value = 10;
+            galleryImages = [];
+            renderGalleryThumbs();
             modal.classList.add('active');
         });
         document.getElementById('btnCloseModal').addEventListener('click', () => modal.classList.remove('active'));
@@ -390,24 +530,37 @@
 
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (!dropdownsLoaded) {
+                toast.error('Danh mục/thương hiệu chưa tải được. Không thể lưu sản phẩm.');
+                return;
+            }
             const id = document.getElementById('editId').value;
             const nameProduct = document.getElementById('nameProduct').value.trim();
             const slug = nameProduct.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-            const allBr = document.getElementById('initialAllBranches').checked;
             const initStockVal = document.getElementById('initialStock').value;
+            const warrantyMonths = Number(document.getElementById('warrantyMonths').value) || 24;
+            if (!document.getElementById('categoriesId').value || !document.getElementById('brandsId').value) {
+                toast.warning('Vui lòng chọn danh mục và thương hiệu hợp lệ.');
+                return;
+            }
+
+            if (!galleryImages.length) {
+                toast.warning('Vui lòng tải lên ít nhất 1 ảnh sản phẩm từ máy tính.');
+                return;
+            }
 
             const payload = {
                 nameProduct,
                 slug,
                 price: Number(document.getElementById('price').value),
+                warrantyMonths,
                 categoriesId: Number(document.getElementById('categoriesId').value),
                 brandsId: Number(document.getElementById('brandsId').value),
-                image: document.getElementById('image').value.trim(),
+                image: galleryImages[0] || '',
+                images: [...galleryImages],
                 specs: document.getElementById('specs').value.trim(),
                 description: document.getElementById('description').value.trim(),
-                initialStock: (!id && initStockVal !== '') ? Number(initStockVal) : null,
-                initialBranchId: (!id && !allBr) ? Number(document.getElementById('initialBranchId').value) : null,
-                allBranches: !id ? allBr : null
+                initialStock: initStockVal !== '' ? Number(initStockVal) : 0
             };
             try {
                 if (id) await api.put(CONFIG.ENDPOINTS.PRODUCTS.UPDATE(id), payload);

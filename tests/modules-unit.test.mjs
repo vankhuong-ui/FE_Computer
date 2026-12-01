@@ -1,50 +1,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { CONFIG, FALLBACK_BRANCHES, buildProductPath, parseProductRouteParams } from '../assets/js/config.js';
+import { CONFIG, STORE_INFO, buildProductPath, parseProductRouteParams } from '../assets/js/config.js';
 import { handleResponse } from '../assets/js/api.js';
-import { loadActiveBranches, getCachedBranches, resetBranchStoreForTest } from '../assets/js/branch-store.js';
 import { formatVnd, escapeHtml, isValidVietnamPhone } from '../assets/js/utils.js';
 import { splitCompareSpecs, createProductComparator } from '../assets/js/product-compare.js';
 import { inferCategoryGroup, parseSpecTags } from '../assets/js/home.js';
-import { getBranchOpenStatus } from '../assets/js/home-repair.js';
+import { getStoreOpenStatus } from '../assets/js/home-repair.js';
 import { formatChatMarkdown } from '../assets/js/chat-widget.js';
 import { checkReviewCommentClient } from '../assets/js/review-moderation.js';
 import { buildShareableProductUrl, buildSocialShareLinks } from '../assets/js/product-share.js';
 import { formatRelativeTime, resolveNotificationTarget } from '../assets/js/notification-bell.js';
 
-test('FALLBACK_BRANCHES matches backend 3 core branches 1:1 and documents fallback source', () => {
-    resetBranchStoreForTest();
-    assert.equal(FALLBACK_BRANCHES.length, 3);
-    assert.deepEqual(
-        FALLBACK_BRANCHES.map(b => b.code),
-        ['HN-THAIHA', 'HCM-QUAN10', 'DN-HAICHAU']
-    );
-    assert.equal(CONFIG.BRANCH_SOURCE, 'FALLBACK');
+test('store configuration describes one showroom and warehouse', () => {
+    assert.equal(STORE_INFO.name, 'HK COMPUTER — Showroom Chính');
+    assert.equal(STORE_INFO.city, 'Hà Nội');
+    assert.ok(STORE_INFO.address.includes('Thái Hà'));
+    assert.equal('BRANCHES' in CONFIG, false);
 });
 
-test('branch-store switches CONFIG.BRANCH_SOURCE to API on success and keeps FALLBACK on failure', async () => {
-    resetBranchStoreForTest();
-
-    const failedResult = await loadActiveBranches({
-        force: true,
-        fetcher: async () => { throw new Error('Network offline'); }
-    });
-    assert.equal(CONFIG.BRANCH_SOURCE, 'FALLBACK');
-    assert.equal(failedResult.length, 3);
-
-    const livePayload = [
-        { id: 1, code: 'HN-THAIHA', city: 'Hà Nội', name: 'HK COMPUTER - Thái Hà', openingHours: '8:00 - 21:00' },
-        { id: 2, code: 'HCM-QUAN10', city: 'TP.HCM', name: 'HK COMPUTER - Quận 10', openingHours: '8:00 - 21:00' },
-        { id: 3, code: 'DN-HAICHAU', city: 'Đà Nẵng', name: 'HK COMPUTER - Hải Châu', openingHours: '8:00 - 20:30' }
-    ];
-    const apiResult = await loadActiveBranches({
-        force: true,
-        fetcher: async () => livePayload
-    });
-    assert.equal(CONFIG.BRANCH_SOURCE, 'API');
-    assert.equal(apiResult.length, 3);
-    assert.equal(getCachedBranches()[2].hours, '8:00 - 20:30');
+test('config uses sibling page routes when opened from a file URL', async () => {
+    const originalWindow = globalThis.window;
+    globalThis.window = { location: { hostname: '', protocol: 'file:' } };
+    try {
+        const { CONFIG: fileConfig } = await import('../assets/js/config.js?file-route-test');
+        assert.equal(fileConfig.ROUTES.CART, 'cart.html');
+        assert.equal(fileConfig.ROUTES.WARRANTY, 'warranty.html');
+        assert.equal(fileConfig.API_BASE_URL, 'https://be-computer.onrender.com');
+    } finally {
+        if (originalWindow === undefined) delete globalThis.window;
+        else globalThis.window = originalWindow;
+    }
 });
 
 test('utils formatVnd, escapeHtml, and Vietnam phone validation work accurately', () => {
@@ -134,12 +120,16 @@ test('review-moderation allows polite critiques and blocks profanity, obfuscatio
     assert.equal(checkReviewCommentClient('Chán v@i l0n luôn').valid, false);
     assert.equal(checkReviewCommentClient('Bán hàng lừa đảo vcl').valid, false);
     assert.equal(checkReviewCommentClient('Xem thêm tại https://spam.example.com').valid, false);
-    assert.equal(checkReviewCommentClient('Qua gearvn mua thích hơn').valid, false);
+    assert.equal(checkReviewCommentClient('Qua gearvn mua thích hơn').valid, true);
+    assert.equal(checkReviewCommentClient('Ở CellphoneS giá thấp hơn nhưng trải nghiệm tại HK COMPUTER tốt.').valid, true);
+    assert.equal(checkReviewCommentClient('Bán hàng lừa đảo khách hàng').valid, true);
+    assert.equal(checkReviewCommentClient('Sản phẩm quảng cáo là hàng mới nhưng máy tôi nhận là hàng dựng.').valid, true);
+    assert.equal(checkReviewCommentClient('Ở Shopee.vn giá thấp hơn nhưng dịch vụ tại cửa hàng tốt.').valid, true);
     assert.equal(checkReviewCommentClient('aaaaaaaa').valid, false);
 });
 
-test('getBranchOpenStatus computes live branch open/closed label from openingHours', () => {
-    const alwaysOpen = getBranchOpenStatus('0:00 - 23:59');
+test('getStoreOpenStatus computes live showroom open/closed label from openingHours', () => {
+    const alwaysOpen = getStoreOpenStatus('0:00 - 23:59');
     assert.equal(alwaysOpen.open, true);
     assert.equal(alwaysOpen.label, 'Đang mở cửa');
 });

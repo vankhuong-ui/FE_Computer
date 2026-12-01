@@ -2,19 +2,17 @@
  * home.js - Retail Catalog & Filtering Orchestrator (HK COMPUTER)
  * Focused on catalog loading, group/category/brand/price filtering, and product card rendering.
  * Delegated feature modules:
- * - Branch source of truth: ./branch-store.js
  * - Laptop/PC side-by-side comparison: ./product-compare.js
  * - Store directory & repair booking center: ./home-repair.js
  */
 
 import { api } from './api.js';
 import { CONFIG, buildProductPath } from './config.js';
-import { formatVnd } from './utils.js';
-import { initStoreLayout } from './layout.js?v=13';
-import { loadActiveBranches } from './branch-store.js';
+import { formatVnd, resolveMediaUrl } from './utils.js';
+import { initStoreLayout } from './layout.js?v=14';
 import { createProductComparator } from './product-compare.js';
-import { initHomeRepairCenter, syncHomeRepairBranches } from './home-repair.js';
-import './chat-widget.js?v=7';
+import { initHomeRepairCenter } from './home-repair.js?v=1';
+import './chat-widget.js?v=8';
 
 export function inferCategoryGroup(cat) {
     if (cat?.groupType) return cat.groupType.toUpperCase();
@@ -133,11 +131,8 @@ function mountHomeCatalog() {
     const searchInput = document.getElementById('searchInput');
     const btnResetFilter = document.getElementById('btnResetFilter');
     const catalogStatus = document.getElementById('catalogStatus');
-    const catalogLocationText = document.getElementById('catalogLocationText');
-    const btnCatalogLocation = document.getElementById('btnCatalogLocation');
     const chkInStockOnly = document.getElementById('chkInStockOnly');
     const lblInStockOnly = document.getElementById('lblInStockOnly');
-    const txtInStockOnly = document.getElementById('txtInStockOnly');
 
     const comparator = createProductComparator({
         getProductById: (id) => renderedProductMap.get(Number(id)),
@@ -197,18 +192,7 @@ function mountHomeCatalog() {
         }
     }
 
-    function syncLocationBarUI() {
-        const loc = CONFIG.getSelectedLocation();
-        const hasLoc = Boolean(loc.branchId || loc.city);
-        if (catalogLocationText) {
-            catalogLocationText.textContent = hasLoc ? loc.label : 'Cơ sở: Toàn quốc';
-        }
-        if (btnCatalogLocation) {
-            btnCatalogLocation.classList.toggle('active', hasLoc);
-        }
-        if (txtInStockOnly) {
-            txtInStockOnly.textContent = hasLoc ? 'Còn tại cơ sở' : 'Còn hàng';
-        }
+    function syncStockFilterUI() {
         if (lblInStockOnly) {
             lblInStockOnly.classList.toggle('active', inStockOnly);
         }
@@ -235,16 +219,14 @@ function mountHomeCatalog() {
         }
 
         try {
-            const [cats, brands, branches] = await Promise.all([
+            const [cats, brands] = await Promise.all([
                 api.get(CONFIG.ENDPOINTS.CATEGORIES.LIST).catch(() => null),
-                api.get(CONFIG.ENDPOINTS.BRANDS.LIST).catch(() => null),
-                loadActiveBranches()
+                api.get(CONFIG.ENDPOINTS.BRANDS.LIST).catch(() => null)
             ]);
 
             if (Array.isArray(cats) && cats.length > 0) allCategories = cats;
             if (Array.isArray(brands) && brands.length > 0) allBrands = brands;
             writeFilterCache(allCategories, allBrands);
-            syncHomeRepairBranches(branches);
 
             renderFilterPills();
             renderPricePills();
@@ -265,7 +247,7 @@ function mountHomeCatalog() {
 
     async function loadProducts(page = 0) {
         currentPage = page;
-        syncLocationBarUI();
+        syncStockFilterUI();
         syncGroupAndSortUI();
         if (!productsGrid) return;
 
@@ -293,7 +275,6 @@ function mountHomeCatalog() {
             }
         }, 3500);
 
-        const loc = CONFIG.getSelectedLocation();
         const priceRange = getActivePriceRange();
 
         try {
@@ -308,8 +289,6 @@ function mountHomeCatalog() {
             if (searchQuery) catalogParams.keyword = searchQuery;
             if (priceRange.min != null) catalogParams.min_price = priceRange.min;
             if (priceRange.max != null) catalogParams.max_price = priceRange.max;
-            if (loc.branchId) catalogParams.branch_id = loc.branchId;
-            else if (loc.city) catalogParams.city = loc.city;
             if (inStockOnly) catalogParams.in_stock_only = true;
 
             let res;
@@ -352,16 +331,13 @@ function mountHomeCatalog() {
                 btnResetFilter.style.display = hasActiveFilter ? 'inline-flex' : 'none';
             }
 
-            const locSuffix = loc.branchName
-                ? ` · ${loc.branchName.replace('HK COMPUTER - ', '')}`
-                : (loc.city ? ` · Khu vực ${loc.city}` : '');
-            if (catalogStatus) catalogStatus.textContent = `${totalElements} ${getGroupHeadingLabel()}${locSuffix}`;
+            if (catalogStatus) catalogStatus.textContent = `${totalElements} ${getGroupHeadingLabel()}`;
 
             if (!items.length) {
                 productsGrid.innerHTML = `
                     <div style="grid-column: 1 / -1; text-align: center; padding: 48px 24px;">
                         <p style="color: var(--text-primary); font-weight: 600; margin: 0 auto 6px;">Không tìm thấy sản phẩm phù hợp với bộ lọc hiện tại</p>
-                        <p style="font-size: var(--text-xs); margin: 0 auto 14px;">Bạn có thể tắt bộ lọc "Chỉ hàng còn tại đây", chọn Toàn quốc hoặc thử từ khóa khác.</p>
+                        <p style="font-size: var(--text-xs); margin: 0 auto 14px;">Bạn có thể tắt bộ lọc còn hàng hoặc thử từ khóa khác.</p>
                         <button type="button" id="btnEmptyReset" class="btn btn-secondary btn-sm">Xem toàn bộ sản phẩm</button>
                     </div>
                 `;
@@ -373,17 +349,14 @@ function mountHomeCatalog() {
             let fallbackInvList = null;
             if (!usedUnifiedCatalog || items.some(p => p.locationStock === undefined && p.totalStock === undefined)) {
                 fallbackInvList = await Promise.all(
-                    items.map(p => api.get(CONFIG.ENDPOINTS.INVENTORY.USER_DETAIL(p.id), {
-                        branch_id: loc.branchId || undefined,
-                        city: (!loc.branchId && loc.city) ? loc.city : undefined
-                    }).catch(() => null))
+                    items.map(p => api.get(CONFIG.ENDPOINTS.INVENTORY.USER_DETAIL(p.id)).catch(() => null))
                 );
             }
 
             productsGrid.innerHTML = items.map((p, idx) => {
                 const name = p.nameProduct || p.name || 'Sản phẩm';
                 const safeName = name.replace(/"/g, '&quot;');
-                const img = p.image || 'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=500&q=80';
+                const img = resolveMediaUrl(p.image || p.images?.[0]) || 'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=500&q=80';
                 const catObj = allCategories.find(c => Number(c.id) === Number(p.categoriesId));
                 const groupType = (p.groupType || inferCategoryGroup(catObj) || 'LAPTOP').toUpperCase();
                 const catName = p.categoriesName || catObj?.nameCategories || '';
@@ -392,41 +365,17 @@ function mountHomeCatalog() {
 
                 const fbInv = fallbackInvList ? fallbackInvList[idx] : null;
                 const totalStock = p.totalStock ?? fbInv?.totalStock ?? fbInv?.soluong ?? 0;
-                const locStock = p.locationStock ?? fbInv?.soluong ?? totalStock;
-                const branchCount = p.availableBranchCount ?? fbInv?.availableBranchCount ?? (totalStock > 0 ? 1 : 0);
-
-                const hasSelectedLocation = Boolean(loc.branchId || loc.city);
-                const shortLocName = loc.branchName
-                    ? loc.branchName.replace('HK COMPUTER - ', '')
-                    : (loc.city || '');
-
-                const inStockHere = locStock > 0;
-                const canBuy = hasSelectedLocation ? (inStockHere || totalStock > 0) : (totalStock > 0);
-
                 let topBadgeText = 'Chính hãng · Xuất VAT';
                 let topBadgeOut = false;
                 let stockSummaryLine = '';
 
-                if (hasSelectedLocation) {
-                    if (inStockHere) {
-                        topBadgeText = `Sẵn ${locStock} ${unitLabel} tại ${shortLocName}`;
-                        stockSummaryLine = `Còn ${locStock} ${unitLabel} tại ${shortLocName}`;
-                    } else if (totalStock > 0) {
-                        topBadgeText = `Tạm hết tại ${shortLocName}`;
-                        topBadgeOut = true;
-                        stockSummaryLine = `Còn ${totalStock} ${unitLabel} ở ${branchCount} cơ sở khác`;
-                    } else {
-                        topBadgeText = 'Tạm hết hàng';
-                        topBadgeOut = true;
-                        stockSummaryLine = 'Hết hàng toàn hệ thống';
-                    }
-                } else if (totalStock > 0) {
+                if (totalStock > 0) {
                     topBadgeText = groupType === 'ACCESSORY' ? 'Phụ kiện chính hãng' : 'Chính hãng · Xuất VAT';
-                    stockSummaryLine = `Còn ${totalStock} ${unitLabel}${branchCount > 0 ? ` (${branchCount} cơ sở)` : ''}`;
+                    stockSummaryLine = `Còn ${totalStock} ${unitLabel} tại showroom`;
                 } else {
                     topBadgeText = 'Tạm hết hàng';
                     topBadgeOut = true;
-                    stockSummaryLine = 'Tạm hết kho';
+                    stockSummaryLine = 'Tạm hết hàng';
                 }
 
                 const price = Number(p.price) || 0;
@@ -542,16 +491,8 @@ function mountHomeCatalog() {
         loadProducts(0);
     });
 
-    btnCatalogLocation?.addEventListener('click', () => {
-        window.openHkLocationModal?.();
-    });
-
     chkInStockOnly?.addEventListener('change', () => {
         inStockOnly = chkInStockOnly.checked;
-        loadProducts(0);
-    });
-
-    window.addEventListener('hk:location-changed', () => {
         loadProducts(0);
     });
 

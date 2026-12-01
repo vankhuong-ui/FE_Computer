@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Trung tâm Bảo hành Điện tử — HK COMPUTER</title>
     <link rel="stylesheet" href="./assets/css/base.css?v=10" />
-    <link rel="stylesheet" href="./assets/css/components.css?v=10" />
+    <link rel="stylesheet" href="./assets/css/components.css?v=16" />
     <style>
         .page-header {
             padding: 30px 0 20px;
@@ -339,9 +339,9 @@
         import { auth } from './assets/js/auth.js';
         import { cart } from './assets/js/cart.js';
         import { CONFIG } from './assets/js/config.js';
-        import { initStoreLayout } from './assets/js/layout.js?v=12';
+        import { initStoreLayout } from './assets/js/layout.js?v=14';
         import { toast } from './assets/js/toast.js';
-        import { formatDate, escapeHtml, isValidVietnamPhone } from './assets/js/utils.js';
+        import { formatDate, escapeHtml, isValidVietnamPhone, resolveMediaUrl } from './assets/js/utils.js';
         import './assets/js/chat-widget.js?v=8';
 
         const lookupForm = document.getElementById('lookupForm');
@@ -399,7 +399,7 @@
             const remDays = Math.max(0, Number(card.remainingDays) || 0);
             const pct = isActive ? Math.min(100, Math.max(4, Math.round((remDays / totalDays) * 100))) : 0;
             const barColor = !isActive ? '#EF4444' : (pct > 30 ? '#008B45' : '#F59E0B');
-            const img = card.productImage || 'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=240&q=80';
+            const img = resolveMediaUrl(card.productImage) || 'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=240&q=80';
             const unitNum = card.unitNumber || 1;
 
             const badge = isActive

@@ -117,19 +117,19 @@
                 <!-- Metrics Row -->
                 <div class="metrics-row">
                     <div class="metric-card">
-                        <div class="metric-label">Tổng phiếu bảo hành</div>
+                        <div class="metric-label">Kết quả theo bộ lọc</div>
                         <div class="metric-value" id="metricTotal">0</div>
                     </div>
                     <div class="metric-card">
-                        <div class="metric-label">Chờ tiếp nhận</div>
+                        <div class="metric-label">Chờ tiếp nhận (trang này)</div>
                         <div class="metric-value" id="metricPending">0</div>
                     </div>
                     <div class="metric-card">
-                        <div class="metric-label">Đang kiểm tra / sửa</div>
+                        <div class="metric-label">Đang kiểm tra / sửa (trang này)</div>
                         <div class="metric-value" id="metricRepairing">0</div>
                     </div>
                     <div class="metric-card">
-                        <div class="metric-label">Hoàn tất trả máy</div>
+                        <div class="metric-label">Hoàn tất trả máy (trang này)</div>
                         <div class="metric-value" id="metricCompleted">0</div>
                     </div>
                 </div>
@@ -232,6 +232,8 @@
         let currentItems = [];
         let activeStatusFilter = 'ALL';
         let searchQuery = '';
+        let loadSequence = 0;
+        let searchTimer = null;
 
         function getStatusBadge(status) {
             const s = (status || '').toUpperCase();
@@ -244,17 +246,7 @@
         }
 
         function renderFilteredTable() {
-            const kw = searchQuery.toLowerCase();
-            const filtered = currentItems.filter(item => {
-                if (activeStatusFilter !== 'ALL' && (item.status || '').toUpperCase() !== activeStatusFilter) {
-                    return false;
-                }
-                if (kw) {
-                    const hay = `${item.serialCode || ''} ${item.customerEmail || ''} ${item.contactPhone || ''} ${item.productName || ''} ${item.issueType || ''}`.toLowerCase();
-                    return hay.includes(kw);
-                }
-                return true;
-            });
+            const filtered = currentItems;
 
             if (filtered.length === 0) {
                 warrantyTableBody.innerHTML = `
@@ -310,11 +302,20 @@
         async function loadClaims(page = 0) {
             if (!auth.requireAdmin()) return;
             currentPage = page;
+            const requestSequence = ++loadSequence;
 
             try {
-                const data = await api.get(CONFIG.ENDPOINTS.WARRANTY.ADMIN_ALL, { page, size: 20 });
+                const params = { page, size: 20 };
+                if (activeStatusFilter !== 'ALL') params.status = activeStatusFilter;
+                if (searchQuery) params.keyword = searchQuery;
+                const data = await api.get(CONFIG.ENDPOINTS.WARRANTY.ADMIN_ALL, params);
+                if (requestSequence !== loadSequence) return;
                 const items = data?.content || [];
-                const totalPages = data?.totalPages || 1;
+                const totalPages = Math.max(1, Number(data?.totalPages) || 1);
+                if (page > 0 && page >= totalPages) {
+                    await loadClaims(totalPages - 1);
+                    return;
+                }
                 const totalElements = data?.totalElements || items.length;
                 currentItems = items;
 
@@ -326,9 +327,12 @@
                 renderFilteredTable();
                 renderPagination(currentPage, totalPages);
             } catch (err) {
-                warrantyTableBody.innerHTML = `
-                    <tr><td colspan="9" style="text-align: center; padding: 32px;" class="text-danger">${escapeHtml(err.message)}</td></tr>
-                `;
+                if (requestSequence === loadSequence) {
+                    warrantyTableBody.innerHTML = `
+                        <tr><td colspan="9" style="text-align: center; padding: 32px;" class="text-danger">${escapeHtml(err.message || 'Không thể tải phiếu bảo hành.')}</td></tr>
+                    `;
+                    paginationBar.innerHTML = '';
+                }
             }
         }
 
@@ -351,13 +355,14 @@
             btn.addEventListener('click', () => {
                 activeStatusFilter = btn.dataset.status;
                 document.querySelectorAll('#statusFilterPills [data-status]').forEach(b => b.classList.toggle('active', b === btn));
-                renderFilteredTable();
+                loadClaims(0);
             });
         });
 
         document.getElementById('searchWarrantyInput')?.addEventListener('input', (e) => {
             searchQuery = e.target.value.trim();
-            renderFilteredTable();
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => loadClaims(0), 250);
         });
 
         document.querySelectorAll('.note-preset-btn').forEach(btn => {

@@ -31,10 +31,10 @@
                 <div class="table-container">
                     <table class="table">
                         <thead>
-                            <tr><th>ID</th><th>Tên thương hiệu</th><th>Logo URL</th><th>Thao tác</th></tr>
+                            <tr><th>ID</th><th>Logo</th><th>Tên thương hiệu</th><th>Slug</th><th>Thao tác</th></tr>
                         </thead>
                         <tbody id="tableBody">
-                            <tr><td colspan="4" style="text-align: center; padding: 32px;">Đang tải...</td></tr>
+                            <tr><td colspan="5" style="text-align: center; padding: 32px;">Đang tải...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -45,7 +45,7 @@
     <div class="modal-backdrop" id="brandModal">
         <div class="modal-box">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                <h3 style="font-size: var(--text-lg);" id="modalTitle">Thêm thương hiệu</h3>
+                <h3 style="font-size: var(--text-lg); margin: 0;" id="modalTitle">Thêm thương hiệu</h3>
                 <button type="button" id="btnCloseModal" style="background:none; border:none; font-size:20px; cursor:pointer;">×</button>
             </div>
             <form id="brandForm">
@@ -55,12 +55,25 @@
                     <input type="text" id="brandName" class="input" required />
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="brandLogo">Logo URL (Tùy chọn)</label>
-                    <input type="text" id="brandLogo" class="input" placeholder="https://..." />
+                    <label class="form-label">Logo thương hiệu (Tải ảnh từ máy tính)</label>
+                    <div style="display:flex; align-items:center; gap:12px; padding:12px; border:1px dashed var(--border); border-radius:8px; background:var(--surface-subtle);">
+                        <div id="brandLogoPreviewWrap" style="width:68px; height:44px; border:1px solid var(--border); border-radius:6px; background:#fff; display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0;">
+                            <span style="font-size:11px; color:var(--text-muted);">Chưa có</span>
+                        </div>
+                        <div style="flex:1; min-width:0;">
+                            <input type="file" id="brandLogoFile" accept="image/*" hidden />
+                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <button type="button" id="btnPickBrandLogo" class="btn btn-secondary btn-sm">Tải ảnh từ máy</button>
+                                <button type="button" id="btnClearBrandLogo" class="btn btn-outline btn-sm" style="display:none;">Xóa ảnh</button>
+                            </div>
+                            <div id="brandUploadHint" style="font-size:11px; color:var(--text-secondary); margin-top:4px;">Hỗ trợ PNG, JPG, WEBP, SVG (tối đa 5MB)</div>
+                        </div>
+                    </div>
+                    <input type="hidden" id="brandLogo" />
                 </div>
                 <div style="display: flex; justify-content: flex-end; gap: 10px;">
                     <button type="button" id="btnCancelModal" class="btn btn-secondary">Hủy</button>
-                    <button type="submit" class="btn btn-primary">Lưu</button>
+                    <button type="submit" class="btn btn-primary">Lưu thương hiệu</button>
                 </div>
             </form>
         </div>
@@ -70,12 +83,54 @@
         import { api } from './assets/js/api.js';
         import { auth } from './assets/js/auth.js';
         import { CONFIG } from './assets/js/config.js';
-        import { initAdminLayout } from './assets/js/admin-layout.js?v=6';
+        import { initAdminLayout } from './assets/js/admin-layout.js?v=9';
         import { toast } from './assets/js/toast.js';
+        import { escapeHtml, resolveMediaUrl } from './assets/js/utils.js';
 
         const modal = document.getElementById('brandModal');
         const form = document.getElementById('brandForm');
+        const brandLogoInput = document.getElementById('brandLogo');
+        const brandLogoFile = document.getElementById('brandLogoFile');
+        const previewWrap = document.getElementById('brandLogoPreviewWrap');
+        const btnClearLogo = document.getElementById('btnClearBrandLogo');
+        const uploadHint = document.getElementById('brandUploadHint');
         let brands = [];
+
+        function updateLogoPreview(url) {
+            const clean = (url || '').trim();
+            brandLogoInput.value = clean;
+            if (clean) {
+                previewWrap.innerHTML = `<img src="${escapeHtml(resolveMediaUrl(clean))}" alt="Logo" style="max-width:100%; max-height:100%; object-fit:contain; padding:4px;" />`;
+                btnClearLogo.style.display = 'inline-flex';
+            } else {
+                previewWrap.innerHTML = `<span style="font-size:11px; color:var(--text-muted);">Chưa có</span>`;
+                btnClearLogo.style.display = 'none';
+            }
+        }
+
+        document.getElementById('btnPickBrandLogo').addEventListener('click', () => brandLogoFile.click());
+        btnClearLogo.addEventListener('click', () => updateLogoPreview(''));
+
+        brandLogoFile.addEventListener('change', async () => {
+            const file = brandLogoFile.files?.[0];
+            if (!file) return;
+            uploadHint.textContent = 'Đang tải ảnh lên máy chủ...';
+            try {
+                const fd = new FormData();
+                fd.append('files', file);
+                const uploaded = await api.upload(CONFIG.ENDPOINTS.MEDIA.UPLOAD, fd);
+                const firstUrl = Array.isArray(uploaded) && uploaded[0]?.url ? uploaded[0].url : '';
+                if (firstUrl) {
+                    updateLogoPreview(firstUrl);
+                    toast.success('Đã tải ảnh logo thành công!');
+                }
+            } catch (err) {
+                toast.error(err.message || 'Không thể tải ảnh logo.');
+            } finally {
+                brandLogoFile.value = '';
+                uploadHint.textContent = 'Hỗ trợ PNG, JPG, WEBP, SVG (tối đa 5MB)';
+            }
+        });
 
         async function loadBrands() {
             if (!auth.requireAdmin()) return;
@@ -84,20 +139,28 @@
                 brands = Array.isArray(res) ? res : [];
                 const tbody = document.getElementById('tableBody');
                 if (!brands.length) {
-                    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:32px;">Chưa có thương hiệu nào.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:32px;">Chưa có thương hiệu nào.</td></tr>`;
                     return;
                 }
-                tbody.innerHTML = brands.map(b => `
+                tbody.innerHTML = brands.map(b => {
+                    const logoUrl = resolveMediaUrl(b.logo || '');
+                    return `
                     <tr>
                         <td class="tabular-nums">#${b.id}</td>
-                        <td style="font-weight: var(--font-semibold);">${b.nameBrands || b.name}</td>
-                        <td style="font-size: var(--text-xs); color: var(--text-secondary);">${b.logo || '-'}</td>
+                        <td>
+                            ${logoUrl
+                                ? `<img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(b.nameBrands || '')}" style="width:68px; height:32px; object-fit:contain; border:1px solid var(--border); border-radius:6px; background:#fff; padding:2px;" />`
+                                : `<span style="font-size:11px; color:var(--text-muted);">Chưa có</span>`}
+                        </td>
+                        <td style="font-weight: var(--font-semibold);">${escapeHtml(b.nameBrands || b.name || '')}</td>
+                        <td style="font-size: var(--text-xs); color: var(--text-secondary);">${escapeHtml(b.slug || '-')}</td>
                         <td>
                             <button type="button" class="btn btn-secondary btn-sm btn-edit" data-id="${b.id}">Sửa</button>
                             <button type="button" class="btn btn-outline btn-sm text-danger btn-del" data-id="${b.id}">Xóa</button>
                         </td>
                     </tr>
-                `).join('');
+                `;
+                }).join('');
 
                 document.querySelectorAll('.btn-edit').forEach(btn => {
                     btn.addEventListener('click', () => {
@@ -106,7 +169,7 @@
                         document.getElementById('modalTitle').textContent = 'Cập nhật thương hiệu';
                         document.getElementById('editId').value = b.id;
                         document.getElementById('brandName').value = b.nameBrands || b.name || '';
-                        document.getElementById('brandLogo').value = b.logo || '';
+                        updateLogoPreview(b.logo || '');
                         modal.classList.add('active');
                     });
                 });
@@ -122,7 +185,7 @@
                     });
                 });
             } catch (err) {
-                document.getElementById('tableBody').innerHTML = `<tr><td colspan="4" class="text-danger">${err.message}</td></tr>`;
+                document.getElementById('tableBody').innerHTML = `<tr><td colspan="5" class="text-danger">${escapeHtml(err.message)}</td></tr>`;
             }
         }
 
@@ -130,6 +193,7 @@
             document.getElementById('modalTitle').textContent = 'Thêm thương hiệu';
             form.reset();
             document.getElementById('editId').value = '';
+            updateLogoPreview('');
             modal.classList.add('active');
         });
         document.getElementById('btnCloseModal').addEventListener('click', () => modal.classList.remove('active'));
