@@ -1,39 +1,42 @@
-# FE_Computer — HK COMPUTER Storefront & Paper Admin Dashboard
+# FE_Computer — HK COMPUTER
 
-Giao diện khách hàng và cổng quản trị Admin của hệ thống bán lẻ đa cơ sở **HK COMPUTER** (Laptop · PC & Màn hình · Phụ kiện công nghệ), viết bằng **HTML5 + CSS3 Design Tokens + Vanilla ES Modules** (không phụ thuộc bundler nặng).
+Giao diện storefront và quản trị viết bằng HTML, CSS design tokens và Vanilla ES Modules, không cần bundler. Storefront dùng mô hình **một showroom tại 123 Thái Hà và một kho thống nhất**.
 
-## 1. Cấu trúc Module JavaScript (`assets/js/`)
+## Cấu trúc chính
 
-Các module được tách nhỏ theo đúng trách nhiệm chức năng để dễ bảo trì và kiểm thử độc lập:
+- `assets/js/config.js` — URL API, thông tin showroom và đường dẫn sản phẩm.
+- `assets/js/api.js`, `auth.js`, `cart.js`, `utils.js` — HTTP client, xác thực, giỏ hàng và tiện ích dùng chung.
+- `assets/js/home.js`, `product-compare.js`, `home-repair.js` — catalog, so sánh sản phẩm và lịch sửa chữa.
+- `assets/js/chat-widget.js` — giao diện chatbot, câu hỏi gợi ý, lọc nội dung hiển thị và giới hạn liên kết nội bộ.
+- `assets/js/address-map-picker.js` — chọn ghim giao hàng, tìm địa chỉ và lấy vị trí hiện tại bằng Leaflet/OpenStreetMap.
+- `assets/js/admin-layout.js` — khung điều hướng quản trị.
+- Các trang HTML cấp gốc — trang chủ, chi tiết sản phẩm, giỏ hàng, checkout, đơn hàng, hồ sơ, bảo hành và quản trị.
 
-- **Hạ tầng & Cấu hình:**
-  - `config.js` — Cấu hình trung tâm, endpoint REST và `FALLBACK_BRANCHES` (3 cơ sở trọng điểm `HN-THAIHA`, `HCM-QUAN10`, `DN-HAICHAU`).
-  - `branch-store.js` — Nguồn dữ liệu chi nhánh thống nhất: luôn lấy dữ liệu chính từ `GET /api/branches` (single-flight cache) và **chỉ dùng `FALLBACK_BRANCHES` khi trang vừa khởi tạo hoặc Backend tạm mất kết nối**.
-  - `api.js` — HTTP Client đính kèm Bearer JWT, tự động xoay vòng Refresh Cookie khi gặp `HTTP 401`, bóc tách chuẩn `ApiResponse<T>` (`400` lỗi nghiệp vụ / `500` lỗi hệ thống).
-  - `utils.js`, `toast.js`, `theme.js` — Tiện ích định dạng tiền tệ VND, chống XSS (`escapeHtml`), kiểm tra SĐT 10 số và thông báo.
-- **Khung giao diện khách hàng (`layout.js` & các module con):**
-  - `layout.js` — Khung Header & Footer dùng chung.
-  - `location-modal.js` — Hộp thoại chọn Tỉnh/Thành phố & Cơ sở xem tồn kho.
-  - `quick-repair-modal.js` — Hộp thoại đặt lịch sửa chữa nhanh (`AT_STORE` / `AT_HOME`).
-  - `mobile-nav.js` — Thanh điều hướng đáy cố định cho màn hình di động (`360px`+) và đồng bộ huy hiệu giỏ hàng.
-- **Trang chủ & Tư vấn:**
-  - `home.js` — Bộ lọc danh mục, thương hiệu, khoảng giá và lưới sản phẩm.
-  - `product-compare.js` — Thanh nổi & bảng so sánh song song tối đa 3 mẫu Laptop/PC.
-  - `home-repair.js` — Danh bạ 3 chi nhánh và biểu mẫu đặt lịch sửa chữa `#repair-center`.
-  - `chat-widget.js` — Khung chat Trợ lý AI Hybrid (Quick Prompt Chips, hiệu ứng đang gõ, lọc chống XSS & whitelist nút mua hàng).
-- **Tài khoản, Giỏ hàng & Quản trị:**
-  - `auth.js`, `cart.js` — Đăng nhập/Đăng ký/OTP tách biệt cổng Khách & cổng Admin; đồng bộ giỏ hàng.
-  - `admin-layout.js` — Khung quản trị phong cách **Creative Tim Paper Dashboard** (Sidebar + Topbar đáp ứng tốt trên cả Desktop & Mobile).
+Không còn `branch-store.js` hoặc `location-modal.js`; checkout và catalog không gửi lựa chọn chi nhánh hay tỉnh/thành tồn kho.
 
-## 2. Chạy kiểm thử tự động Frontend
+## Phát triển và kiểm thử
 
-Yêu cầu **Node.js >= 20** (không cần cài thêm thư viện ngoài):
+Yêu cầu Node.js 20 trở lên. Không cần cài package bổ sung để chạy bộ test:
 
-```bash
+```powershell
 npm test
 ```
 
-Bộ kiểm thử (`tests/frontend-integrity.test.mjs` & `tests/modules-unit.test.mjs`) tự động kiểm chứng:
-1. Cú pháp hợp lệ của toàn bộ file `assets/js/*.js` và toàn bộ khối `<script type="module">` nội tuyến trong các trang `.html`.
-2. Mọi đường dẫn `import` cục bộ đều trỏ tới file tồn tại thực tế và không còn liên kết cũ đã gỡ bỏ.
-3. Logic đơn vị của `branch-store.js` (`API` vs `FALLBACK`), `api.js` (`handleResponse` 200/400/500), `product-compare.js` (giới hạn 3 máy), `utils.js` và bộ lọc chống XSS trong `chat-widget.js`.
+Test kiểm tra cú pháp JavaScript trong module/inline script, import cục bộ còn tồn tại, các liên kết/tên module cũ bị loại bỏ, cùng một số hàm nghiệp vụ độc lập.
+
+Để chạy trang tĩnh khi backend không chạy, mở terminal tại thư mục này:
+
+```powershell
+python -m http.server 5500
+```
+
+Các trang cần API sẽ hiển thị trạng thái không kết nối khi backend không sẵn sàng; đây không phải kiểm thử end-to-end. Chạy `npm test` không thay cho việc xác nhận checkout, tồn kho, thanh toán hoặc dữ liệu trên staging.
+
+## Quản trị và responsive
+
+- Khung admin chuyển sidebar thành drawer ở màn hình rộng tối đa 960px; bảng quản trị có thể cuộn ngang trên màn hình hẹp thay vì chuyển thành thẻ.
+- Tìm kiếm và lọc đơn hàng, lịch sửa chữa, bảo hành được gửi tới API có phân trang; kết quả không còn bị giới hạn ở 200 đơn hoặc trang 20 bản ghi đang mở. Thẻ đếm trạng thái sửa chữa/bảo hành ghi rõ phạm vi “trang này”.
+- Lỗi tải dashboard và metadata danh mục/thương hiệu/sản phẩm có thông báo và nút thử lại; thao tác phụ thuộc metadata chưa tải sẽ bị chặn. API tài khoản cũng ngăn tự vô hiệu hóa admin và vô hiệu hóa admin cuối.
+- Chưa có tài khoản admin/backend staging để chạy luồng dữ liệu thật; responsive mobile cần được xác nhận trực tiếp ở viewport 360–430px. Các giới hạn còn lại và điều kiện staging được ghi trong [kế hoạch tiến độ](../ke-hoach-tien-do/ke-hoach-va-tien-do.md).
+
+Bản đồ dùng tile OpenStreetMap và dịch vụ Photon để tìm địa chỉ; tọa độ chỉ được lưu khi người dùng chọn ghim, và cần có mạng để tải bản đồ/tra cứu.
