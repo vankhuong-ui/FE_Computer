@@ -55,21 +55,9 @@ export function initStoreLayout({ activeNav = 'home' } = {}) {
             <div class="container header-inner">
                 <div class="header-brand-block">
                     <a href="${CONFIG.ROUTES.HOME}" class="brand-logo" aria-label="HK COMPUTER">
-                        <span class="brand-text-col">
-                            <span class="brand-title-line">
-                                <span style="color: var(--brand-blue);">HK</span><span style="color: var(--brand-orange);">COMPUTER</span>
-                            </span>
-                            <span class="brand-sub-line">Laptop · PC · Phụ kiện</span>
+                        <span class="brand-title-line">
+                            <span style="color: var(--brand-blue);">HK</span><span style="color: var(--brand-orange);">COMPUTER</span>
                         </span>
-                    </a>
-                    <a href="${CONFIG.ROUTES.HOME}#catalog" class="header-cat-btn" title="Xem danh mục sản phẩm">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-                            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-                            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
-                            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
-                        </svg>
-                        <span>Danh mục</span>
                     </a>
                 </div>
 

@@ -361,19 +361,16 @@ function mountHomeCatalog() {
                 const groupType = (p.groupType || inferCategoryGroup(catObj) || 'LAPTOP').toUpperCase();
                 const catName = p.categoriesName || catObj?.nameCategories || '';
                 const hwTags = parseSpecTags(p.specs, groupType, catName);
-                const unitLabel = groupType === 'ACCESSORY' ? 'sản phẩm' : 'máy';
+                const unitLabel = groupType === 'ACCESSORY' ? 'SP' : 'máy';
 
                 const fbInv = fallbackInvList ? fallbackInvList[idx] : null;
                 const totalStock = p.totalStock ?? fbInv?.totalStock ?? fbInv?.soluong ?? 0;
-                let topBadgeText = 'Chính hãng · Xuất VAT';
                 let topBadgeOut = false;
                 let stockSummaryLine = '';
 
                 if (totalStock > 0) {
-                    topBadgeText = groupType === 'ACCESSORY' ? 'Phụ kiện chính hãng' : 'Chính hãng · Xuất VAT';
-                    stockSummaryLine = `Còn ${totalStock} ${unitLabel} tại showroom`;
+                    stockSummaryLine = `Còn ${totalStock} ${unitLabel}`;
                 } else {
-                    topBadgeText = 'Tạm hết hàng';
                     topBadgeOut = true;
                     stockSummaryLine = 'Tạm hết hàng';
                 }
@@ -415,8 +412,8 @@ function mountHomeCatalog() {
                         <div class="onlap-card-price tabular-nums">${formatVnd(price)}</div>
 
                         <div class="onlap-card-meta">
-                            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-                                <span class="onlap-stock-dot" style="background:${topBadgeOut ? '#EF4444' : '#16A34A'};"></span>${stockSummaryLine}
+                            <span style="color:${topBadgeOut ? '#DC2626' : '#475569'}; font-weight:${topBadgeOut ? '600' : '500'}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                                ${stockSummaryLine}
                             </span>
                             ${groupType !== 'ACCESSORY' ? `
                                 <button type="button" class="onlap-compare-link ${isCompared ? 'active' : ''}" data-compare-id="${p.id}">
