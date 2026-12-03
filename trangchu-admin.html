@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Bảng điều khiển BI — HK COMPUTER Paper Admin</title>
     <script>if (/^\/(san-pham|admin)\//i.test(window.location.pathname)) { var b = document.createElement("base"); b.href = "/"; document.head.appendChild(b); }</script>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="stylesheet" href="./assets/css/admin.css?v=7" />
     <style>
         .dash-header {
@@ -410,7 +411,7 @@
     <script type="module">
         import { auth } from './assets/js/auth.js';
         import { formatVnd, escapeHtml } from './assets/js/utils.js';
-        import { initAdminLayout, fetchAdminSummaryShared } from './assets/js/admin-layout.js?v=7';
+        import { initAdminLayout, fetchAdminSummaryShared } from './assets/js/admin-layout.js?v=21';
 
         function formatCompactVnd(value) {
             const num = Number(value || 0);

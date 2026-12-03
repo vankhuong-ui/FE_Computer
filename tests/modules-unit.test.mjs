@@ -11,6 +11,12 @@ import { formatChatMarkdown } from '../assets/js/chat-widget.js';
 import { checkReviewCommentClient } from '../assets/js/review-moderation.js';
 import { buildShareableProductUrl, buildSocialShareLinks } from '../assets/js/product-share.js';
 import { formatRelativeTime, resolveNotificationTarget } from '../assets/js/notification-bell.js';
+import {
+    loadVietnamDivisions,
+    composeFullVietnamAddress,
+    parseExistingVietnamAddress,
+    matchGeocodeToDivisions
+} from '../assets/js/vn-admin-divisions.js';
 
 test('store configuration describes one showroom and warehouse', () => {
     assert.equal(STORE_INFO.name, 'HK COMPUTER — Showroom Chính');
@@ -175,4 +181,44 @@ test('notification-bell formats relative timestamps and resolves target routes c
     assert.equal(formatRelativeTime('2026-11-29T13:00:00Z', baseNow), '3 giờ trước');
     assert.equal(resolveNotificationTarget('order.html'), CONFIG.ROUTES.ORDERS);
     assert.equal(resolveNotificationTarget('admin-orders.html'), CONFIG.ROUTES.ADMIN_ORDERS);
+});
+
+test('vn-admin-divisions loads 63 provinces, composes deduplicated addresses, parses saved addresses, and matches GPS hints', async () => {
+    const divisions = await loadVietnamDivisions();
+    assert.equal(divisions.length, 63);
+    assert.equal(divisions[0].name, 'Thành phố Hà Nội');
+    assert.equal(divisions[1].name, 'Thành phố Hồ Chí Minh');
+    assert.equal(divisions[2].name, 'Thành phố Đà Nẵng');
+
+    const full = composeFullVietnamAddress({
+        streetDetail: 'Số 18 ngõ 45 Thái Hà, Đống Đa',
+        ward: 'Phường Trung Liệt',
+        district: 'Quận Đống Đa',
+        province: 'Thành phố Hà Nội'
+    });
+    assert.equal(full, 'Số 18 ngõ 45 Thái Hà, Phường Trung Liệt, Quận Đống Đa, Thành phố Hà Nội');
+
+    const parsedHn = parseExistingVietnamAddress('123 Thái Hà, P. Trung Liệt, Q. Đống Đa, Hà Nội', divisions);
+    assert.equal(parsedHn.province, 'Thành phố Hà Nội');
+    assert.equal(parsedHn.district, 'Quận Đống Đa');
+    assert.equal(parsedHn.ward, 'Phường Trung Liệt');
+    assert.equal(parsedHn.streetDetail, '123 Thái Hà');
+
+    const parsedHcm = parseExistingVietnamAddress('45 Nguyễn Huệ, Phường Bến Nghé, Quận 1, TP.HCM', divisions);
+    assert.equal(parsedHcm.province, 'Thành phố Hồ Chí Minh');
+    assert.equal(parsedHcm.district, 'Quận 1');
+    assert.equal(parsedHcm.ward, 'Phường Bến Nghé');
+    assert.equal(parsedHcm.streetDetail, '45 Nguyễn Huệ');
+
+    // Photon reverse geocode quirk: puts Ward name directly in `district` without District name
+    const matched = matchGeocodeToDivisions({
+        housenumber: '47',
+        street: 'Phố Thái Hà',
+        district: 'Trung Liệt',
+        city: 'Hà Nội'
+    }, divisions);
+    assert.equal(matched.province, 'Thành phố Hà Nội');
+    assert.equal(matched.district, 'Quận Đống Đa');
+    assert.equal(matched.ward, 'Phường Trung Liệt');
+    assert.equal(matched.suggestedStreet, '47 Phố Thái Hà');
 });

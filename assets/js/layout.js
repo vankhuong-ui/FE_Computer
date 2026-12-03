@@ -8,7 +8,7 @@ import { cart } from './cart.js?v=20';
 import { CONFIG } from './config.js';
 import { mountQuickRepairModal, openQuickRepairModal } from './quick-repair-modal.js?v=21';
 import { mountMobileBottomNav, syncMobileCartBadge } from './mobile-nav.js?v=20';
-import { mountNotificationBell } from './notification-bell.js?v=20';
+import { mountNotificationBell } from './notification-bell.js?v=21';
 
 const prefetchedUrls = new Set();
 

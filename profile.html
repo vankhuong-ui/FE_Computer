@@ -4,9 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Quản lý Tài khoản — HK COMPUTER</title>
-    <link rel="stylesheet" href="./assets/css/base.css?v=6" />
-    <link rel="stylesheet" href="./assets/css/components.css?v=16" />
-    <link rel="stylesheet" href="./assets/css/address-map-picker.css?v=1" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="./assets/css/base.css?v=21" />
+    <link rel="stylesheet" href="./assets/css/components.css?v=21" />
+    <link rel="stylesheet" href="./assets/css/address-map-picker.css?v=2" />
     <style>
         .page-header { padding: 32px 0 20px; border-bottom: 1px solid var(--border); margin-bottom: 28px; }
         .profile-grid { display: grid; grid-template-columns: 1fr 1.6fr; gap: 24px; margin-bottom: 40px; }
@@ -17,13 +18,11 @@
         .repair-timeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
         @media (max-width: 560px) { .repair-timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         .repair-step { display: flex; align-items: center; gap: 6px; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); font-size: 11.5px; font-weight: 600; color: var(--text-muted); }
-        .repair-step.done { border-color: rgba(0, 139, 69, 0.35); background: var(--brand-green-soft); color: var(--brand-green); }
+        .repair-step.done { border-color: rgba(0, 114, 188, 0.35); background: var(--brand-blue-soft); color: var(--brand-blue); }
         .repair-step.current { border-color: #288AD6; background: rgba(40, 138, 214, 0.1); color: #288AD6; }
         .repair-step-dot { width: 17px; height: 17px; border-radius: 50%; border: 1.5px solid currentColor; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; flex-shrink: 0; }
         .repair-note { padding: 9px 12px; border-radius: 8px; background: var(--surface); border-left: 3px solid #288AD6; font-size: 12px; color: var(--text-primary); }
-        .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); backdrop-filter: blur(2px); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
-        .modal-backdrop.active { display: flex; }
-        .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); max-width: 460px; width: 100%; max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; padding: 28px; }
+        .modal-box.addr-modal-box { max-width: 530px; }
     </style>
 </head>
 <body>
@@ -73,25 +72,27 @@
 
     <!-- Address Modal -->
     <div class="modal-backdrop" id="addressModal">
-        <div class="modal-box">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                <h3 style="font-size: var(--text-lg);" id="modalTitle">Thêm địa chỉ mới</h3>
-                <button type="button" id="btnCloseModal" style="background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-primary);">×</button>
+        <div class="modal-box addr-modal-box">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px;">
+                <div>
+                    <h3 style="font-size: var(--text-lg); margin: 0;" id="modalTitle">Thêm địa chỉ mới</h3>
+                    <p style="font-size: 12px; color: var(--text-secondary); margin: 3px 0 0;">Dùng vị trí GPS hiện tại hoặc chọn Tỉnh/Thành, Quận/Huyện, Phường/Xã</p>
+                </div>
+                <button type="button" id="btnCloseModal" style="background:none; border:none; font-size:22px; line-height:1; cursor:pointer; color:var(--text-secondary);">×</button>
             </div>
-            <form id="addressForm">
+            <form id="addressForm" novalidate>
                 <input type="hidden" id="editAddrId" />
-                <div class="form-group">
-                    <label class="form-label" for="addrUsername">Họ tên người nhận</label>
-                    <input type="text" id="addrUsername" class="input" required />
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px;">
+                    <div class="form-group">
+                        <label class="form-label" for="addrUsername">Họ tên người nhận</label>
+                        <input type="text" id="addrUsername" class="input" autocomplete="name" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="addrPhone">Số điện thoại (10 chữ số)</label>
+                        <input type="tel" id="addrPhone" class="input tabular-nums" autocomplete="tel" maxlength="10" required />
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label class="form-label" for="addrPhone">Số điện thoại</label>
-                    <input type="text" id="addrPhone" class="input tabular-nums" required />
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="addrDetail">Địa chỉ chi tiết</label>
-                    <textarea id="addrDetail" class="textarea" rows="3" required></textarea>
-                </div>
+                <input type="hidden" id="addrDetail" />
                 <input type="hidden" id="addrLatitude" />
                 <input type="hidden" id="addrLongitude" />
                 <div id="addrMapPicker" class="address-map-picker"></div>
@@ -115,8 +116,8 @@
         import { CONFIG, STORE_INFO } from './assets/js/config.js';
         import { toast } from './assets/js/toast.js';
         import { escapeHtml, isValidVietnamPhone } from './assets/js/utils.js';
-        import { initStoreLayout } from './assets/js/layout.js?v=14';
-        import { mountAddressMapPicker } from './assets/js/address-map-picker.js?v=1';
+        import { initStoreLayout } from './assets/js/layout.js?v=21';
+        import { mountAddressMapPicker } from './assets/js/address-map-picker.js?v=2';
 
         const addressModal = document.getElementById('addressModal');
         const addressForm = document.getElementById('addressForm');
@@ -145,22 +146,30 @@
                 addresses = Array.isArray(res) ? res : [];
                 const container = document.getElementById('addressListContainer');
                 if (!addresses.length) {
-                    container.innerHTML = `<p style="font-size: var(--text-sm);">Bạn chưa có địa chỉ nào.</p>`;
+                    container.innerHTML = `<p style="font-size: var(--text-sm);">Bạn chưa có địa chỉ nhận hàng nào.</p>`;
                     return;
                 }
                 container.innerHTML = addresses.map(a => {
                     const isDef = a.defaultaddress === true || a.defaultaddress === 'true';
                     const hasLocation = a.latitude != null && a.longitude != null
                         && Number.isFinite(Number(a.latitude)) && Number.isFinite(Number(a.longitude));
+                    const mapLink = hasLocation
+                        ? `https://www.google.com/maps?q=${encodeURIComponent(a.latitude)},${encodeURIComponent(a.longitude)}`
+                        : '';
                     return `
                         <div class="address-card">
-                            <div>
+                            <div style="min-width: 0; flex: 1;">
                                 <div style="font-weight: 600; font-size: var(--text-sm); margin-bottom: 4px;">
                                     ${escapeHtml(a.username)} • <span class="tabular-nums">${escapeHtml(a.phone)}</span>
                                     ${isDef ? '<span class="badge badge-success" style="margin-left: 6px;">Mặc định</span>' : ''}
                                 </div>
-                                <div style="font-size: var(--text-xs); color: var(--text-secondary);">${escapeHtml(a.address)}</div>
-                                ${hasLocation ? '<div class="badge badge-info" style="margin-top: 6px;">Đã ghim vị trí trên bản đồ</div>' : ''}
+                                <div style="font-size: var(--text-xs); color: var(--text-secondary); line-height: 1.5;">${escapeHtml(a.address)}</div>
+                                ${hasLocation ? `
+                                    <div style="display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px;">
+                                        <span class="badge badge-info">✓ Đã ghim vị trí bản đồ</span>
+                                        <a href="${mapLink}" target="_blank" rel="noopener" style="font-size: 11.5px; font-weight: 600; color: var(--brand-blue);">Xem trên Google Maps ↗</a>
+                                    </div>
+                                ` : ''}
                             </div>
                             <div style="display: flex; gap: 8px;">
                                 <button type="button" class="btn btn-secondary btn-sm btn-edit-addr" data-id="${a.id}">Sửa</button>
@@ -174,14 +183,11 @@
                     btn.addEventListener('click', () => {
                         const a = addresses.find(x => x.id === Number(btn.dataset.id));
                         if (!a) return;
-                        document.getElementById('modalTitle').textContent = 'Cập nhật địa chỉ';
+                        document.getElementById('modalTitle').textContent = 'Cập nhật địa chỉ nhận hàng';
                         document.getElementById('editAddrId').value = a.id;
-                        document.getElementById('addrUsername').value = a.username;
-                        document.getElementById('addrPhone').value = a.phone;
-                        document.getElementById('addrDetail').value = a.address;
-                        document.getElementById('addrLatitude').value = a.latitude ?? '';
-                        document.getElementById('addrLongitude').value = a.longitude ?? '';
-                        addressMap.setLocation(a.latitude, a.longitude);
+                        document.getElementById('addrUsername').value = a.username || '';
+                        document.getElementById('addrPhone').value = a.phone || '';
+                        addressMap.setAddressAndLocation(a.address || '', a.latitude, a.longitude);
                         document.getElementById('addrDefault').checked = (a.defaultaddress === true || a.defaultaddress === 'true');
                         addressModal.classList.add('active');
                     });
@@ -285,31 +291,61 @@
         document.getElementById('btnAddAddress').addEventListener('click', () => {
             document.getElementById('modalTitle').textContent = 'Thêm địa chỉ mới';
             addressForm.reset();
-            addressMap.setLocation(null, null);
+            const u = auth.getUser();
+            if (u?.accountname) document.getElementById('addrUsername').value = u.accountname;
+            addressMap.reset();
             document.getElementById('editAddrId').value = '';
             addressModal.classList.add('active');
         });
         document.getElementById('btnCloseModal').addEventListener('click', () => addressModal.classList.remove('active'));
         document.getElementById('btnCancelModal').addEventListener('click', () => addressModal.classList.remove('active'));
+        addressModal.addEventListener('click', (e) => {
+            if (e.target === addressModal) addressModal.classList.remove('active');
+        });
 
         addressForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const id = document.getElementById('editAddrId').value;
+            const username = document.getElementById('addrUsername').value.trim();
+            const phone = document.getElementById('addrPhone').value.trim();
+            if (!username) {
+                toast.warning('Vui lòng nhập họ tên người nhận.');
+                document.getElementById('addrUsername').focus();
+                return;
+            }
+            if (!isValidVietnamPhone(phone)) {
+                toast.warning('Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0.');
+                document.getElementById('addrPhone').focus();
+                return;
+            }
+            const addrCheck = addressMap.validate();
+            if (!addrCheck.valid) {
+                toast.warning(addrCheck.message);
+                return;
+            }
             const payload = {
-                username: document.getElementById('addrUsername').value.trim(),
-                phone: document.getElementById('addrPhone').value.trim(),
-                address: document.getElementById('addrDetail').value.trim(),
+                username,
+                phone,
+                address: addrCheck.fullAddress,
                 latitude: document.getElementById('addrLatitude').value ? Number(document.getElementById('addrLatitude').value) : null,
                 longitude: document.getElementById('addrLongitude').value ? Number(document.getElementById('addrLongitude').value) : null,
                 defaultaddress: document.getElementById('addrDefault').checked
             };
+            const btnSave = document.getElementById('btnSaveAddrSubmit');
+            btnSave.disabled = true;
+            btnSave.textContent = 'Đang lưu...';
             try {
                 if (id) await api.put(CONFIG.ENDPOINTS.AUTH.USER_ADDRESS_UPDATE(id), payload);
                 else await api.post(CONFIG.ENDPOINTS.AUTH.USER_ADDRESS_CREATE, payload);
                 toast.success('Lưu địa chỉ thành công!');
                 addressModal.classList.remove('active');
                 loadAddresses();
-            } catch (err) { toast.error(err.message); }
+            } catch (err) {
+                toast.error(err.message || 'Không thể lưu địa chỉ.');
+            } finally {
+                btnSave.disabled = false;
+                btnSave.textContent = 'Lưu địa chỉ';
+            }
         });
 
         document.addEventListener('DOMContentLoaded', () => {

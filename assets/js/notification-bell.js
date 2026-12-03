@@ -100,9 +100,10 @@ function ensureBellStyles() {
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            transition: border-color 150ms ease, background-color 150ms ease;
+            flex-shrink: 0;
+            transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
         }
-        .hk-notif-btn:hover { border-color: #288AD6; color: #288AD6; }
+        .hk-notif-btn:hover { border-color: var(--brand-blue, #0072BC); color: var(--brand-blue, #0072BC); }
         .hk-notif-badge {
             position: absolute;
             top: -5px;
@@ -119,22 +120,31 @@ function ensureBellStyles() {
             align-items: center;
             justify-content: center;
             line-height: 1;
+            pointer-events: none;
+        }
+        .hk-notif-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(2px);
+            z-index: 1240;
         }
         .hk-notif-dropdown {
             display: none;
             position: absolute;
             top: calc(100% + 8px);
             right: 0;
-            width: 350px;
+            width: 360px;
             max-width: calc(100vw - 24px);
             background: var(--surface, #FFFFFF);
             border: 1px solid var(--border, #E2E8F0);
             border-radius: 12px;
             box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
-            z-index: 1200;
+            z-index: 1250;
             overflow: hidden;
         }
-        .hk-notif-dropdown.open { display: block; }
+        .hk-notif-dropdown.open { display: flex; flex-direction: column; }
         .hk-notif-head {
             display: flex;
             align-items: center;
@@ -142,13 +152,37 @@ function ensureBellStyles() {
             gap: 8px;
             padding: 12px 14px;
             border-bottom: 1px solid var(--border, #E2E8F0);
+            flex-shrink: 0;
         }
-        .hk-notif-list { max-height: 360px; overflow-y: auto; }
+        .hk-notif-head-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .hk-notif-close-btn {
+            display: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            border: 1px solid var(--border, #E2E8F0);
+            background: var(--surface-subtle, #F8FAFC);
+            color: var(--text-secondary, #475569);
+            font-size: 18px;
+            line-height: 1;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .hk-notif-list {
+            max-height: 380px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
         .hk-notif-item {
             display: block;
             width: 100%;
             text-align: left;
-            padding: 11px 14px;
+            padding: 12px 14px;
             border: none;
             border-bottom: 1px solid var(--border-subtle, #F1F5F9);
             background: transparent;
@@ -156,7 +190,46 @@ function ensureBellStyles() {
             transition: background-color 140ms ease;
         }
         .hk-notif-item:hover { background: var(--surface-subtle, #F8FAFC); }
-        .hk-notif-item.unread { background: rgba(40, 138, 214, 0.06); }
+        .hk-notif-item.unread { background: rgba(0, 114, 188, 0.06); }
+        body.hk-notif-sheet-open .header,
+        body.hk-notif-sheet-open .admin-topbar {
+            z-index: 1250 !important;
+        }
+        @media (max-width: 767px) {
+            .hk-notif-backdrop.open {
+                display: block;
+            }
+            .hk-notif-dropdown {
+                position: fixed;
+                top: auto;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                width: 100%;
+                max-width: 100vw;
+                max-height: 78dvh;
+                border-radius: 18px 18px 0 0;
+                border-left: none;
+                border-right: none;
+                border-bottom: none;
+                padding-bottom: env(safe-area-inset-bottom, 0px);
+                box-shadow: 0 -10px 32px rgba(15, 23, 42, 0.22);
+                z-index: 1250;
+            }
+            .hk-notif-head {
+                padding: 14px 16px;
+            }
+            .hk-notif-close-btn {
+                display: inline-flex;
+            }
+            .hk-notif-list {
+                max-height: none;
+                flex: 1;
+            }
+            .hk-notif-item {
+                padding: 13px 16px;
+            }
+        }
     `;
     document.head.appendChild(style);
 }
@@ -240,19 +313,23 @@ export function mountNotificationBell(hostEl, { isAdminPortal = false } = {}) {
 
         hostEl.innerHTML = `
             <div class="hk-notif-wrap" id="hkNotifWrapper">
-                <button type="button" class="hk-notif-btn" id="hkNotifBtn" aria-label="Thông báo" title="Thông báo đơn hàng &amp; giao dịch">
+                <button type="button" class="hk-notif-btn" id="hkNotifBtn" aria-label="Thông báo" aria-expanded="false" title="Thông báo đơn hàng &amp; giao dịch">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                         <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                     </svg>
                     <span class="hk-notif-badge tabular-nums" id="hkNotifUnreadBadge">0</span>
                 </button>
-                <div class="hk-notif-dropdown" id="hkNotifDropdown">
+                <div class="hk-notif-backdrop" id="hkNotifBackdrop"></div>
+                <div class="hk-notif-dropdown" id="hkNotifDropdown" role="dialog" aria-label="Danh sách thông báo">
                     <div class="hk-notif-head">
-                        <strong style="font-size: 13.5px; color: var(--text-primary);">Thông báo</strong>
-                        <button type="button" id="hkBtnMarkAllRead" style="background:none; border:none; color:#288AD6; font-size:12px; font-weight:600; cursor:pointer; padding:0;">
-                            Đánh dấu đã đọc
-                        </button>
+                        <strong style="font-size: 14px; color: var(--text-primary);">Thông báo</strong>
+                        <div class="hk-notif-head-actions">
+                            <button type="button" id="hkBtnMarkAllRead" style="background:none; border:none; color:var(--brand-blue, #0072BC); font-size:12px; font-weight:600; cursor:pointer; padding:0;">
+                                Đánh dấu đã đọc
+                            </button>
+                            <button type="button" class="hk-notif-close-btn" id="hkBtnCloseNotif" aria-label="Đóng thông báo">×</button>
+                        </div>
                     </div>
                     <div class="hk-notif-list" id="hkNotifList">
                         <div style="padding: 24px 16px; text-align: center; font-size: 12.5px; color: var(--text-secondary);">Đang tải thông báo...</div>
@@ -263,20 +340,45 @@ export function mountNotificationBell(hostEl, { isAdminPortal = false } = {}) {
 
         const btn = hostEl.querySelector('#hkNotifBtn');
         const dropdown = hostEl.querySelector('#hkNotifDropdown');
+        const backdrop = hostEl.querySelector('#hkNotifBackdrop');
+        const closeBtn = hostEl.querySelector('#hkBtnCloseNotif');
         const wrapper = hostEl.querySelector('#hkNotifWrapper');
         const markAllBtn = hostEl.querySelector('#hkBtnMarkAllRead');
 
-        btn?.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const isOpen = dropdown.classList.toggle('open');
-            if (isOpen) {
+        const setNotifOpen = (open) => {
+            dropdown?.classList.toggle('open', open);
+            backdrop?.classList.toggle('open', open);
+            document.body.classList.toggle('hk-notif-sheet-open', open);
+            btn?.setAttribute('aria-expanded', String(open));
+            if (open) {
                 fetchNotifications();
             }
+        };
+
+        btn?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setNotifOpen(!dropdown?.classList.contains('open'));
+        });
+
+        backdrop?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setNotifOpen(false);
+        });
+
+        closeBtn?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setNotifOpen(false);
         });
 
         document.addEventListener('click', (e) => {
-            if (wrapper && !wrapper.contains(e.target)) {
-                dropdown?.classList.remove('open');
+            if (wrapper && !wrapper.contains(e.target) && dropdown?.classList.contains('open')) {
+                setNotifOpen(false);
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && dropdown?.classList.contains('open')) {
+                setNotifOpen(false);
             }
         });
 

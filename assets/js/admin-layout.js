@@ -7,7 +7,7 @@ import { theme } from './theme.js?v=6';
 import { auth } from './auth.js';
 import { api } from './api.js';
 import { CONFIG } from './config.js';
-import { mountNotificationBell } from './notification-bell.js';
+import { mountNotificationBell } from './notification-bell.js?v=21';
 
 const ICONS = {
     dashboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>',
@@ -97,7 +97,7 @@ export function initAdminLayout({ active = 'dashboard', title = 'Bảng điều 
         sidebarHost.className = 'admin-sidebar';
         sidebarHost.innerHTML = `
             <a href="${CONFIG.ROUTES.ADMIN_DASHBOARD}" class="admin-brand">
-                <span class="admin-brand-logo">HK</span>
+                <img src="./favicon.svg" alt="HK" style="width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;" />
                 <span>HK COMPUTER</span>
                 <span class="admin-brand-tag">Paper</span>
             </a>

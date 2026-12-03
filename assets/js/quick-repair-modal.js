@@ -7,6 +7,7 @@ import { auth } from './auth.js?v=20';
 import { CONFIG } from './config.js';
 import { toast } from './toast.js';
 import { getVietnamTodayIso } from './utils.js';
+import { attachInlineGpsAutoFill } from './address-map-picker.js?v=2';
 
 export function mountQuickRepairModal() {
     if (document.getElementById('hkQuickRepairModal')) return;
@@ -37,7 +38,7 @@ export function mountQuickRepairModal() {
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="qrPhone">Số điện thoại</label>
-                        <input type="tel" id="qrPhone" class="input tabular-nums" autocomplete="tel" placeholder="09xxxxxxxx" required maxlength="10" />
+                        <input type="tel" id="qrPhone" class="input tabular-nums" autocomplete="tel" required maxlength="10" />
                     </div>
                 </div>
 
@@ -60,7 +61,12 @@ export function mountQuickRepairModal() {
                 </div>
 
                 <div class="form-group repair-modal-home-address" id="qrHomeAddrGroup">
-                    <label class="form-label" for="qrHomeAddress">Địa chỉ kỹ thuật viên đến hỗ trợ</label>
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                        <label class="form-label" for="qrHomeAddress" style="margin:0;">Địa chỉ kỹ thuật viên đến hỗ trợ</label>
+                        <button type="button" id="btnQrHomeGps" style="border: 1px solid rgba(0, 114, 188, 0.28); background: rgba(0, 114, 188, 0.08); color: #0072BC; border-radius: 999px; padding: 3px 10px; font-family: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer;">
+                            ⌖ Lấy vị trí hiện tại
+                        </button>
+                    </div>
                     <input type="text" id="qrHomeAddress" class="input" autocomplete="street-address" placeholder="Số nhà, đường, phường/xã, quận/huyện" />
                 </div>
 
@@ -125,6 +131,10 @@ export function mountQuickRepairModal() {
     const storeInfoBox = document.getElementById('qrStoreInfoBox');
     const homeGroup = document.getElementById('qrHomeAddrGroup');
     const homeInput = document.getElementById('qrHomeAddress');
+    const btnQrGps = document.getElementById('btnQrHomeGps');
+    if (btnQrGps && homeInput) {
+        attachInlineGpsAutoFill(btnQrGps, homeInput);
+    }
 
     modalEl.querySelectorAll('input[name="qrMethod"]').forEach(radio => {
         radio.addEventListener('change', () => {

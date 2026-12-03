@@ -1,104 +1,334 @@
+/**
+ * address-map-picker.css - Smart Vietnam Delivery Address & GPS/Map Picker
+ * Responsive for Desktop & Mobile (375px+), zero horizontal overflow, clean HK Blue palette
+ */
+
 .address-map-picker {
-    margin: 0 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 14px;
 }
 
-.address-map-toggle {
-    width: 100%;
+/* 1. Top 1-Tap Quick Action Bar (GPS Current Location + Map Pin Toggle) */
+.amp-quick-bar {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 8px;
+}
+
+@media (max-width: 460px) {
+    .amp-quick-bar {
+        grid-template-columns: 1fr;
+    }
+}
+
+.amp-btn-gps,
+.amp-btn-map-toggle {
     min-height: 42px;
-    display: flex;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm, 8px);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    border: 1px solid var(--brand-blue-ring);
-    border-radius: var(--radius-md);
-    background: var(--brand-blue-soft);
-    color: var(--brand-blue-dark);
-    font: inherit;
-    font-size: var(--text-sm);
-    font-weight: 700;
+    gap: 7px;
     cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    white-space: nowrap;
 }
 
-.address-map-toggle:hover,
-.address-map-toggle[aria-expanded="true"] {
-    background: var(--brand-blue);
-    color: #fff;
+.amp-btn-gps {
+    background: var(--brand-blue-soft, rgba(0, 114, 188, 0.08));
+    border: 1px solid rgba(0, 114, 188, 0.28);
+    color: var(--brand-blue, #0072BC);
 }
 
-.address-map-toggle > span:first-child {
-    font-size: 20px;
-    line-height: 1;
+.amp-btn-gps:hover:not(:disabled) {
+    background: var(--brand-blue, #0072BC);
+    border-color: var(--brand-blue, #0072BC);
+    color: #FFFFFF;
 }
 
-.address-map-panel {
-    margin-top: 10px;
+.amp-btn-gps:disabled {
+    opacity: 0.65;
+    cursor: wait;
 }
 
-.address-map-panel[hidden] {
-    display: none;
+.amp-btn-map-toggle {
+    background: var(--surface-subtle, #F8FAFC);
+    border: 1px solid var(--border, #E5E7EB);
+    color: var(--text-primary, #111827);
 }
 
-.address-map-toolbar {
+.amp-btn-map-toggle:hover,
+.amp-btn-map-toggle[aria-expanded="true"] {
+    border-color: var(--brand-blue, #0072BC);
+    color: var(--brand-blue, #0072BC);
+    background: #FFFFFF;
+}
+
+/* 2. 3-Level Vietnam Administrative Selects */
+.amp-admin-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto 42px;
-    gap: 8px;
-    margin-bottom: 8px;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
 }
 
-.address-map-search {
+.amp-admin-ward-cell {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 520px) {
+    .amp-admin-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+}
+
+.amp-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
     min-width: 0;
 }
 
-.address-map-locate {
-    padding: 0;
-    font-size: 20px;
+.amp-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-primary, #111827);
+}
+
+.amp-hint {
+    font-size: 11.5px;
+    color: var(--text-muted, #6B7280);
+    line-height: 1.4;
+}
+
+/* Non-destructive Street Suggestion Banner */
+.amp-street-suggestion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    font-size: 12px;
+    color: #1E40AF;
+}
+
+.amp-street-suggestion[hidden] {
+    display: none !important;
+}
+
+.amp-street-apply-btn {
+    border: none;
+    background: var(--brand-blue, #0072BC);
+    color: #FFFFFF;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+/* 3. Collapsible Map Panel & Autocomplete Search */
+.amp-map-panel {
+    background: var(--surface-subtle, #F8FAFC);
+    border: 1px solid var(--border, #E5E7EB);
+    border-radius: var(--radius-md, 12px);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.amp-map-panel[hidden] {
+    display: none !important;
+}
+
+.amp-search-wrap {
+    position: relative;
+}
+
+.amp-search-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.amp-search-input {
+    flex: 1;
+    min-width: 0;
+}
+
+.amp-suggestions-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: #FFFFFF;
+    border: 1px solid var(--border, #E5E7EB);
+    border-radius: 10px;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+    z-index: 500;
+    max-height: 210px;
+    overflow-y: auto;
+    list-style: none;
+    padding: 4px;
+}
+
+.amp-suggestions-list[hidden] {
+    display: none !important;
+}
+
+.amp-suggestion-item {
+    width: 100%;
+    text-align: left;
+    border: none;
+    background: transparent;
+    padding: 8px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-family: inherit;
+}
+
+.amp-suggestion-item:hover {
+    background: var(--surface-hover, #F1F5F9);
+}
+
+.amp-suggestion-main {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-primary, #111827);
+}
+
+.amp-suggestion-sub {
+    font-size: 11.5px;
+    color: var(--text-secondary, #4B5563);
 }
 
 .address-map-canvas {
     width: 100%;
-    height: clamp(220px, 38vh, 320px);
+    height: 225px;
     overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--surface-subtle);
-    z-index: 0;
+    border: 1px solid var(--border, #E5E7EB);
+    border-radius: 10px;
+    background: #E2E8F0;
+    z-index: 1;
+}
+
+@media (max-width: 640px) {
+    .address-map-canvas {
+        height: 195px;
+    }
+}
+
+.amp-map-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
 }
 
 .address-map-status {
-    min-height: 34px;
-    margin: 8px 0 0;
-    color: var(--text-secondary);
-    font-size: var(--text-xs);
-    line-height: 1.45;
+    margin: 0;
+    color: var(--text-secondary, #4B5563);
+    font-size: 11.5px;
+    line-height: 1.4;
+    flex: 1;
+    min-width: 180px;
 }
 
 .address-map-status.is-error {
-    color: var(--price-red);
+    color: var(--price-red, #D70018);
+}
+
+.amp-clear-pin-btn {
+    border: none;
+    background: none;
+    color: var(--text-muted, #6B7280);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 2px 4px;
+}
+
+.amp-clear-pin-btn[hidden] {
+    display: none !important;
 }
 
 .address-map-attribution {
-    margin: 3px 0 0;
-    color: var(--text-muted);
+    margin: 0;
+    color: var(--text-muted, #6B7280);
     font-size: 10px;
 }
 
-.address-map-attribution a {
-    color: inherit;
+/* 4. Live Standardized Full Address Preview */
+.amp-preview-box {
+    padding: 10px 12px;
+    border-radius: var(--radius-sm, 8px);
+    background: var(--surface-subtle, #F8FAFC);
+    border: 1px dashed var(--border-hover, #CBD5E1);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
 }
 
-@media (max-width: 420px) {
-    .address-map-toolbar {
-        grid-template-columns: minmax(0, 1fr) 42px;
-    }
+.amp-preview-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: var(--text-secondary, #4B5563);
+}
 
-    .address-map-search-button {
-        grid-column: 1;
-        grid-row: 2;
-        justify-self: start;
-    }
+.amp-preview-text {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary, #111827);
+    line-height: 1.45;
+    word-break: break-word;
+}
 
-    .address-map-locate {
-        grid-column: 2;
-        grid-row: 1;
-    }
+.amp-preview-text.is-placeholder {
+    font-weight: 400;
+    color: var(--text-muted, #6B7280);
+}
+
+/* Compact inline GPS helper for home repair address inputs */
+.amp-inline-gps-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(0, 114, 188, 0.28);
+    background: var(--brand-blue-soft, rgba(0, 114, 188, 0.08));
+    color: var(--brand-blue, #0072BC);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 140ms ease;
+}
+
+.amp-inline-gps-btn:hover:not(:disabled) {
+    background: var(--brand-blue, #0072BC);
+    color: #FFFFFF;
 }

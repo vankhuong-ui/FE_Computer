@@ -4,9 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Thanh toán đơn hàng — HK COMPUTER</title>
-    <link rel="stylesheet" href="./assets/css/base.css?v=8" />
-    <link rel="stylesheet" href="./assets/css/components.css?v=16" />
-    <link rel="stylesheet" href="./assets/css/address-map-picker.css?v=1" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="./assets/css/base.css?v=21" />
+    <link rel="stylesheet" href="./assets/css/components.css?v=21" />
+    <link rel="stylesheet" href="./assets/css/address-map-picker.css?v=2" />
     <style>
         .page-header {
             padding: 28px 0 20px;
@@ -171,20 +172,32 @@
             z-index: 1100;
             align-items: center;
             justify-content: center;
-            padding: 20px;
+            padding: 16px;
         }
         .quick-addr-backdrop.active { display: flex; }
         .quick-addr-box {
             background: var(--surface);
             border: 1px solid var(--border);
             border-radius: var(--radius-lg);
-            max-width: 460px;
+            max-width: 530px;
             width: 100%;
-            max-height: calc(100dvh - 40px);
+            max-height: 90dvh;
             overflow-y: auto;
             overscroll-behavior: contain;
-            padding: 24px 26px;
-            box-shadow: var(--shadow-lg);
+            padding: 22px 22px;
+            box-shadow: var(--shadow-modal);
+        }
+        @media (max-width: 640px) {
+            .quick-addr-backdrop {
+                align-items: flex-end;
+                padding: 0;
+            }
+            .quick-addr-box {
+                max-width: 100%;
+                border-radius: 18px 18px 0 0;
+                border-bottom: none;
+                padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+            }
         }
     </style>
 </head>
@@ -206,26 +219,25 @@
 
     <div class="quick-addr-backdrop" id="quickAddressModal">
         <div class="quick-addr-box">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:14px;">
                 <div>
                     <h3 style="font-size: var(--text-lg); margin:0;">Thêm địa chỉ giao hàng</h3>
-                    <p style="font-size: 12px; color: var(--text-secondary); margin: 3px 0 0;">Lưu xong tự động chọn để tiếp tục đặt hàng ngay</p>
+                    <p style="font-size: 12px; color: var(--text-secondary); margin: 3px 0 0;">Dùng GPS 1 chạm hoặc chọn Tỉnh/Quận/Phường — lưu xong tự chọn ngay</p>
                 </div>
                 <button type="button" id="btnCloseQuickAddr" style="background:none; border:none; font-size:22px; cursor:pointer; color:var(--text-secondary); line-height:1;">×</button>
             </div>
-            <form id="quickAddressForm">
-                <div class="form-group">
-                    <label class="form-label" for="qaUsername">Họ và tên người nhận</label>
-                    <input type="text" id="qaUsername" class="input" required placeholder="Nguyễn Văn A" />
+            <form id="quickAddressForm" novalidate>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px;">
+                    <div class="form-group">
+                        <label class="form-label" for="qaUsername">Họ và tên người nhận</label>
+                        <input type="text" id="qaUsername" class="input" autocomplete="name" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="qaPhone">Số điện thoại (10 chữ số)</label>
+                        <input type="tel" id="qaPhone" class="input tabular-nums" autocomplete="tel" required maxlength="10" />
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label class="form-label" for="qaPhone">Số điện thoại (10 chữ số)</label>
-                    <input type="tel" id="qaPhone" class="input tabular-nums" required placeholder="09xxxxxxxx" maxlength="10" />
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="qaDetail">Địa chỉ nhận hàng chi tiết</label>
-                    <textarea id="qaDetail" class="textarea" rows="3" required placeholder="Số nhà, tên đường, Phường/Xã, Quận/Huyện, Tỉnh/Thành phố"></textarea>
-                </div>
+                <input type="hidden" id="qaDetail" />
                 <input type="hidden" id="qaLatitude" />
                 <input type="hidden" id="qaLongitude" />
                 <div id="qaMapPicker" class="address-map-picker"></div>
@@ -246,12 +258,12 @@
     <script type="module">
         import { api } from './assets/js/api.js';
         import { auth } from './assets/js/auth.js';
-        import { cart } from './assets/js/cart.js?v=7';
+        import { cart } from './assets/js/cart.js?v=20';
         import { CONFIG, STORE_INFO } from './assets/js/config.js';
-        import { initStoreLayout } from './assets/js/layout.js?v=14';
+        import { initStoreLayout } from './assets/js/layout.js?v=21';
         import { toast } from './assets/js/toast.js';
         import { formatPrice, isValidVietnamPhone, escapeHtml, resolveMediaUrl } from './assets/js/utils.js';
-        import { mountAddressMapPicker } from './assets/js/address-map-picker.js?v=1';
+        import { mountAddressMapPicker } from './assets/js/address-map-picker.js?v=2';
 
         const checkoutContainer = document.getElementById('checkoutContainer');
         let selectedItems = [];
@@ -594,7 +606,7 @@
         function openQuickAddressModal() {
             const u = auth.getUser();
             quickAddrForm?.reset();
-            quickAddressMap.setLocation(null, null);
+            quickAddressMap.reset();
             const nameInput = document.getElementById('qaUsername');
             if (nameInput && u?.accountname) nameInput.value = u.accountname;
             const defCheck = document.getElementById('qaDefault');
@@ -619,15 +631,28 @@
             if (isSavingQuickAddr) return;
             const username = document.getElementById('qaUsername').value.trim();
             const phone = document.getElementById('qaPhone').value.trim();
-            const address = document.getElementById('qaDetail').value.trim();
             const latitudeValue = document.getElementById('qaLatitude').value;
             const longitudeValue = document.getElementById('qaLongitude').value;
             const defaultaddress = document.getElementById('qaDefault').checked;
 
-            if (!isValidVietnamPhone(phone)) {
-                toast.warning('Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0.');
+            if (!username) {
+                toast.warning('Vui lòng nhập họ và tên người nhận.');
+                document.getElementById('qaUsername').focus();
                 return;
             }
+
+            if (!isValidVietnamPhone(phone)) {
+                toast.warning('Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0.');
+                document.getElementById('qaPhone').focus();
+                return;
+            }
+
+            const addrCheck = quickAddressMap.validate();
+            if (!addrCheck.valid) {
+                toast.warning(addrCheck.message);
+                return;
+            }
+            const address = addrCheck.fullAddress;
 
             const btnSave = document.getElementById('btnSaveQuickAddr');
             isSavingQuickAddr = true;

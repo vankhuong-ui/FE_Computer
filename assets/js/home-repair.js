@@ -7,6 +7,7 @@ import { auth } from './auth.js?v=20';
 import { CONFIG, STORE_INFO } from './config.js';
 import { toast } from './toast.js';
 import { escapeHtml, getVietnamTodayIso } from './utils.js';
+import { attachInlineGpsAutoFill } from './address-map-picker.js?v=2';
 
 export function getStoreOpenStatus(openingHours) {
     const raw = String(openingHours || '08:00 - 21:00');
@@ -36,14 +37,15 @@ export function renderFlagshipShowroom() {
         <div class="repair-showroom-card">
             <div class="repair-showroom-head">
                 <div>
-                    <span class="repair-eyebrow">Địa điểm tiếp nhận</span>
+                    <span class="repair-eyebrow">Trung tâm dịch vụ chính hãng</span>
                     <div class="repair-showroom-title">${escapeHtml(STORE_INFO.name)}</div>
                 </div>
                 <span class="badge ${status.open ? 'badge-success' : 'badge-warning'}">${escapeHtml(status.label)}</span>
             </div>
+
             <div class="repair-store-details">
                 <div>
-                    <strong>Địa chỉ showroom</strong>
+                    <strong>Địa chỉ tiếp nhận</strong>
                     <span>${escapeHtml(STORE_INFO.address)}</span>
                 </div>
                 <div class="tabular-nums">
@@ -51,16 +53,22 @@ export function renderFlagshipShowroom() {
                     <span>${escapeHtml(STORE_INFO.hours)}</span>
                 </div>
                 <div class="tabular-nums">
-                    <strong>Hotline kỹ thuật</strong>
+                    <strong>Hotline kỹ thuật miễn phí</strong>
                     <span>${escapeHtml(STORE_INFO.hotline)} · ${escapeHtml(STORE_INFO.phone)}</span>
                 </div>
+                <div>
+                    <strong>Phạm vi dịch vụ</strong>
+                    <span>${escapeHtml(STORE_INFO.services)}</span>
+                </div>
             </div>
+
             <div class="repair-promo">
                 Ưu đãi đặt lịch trực tuyến: Giảm 20.000₫ khi đặt lịch trước · Xử lý chuyên nghiệp trong ngày.
             </div>
+
             <div class="repair-store-actions">
                 <a href="${mapUrl}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Chỉ đường Google Maps</a>
-                <a href="tel:18006889" class="btn btn-outline btn-sm">Gọi tư vấn miễn phí</a>
+                <a href="tel:18006889" class="btn btn-outline btn-sm">Gọi tư vấn ${escapeHtml(STORE_INFO.hotline)}</a>
             </div>
         </div>
     `;
@@ -69,27 +77,29 @@ export function renderFlagshipShowroom() {
 export function initHomeRepairCenter() {
     renderFlagshipShowroom();
 
-    const repairStoreInfoBox = document.getElementById('showroomInfo');
+    const repairStoreInfoBox = document.getElementById('repairStoreInfoBox');
     const repairHomeAddrGroup = document.getElementById('repairHomeAddrGroup');
     const repairHomeAddress = document.getElementById('repairHomeAddress');
+    const btnRepairGps = document.getElementById('btnRepairHomeGps');
     const repairForm = document.getElementById('repairBookingForm');
     const bookingReceipt = document.getElementById('bookingReceipt');
 
-    const syncRepairMethod = () => {
-        const method = document.querySelector('input[name="repairMethod"]:checked')?.value || 'AT_STORE';
-        const isHome = method === 'AT_HOME';
-        if (repairStoreInfoBox) repairStoreInfoBox.style.display = isHome ? 'none' : 'block';
-        if (repairHomeAddrGroup) repairHomeAddrGroup.style.display = isHome ? 'flex' : 'none';
-        if (repairHomeAddress) repairHomeAddress.required = isHome;
-        document.querySelectorAll('[data-method-opt]').forEach(label => {
-            label.classList.toggle('active', label.dataset.methodOpt === method);
-        });
-    };
+    if (btnRepairGps && repairHomeAddress) {
+        attachInlineGpsAutoFill(btnRepairGps, repairHomeAddress);
+    }
 
     document.querySelectorAll('input[name="repairMethod"]').forEach(radio => {
-        radio.addEventListener('change', syncRepairMethod);
+        radio.addEventListener('change', () => {
+            const isHome = radio.value === 'AT_HOME';
+            if (repairStoreInfoBox) repairStoreInfoBox.style.display = isHome ? 'none' : 'block';
+            if (repairHomeAddrGroup) repairHomeAddrGroup.style.display = isHome ? 'flex' : 'none';
+            if (repairHomeAddress) repairHomeAddress.required = isHome;
+
+            document.querySelectorAll('[data-method-opt]').forEach(lbl => {
+                lbl.classList.toggle('active', lbl.dataset.methodOpt === radio.value);
+            });
+        });
     });
-    syncRepairMethod();
 
     const serviceSelect = document.getElementById('repairService');
     document.querySelectorAll('[data-pick-service]').forEach(card => {
@@ -182,7 +192,6 @@ export function initHomeRepairCenter() {
 
             toast.success(`Đã xác nhận lịch hẹn sửa chữa #${code}!`);
             repairForm.reset();
-            syncRepairMethod();
             if (dateInput) dateInput.value = todayStr;
             if (curUser?.accountname) document.getElementById('repairName').value = curUser.accountname;
         } catch (err) {
@@ -190,7 +199,7 @@ export function initHomeRepairCenter() {
         } finally {
             if (btnSubmit) {
                 btnSubmit.disabled = false;
-                btnSubmit.textContent = 'Xác nhận đặt lịch sửa chữa';
+                btnSubmit.textContent = 'Xác nhận đặt lịch';
             }
         }
     });

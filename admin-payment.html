@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Quản lý Thanh toán — HK COMPUTER Admin</title>
     <script>if (/^\/(san-pham|admin)\//i.test(window.location.pathname)) { var b = document.createElement("base"); b.href = "/"; document.head.appendChild(b); }</script>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="stylesheet" href="./assets/css/admin.css?v=6" />
 </head>
 <body>
@@ -41,7 +42,7 @@
         import { api } from './assets/js/api.js';
         import { auth } from './assets/js/auth.js';
         import { CONFIG } from './assets/js/config.js';
-        import { initAdminLayout } from './assets/js/admin-layout.js?v=6';
+        import { initAdminLayout } from './assets/js/admin-layout.js?v=21';
         import { formatPrice, formatDateTime } from './assets/js/utils.js';
 
         async function loadPayments(page = 0) {
