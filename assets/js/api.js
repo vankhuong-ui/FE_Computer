@@ -40,7 +40,7 @@ export const getStoredAccessToken = () => accessToken;
 /**
  * Request helper with auto-refresh mechanism and GET retry for Render/Neon cold starts
  */
-const DEFAULT_TIMEOUT_MS = 45000;
+const DEFAULT_TIMEOUT_MS = 20000;
 const RETRYABLE_HTTP_STATUSES = new Set([502, 503, 504]);
 
 function buildRequestSignal(callerSignal, timeoutMs) {
@@ -85,7 +85,7 @@ export async function request(endpoint, options = {}) {
     const isIdempotentGet = method === 'GET';
     const maxRetries = typeof options.retries === 'number'
         ? options.retries
-        : (isIdempotentGet ? 2 : 0);
+        : (isIdempotentGet ? 1 : 0);
     const timeoutMs = typeof options.timeout === 'number' ? options.timeout : DEFAULT_TIMEOUT_MS;
     const callerSignal = options.signal;
 
