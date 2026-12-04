@@ -701,16 +701,16 @@
         import { CONFIG, STORE_INFO, buildProductPath, parseProductRouteParams } from './assets/js/config.js';
         import { initStoreLayout } from './assets/js/layout.js?v=21';
         import { toast } from './assets/js/toast.js';
-        import { formatPrice, escapeHtml, formatDate, resolveMediaUrl } from './assets/js/utils.js';
+        import { formatPrice, escapeHtml, formatDate, resolveMediaUrl, resolveProductInStock, formatStockStatus } from './assets/js/utils.js';
         import { buildShareableProductUrl, updateProductMetaTags } from './assets/js/product-share.js';
-        import './assets/js/chat-widget.js?v=21';
+        import { openChatWithProduct, setChatProductContext, clearChatProductContext } from './assets/js/chat-widget.js?v=22';
 
+        const MAX_ORDER_QTY = 10;
         const parsedRoute = parseProductRouteParams();
         let productId = parsedRoute.id;
         const productSlug = parsedRoute.slug;
         const detailContainer = document.getElementById('productDetailContainer');
         const breadcrumbProductName = document.getElementById('breadcrumbProductName');
-        let currentStock = 0;
         let currentProduct = null;
         let currentGallery = [];
         let currentGalleryIndex = 0;
@@ -772,17 +772,14 @@
                 productId = String(product.id);
 
                 currentProduct = product;
-                const totalStock = Math.max(0, Number(inv?.soluong ?? product.totalStock ?? 0));
-                currentStock = totalStock;
-                const isAccessory = (product.groupType || '').toUpperCase() === 'ACCESSORY';
-                const unitLabel = isAccessory ? 'sản phẩm' : 'máy';
+                const inStock = resolveProductInStock(product, inv);
                 currentGallery = [...new Set((Array.isArray(product.images) ? product.images : [product.image])
                     .map(resolveMediaUrl)
                     .filter(Boolean))];
                 const img = currentGallery[0] || 'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=600&q=80';
                 if (!currentGallery.length) currentGallery = [img];
-                const inStock = totalStock > 0;
                 document.body.classList.toggle('has-sticky-buy-bar', inStock);
+                setChatProductContext({ id: product.id, name: product.nameProduct });
                 const safeTitle = escapeHtml(product.nameProduct || 'Sản phẩm');
                 currentGalleryIndex = 0;
 
@@ -794,14 +791,12 @@
                     rightMeta.innerHTML = `
                         <span class="badge">SKU: #HK-${product.id}</span>
                         <span style="color: ${inStock ? 'var(--brand-blue)' : '#EF4444'}; font-weight: 600;">
-                            ● ${inStock ? `Còn ${totalStock} ${unitLabel} tại showroom` : 'Tạm hết hàng'}
+                            ● ${formatStockStatus(inStock)}
                         </span>
                     `;
                 }
 
-                const stockBadgeLabel = inStock
-                    ? `Còn ${totalStock} ${unitLabel} tại showroom`
-                    : 'Tạm hết hàng';
+                const stockBadgeLabel = formatStockStatus(inStock);
 
                 detailContainer.innerHTML = `
                     <div class="product-detail-grid">
@@ -895,12 +890,12 @@
                                             <span class="qty-label">Số lượng:</span>
                                             <div class="qty-control">
                                                 <button type="button" id="btnQtyDec" aria-label="Giảm số lượng">−</button>
-                                                <input type="number" id="qtyInput" value="1" min="1" max="${currentStock > 0 ? currentStock : 99}" />
+                                                <input type="number" id="qtyInput" value="1" min="1" max="${MAX_ORDER_QTY}" />
                                                 <button type="button" id="btnQtyInc" aria-label="Tăng số lượng">+</button>
                                             </div>
                                         </div>
-                                        <span id="stockHint" style="font-size: var(--text-xs); color: var(--brand-green); font-weight: 600;" class="tabular-nums">
-                                            ${inStock ? `${totalStock} ${unitLabel} sẵn có tại showroom` : ''}
+                                        <span id="stockHint" style="font-size: var(--text-xs); color: var(--brand-green); font-weight: 600;">
+                                            ${inStock ? 'Sẵn hàng tại showroom' : ''}
                                         </span>
                                     </div>
 
@@ -916,16 +911,21 @@
                                 </div>
 
                                 <div id="outOfStockNotice" class="out-of-stock-notice" style="display: ${inStock ? 'none' : 'block'};">
-                                    Sản phẩm hiện tạm hết hàng tại showroom. Bạn vẫn có thể xem bảng thông số kỹ thuật hoặc liên hệ cửa hàng để được tư vấn mẫu tương đương.
+                                    Sản phẩm hiện tạm hết hàng tại showroom. Bạn vẫn có thể xem bảng thông số kỹ thuật hoặc hỏi trợ lý AI để được gợi ý mẫu tương đương.
                                 </div>
+
+                                <button type="button" id="btnAskAiProduct" class="btn btn-secondary btn-sm" style="width: 100%; margin-top: 10px; justify-content: center; gap: 8px; border-color: var(--brand-blue); color: var(--brand-blue); font-weight: 600;">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                                    <span>Hỏi AI tư vấn về sản phẩm này</span>
+                                </button>
                             </div>
 
                             <div class="showroom-stock-box">
-                                <div class="showroom-stock-title">Thông tin showroom &amp; tồn kho</div>
+                                <div class="showroom-stock-title">Thông tin showroom</div>
                                 <div style="font-weight: 600; color: var(--text-primary);">${escapeHtml(STORE_INFO.name)}</div>
                                 <div style="margin-top: 4px;">${escapeHtml(STORE_INFO.address)}</div>
                                 <div style="margin-top: 8px; color: ${inStock ? 'var(--brand-blue)' : 'var(--text-muted)'}; font-weight: 700;">
-                                    ${inStock ? `Còn ${totalStock} ${unitLabel}` : 'Tạm hết hàng'}
+                                    ${inStock ? 'Còn hàng tại showroom' : 'Tạm hết hàng'}
                                 </div>
                                 <div style="margin-top: 4px;">${escapeHtml(STORE_INFO.hours)} · ${escapeHtml(STORE_INFO.hotline)}</div>
                             </div>
@@ -983,7 +983,7 @@
                 gridEl.innerHTML = list.map(a => {
                     const safeName = (a.nameProduct || 'Phụ kiện').replace(/"/g, '&quot;');
                     const img = resolveMediaUrl(a.image || a.images?.[0]) || 'https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=400&q=80';
-                    const stock = Math.max(0, Number(a.totalStock ?? a.locationStock ?? 0));
+                    const accInStock = resolveProductInStock(a);
                     const accHref = buildProductPath(a);
                     return `
                         <div style="border:1px solid var(--border); border-radius:8px; padding:12px; display:flex; flex-direction:column; justify-content:space-between; gap:8px; background:var(--surface);">
@@ -995,7 +995,7 @@
                                 </div>
                             </a>
                             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:6px; border-top:1px solid var(--border-subtle);">
-                                <span style="font-size:11px; color:${stock > 0 ? 'var(--brand-blue)' : 'var(--text-muted)'}; font-weight:600;">${stock > 0 ? `Còn ${stock} sản phẩm` : 'Tạm hết hàng'}</span>
+                                <span style="font-size:11px; color:${accInStock ? 'var(--brand-blue)' : 'var(--text-muted)'}; font-weight:600;">${formatStockStatus(accInStock)}</span>
                                 <a href="${accHref}" class="btn btn-secondary btn-sm" style="height:28px; font-size:11.5px; font-weight:600;">
                                     Xem chi tiết →
                                 </a>
@@ -1018,11 +1018,15 @@
             });
             const getQty = () => {
                 if (!qtyInput) return 1;
-                const max = currentStock > 0 ? currentStock : 99;
-                const val = Math.max(1, Math.min(max, parseInt(qtyInput.value) || 1));
+                const val = Math.max(1, Math.min(MAX_ORDER_QTY, parseInt(qtyInput.value) || 1));
                 qtyInput.value = val;
                 return val;
             };
+
+            document.getElementById('btnAskAiProduct')?.addEventListener('click', () => {
+                if (!currentProduct) return;
+                openChatWithProduct({ id: currentProduct.id, name: currentProduct.nameProduct });
+            });
 
             document.getElementById('btnShareProduct')?.addEventListener('click', async () => {
                 const title = currentProduct?.nameProduct || 'Sản phẩm tại HK COMPUTER';
@@ -1054,8 +1058,7 @@
 
             document.getElementById('btnQtyInc')?.addEventListener('click', () => {
                 const v = getQty();
-                const max = currentStock > 0 ? currentStock : 99;
-                if (v < max) qtyInput.value = v + 1;
+                if (v < MAX_ORDER_QTY) qtyInput.value = v + 1;
             });
 
             document.getElementById('btnBuyNow')?.addEventListener('click', () => {
@@ -1155,6 +1158,10 @@
             initStoreLayout({ activeNav: 'home' });
             cart.updateHeaderBadge();
             loadDetail();
+        });
+
+        window.addEventListener('pagehide', () => {
+            clearChatProductContext();
         });
     </script>
 </body>

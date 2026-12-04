@@ -13,13 +13,19 @@ import { CONFIG } from './config.js';
 
 const QUICK_PROMPTS = [
     'Laptop Dell dưới 15 triệu',
-    'Dell Latitude 7490 còn hàng tại showroom không?',
+    'Dell Latitude 7490 còn hàng không?',
     'Chính sách bảo hành điện tử',
     'Hướng dẫn đặt lịch sửa máy',
     'Địa chỉ, giờ mở cửa và hotline showroom'
 ];
 
-const WELCOME_MESSAGE = 'Xin chào! Mình là trợ lý AI của **HK COMPUTER**, showroom tại 123 Thái Hà, Hà Nội. Bạn cần tư vấn sản phẩm, kiểm tra tồn kho, tra cứu bảo hành hay đặt lịch sửa chữa?';
+const PRODUCT_QUICK_PROMPTS = [
+    'Máy này còn hàng không?',
+    'Máy này học tập, văn phòng hay chơi game có ổn không?',
+    'Chính sách bảo hành máy này thế nào?'
+];
+
+const WELCOME_MESSAGE = 'Xin chào! Mình là trợ lý AI của **HK COMPUTER**, showroom tại 123 Thái Hà, Hà Nội. Bạn cần tư vấn sản phẩm, kiểm tra còn hàng, tra cứu bảo hành hay đặt lịch sửa chữa?';
 
 export function formatChatMarkdown(text) {
     const safe = String(text ?? '')
@@ -50,8 +56,25 @@ class HKChatWidget {
     constructor() {
         this.isOpen = false;
         this.isSending = false;
-        this.messages = [this.createMessage('assistant', WELCOME_MESSAGE)];
+        this.productContext = null;
+        this.messages = this.loadMessages() || [this.createMessage('assistant', WELCOME_MESSAGE)];
         this.render();
+    }
+
+    loadMessages() {
+        try {
+            const saved = JSON.parse(sessionStorage.getItem('hk_chat_messages') || 'null');
+            return Array.isArray(saved) && saved.length ? saved : null;
+        } catch (_) {
+            return null;
+        }
+    }
+
+    saveMessages() {
+        try {
+            const clean = this.messages.filter(m => !m.typing).slice(-50);
+            sessionStorage.setItem('hk_chat_messages', JSON.stringify(clean));
+        } catch (_) { /* storage full/unavailable */ }
     }
 
     createMessage(role, text) {
@@ -408,7 +431,7 @@ class HKChatWidget {
                             <div class="ai-panel-title">Trợ lý AI — HK COMPUTER</div>
                             <div class="ai-panel-sub">
                                 <span class="ai-online-pulse"></span>
-                                <span>Hỗ trợ · Tồn kho showroom Thái Hà</span>
+                                <span>Tư vấn sản phẩm · Showroom Thái Hà</span>
                             </div>
                         </div>
                     </div>
@@ -422,6 +445,11 @@ class HKChatWidget {
                     </div>
                 </div>
 
+                <div id="aiProductContextBar" style="display:none; padding: 7px 12px; background: #EFF6FF; border-bottom: 1px solid #DBEAFE; font-size: 11.5px; color: #1E40AF; align-items: center; justify-content: space-between; gap: 8px;">
+                    <span id="aiProductContextLabel" style="font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></span>
+                    <button type="button" id="btnClearProductContext" title="Bỏ ngữ cảnh sản phẩm này" style="background:none; border:none; color:#1E40AF; font-weight:700; cursor:pointer; font-size:14px; line-height:1; padding:0 2px;">×</button>
+                </div>
+
                 <div class="ai-panel-messages" id="aiMessagesContainer" role="log" aria-live="polite" aria-relevant="additions text"></div>
 
                 <div class="ai-quick-chips" id="aiQuickChips">
@@ -431,7 +459,7 @@ class HKChatWidget {
                 </div>
 
                 <div class="ai-panel-footer">
-                    <input type="text" class="ai-panel-input" id="aiInput" aria-label="Tin nhắn gửi trợ lý AI" placeholder="Hỏi giá máy, tồn kho showroom, bảo hành..." />
+                    <input type="text" class="ai-panel-input" id="aiInput" aria-label="Tin nhắn gửi trợ lý AI" placeholder="Hỏi giá máy, cấu hình, còn hàng, bảo hành..." />
                     <button type="button" class="ai-send-btn" id="btnSendAi">Gửi</button>
                 </div>
             </div>
@@ -446,6 +474,7 @@ class HKChatWidget {
         const input = widget.querySelector('#aiInput');
         const btnSend = widget.querySelector('#btnSendAi');
         const chipsHost = widget.querySelector('#aiQuickChips');
+        if (chipsHost && this.messages.some(m => m.role === 'user')) chipsHost.style.display = 'none';
 
         btnToggle.addEventListener('click', () => {
             this.isOpen = !this.isOpen;
@@ -475,12 +504,18 @@ class HKChatWidget {
 
         btnReset.addEventListener('click', () => {
             this.getSessionId(true);
+            sessionStorage.removeItem('hk_chat_messages');
             this.messages = [this.createMessage('assistant', WELCOME_MESSAGE)];
             if (chipsHost) chipsHost.style.display = 'flex';
+            this.renderQuickChips();
             this.renderMessages();
         });
 
-        const sendQuery = async (rawQuery) => {
+        widget.querySelector('#btnClearProductContext')?.addEventListener('click', () => {
+            this.setProductContext(null);
+        });
+
+        this._sendQuery = async (rawQuery) => {
             const query = String(rawQuery || '').trim();
             if (!query || this.isSending) return;
 
@@ -495,7 +530,11 @@ class HKChatWidget {
 
             try {
                 const sessionId = this.getSessionId(false);
-                const response = await api.post(CONFIG.ENDPOINTS.CHAT_AI.SEND, { message: query, sessionId });
+                const payload = { message: query, sessionId };
+                if (this.productContext?.id) {
+                    payload.productId = String(this.productContext.id);
+                }
+                const response = await api.post(CONFIG.ENDPOINTS.CHAT_AI.SEND, payload);
                 this.messages.pop();
                 const replyText = typeof response === 'string'
                     ? response
@@ -512,14 +551,76 @@ class HKChatWidget {
             }
         };
 
-        chipsHost?.querySelectorAll('[data-quick-prompt]').forEach(btn => {
-            btn.addEventListener('click', () => sendQuery(btn.dataset.quickPrompt));
+        this._openPanel = () => {
+            this.isOpen = true;
+            btnToggle.setAttribute('aria-expanded', 'true');
+            panel.style.display = 'flex';
+            this.renderMessages();
+            input.focus();
+        };
+
+        this.renderQuickChips();
+
+        btnSend.addEventListener('click', () => this._sendQuery(input.value));
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') this._sendQuery(input.value);
         });
 
-        btnSend.addEventListener('click', () => sendQuery(input.value));
-        input.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') sendQuery(input.value);
+        window.addEventListener('hk:chat-open', (event) => {
+            const detail = event?.detail || {};
+            if (detail.product?.id) {
+                this.openWithProduct(detail.product, detail.message || null);
+            } else {
+                this._openPanel?.();
+                if (detail.message) this._sendQuery?.(detail.message);
+            }
         });
+    }
+
+    renderQuickChips() {
+        const chipsHost = document.getElementById('aiQuickChips');
+        if (!chipsHost) return;
+        const prompts = this.productContext?.id ? PRODUCT_QUICK_PROMPTS : QUICK_PROMPTS;
+        chipsHost.innerHTML = prompts.map(prompt => `
+            <button type="button" class="ai-quick-chip" data-quick-prompt="${prompt.replace(/"/g, '&quot;')}">${prompt}</button>
+        `).join('');
+        chipsHost.querySelectorAll('[data-quick-prompt]').forEach(btn => {
+            btn.addEventListener('click', () => this._sendQuery?.(btn.dataset.quickPrompt));
+        });
+    }
+
+    setProductContext(product) {
+        this.productContext = product?.id
+            ? { id: Number(product.id), name: String(product.name || 'Sản phẩm đang xem').trim() }
+            : null;
+        const bar = document.getElementById('aiProductContextBar');
+        const label = document.getElementById('aiProductContextLabel');
+        if (bar && label) {
+            if (this.productContext) {
+                label.textContent = `Đang hỏi về: ${this.productContext.name}`;
+                bar.style.display = 'flex';
+            } else {
+                label.textContent = '';
+                bar.style.display = 'none';
+            }
+        }
+        const chipsHost = document.getElementById('aiQuickChips');
+        if (chipsHost && this.productContext && !this.isSending) {
+            chipsHost.style.display = 'flex';
+        }
+        this.renderQuickChips();
+    }
+
+    openWithProduct(product, customQuestion = null) {
+        if (product?.id) {
+            this.setProductContext(product);
+        }
+        this._openPanel?.();
+        const prompt = customQuestion
+            || (product?.name ? `Tư vấn giúp mình về ${product.name}` : null);
+        if (prompt) {
+            this._sendQuery?.(prompt);
+        }
     }
 
     formatMessage(text) {
@@ -527,6 +628,7 @@ class HKChatWidget {
     }
 
     renderMessages() {
+        this.saveMessages();
         const container = document.getElementById('aiMessagesContainer');
         if (!container) return;
         container.innerHTML = this.messages.map(m => {
@@ -551,3 +653,23 @@ class HKChatWidget {
 }
 
 export const chatWidget = typeof document !== 'undefined' ? new HKChatWidget() : null;
+
+export function setChatProductContext(product) {
+    chatWidget?.setProductContext(product);
+}
+
+export function clearChatProductContext() {
+    chatWidget?.setProductContext(null);
+}
+
+export function openChatWithProduct(product, customQuestion = null) {
+    if (chatWidget) {
+        chatWidget.openWithProduct(product, customQuestion);
+        return true;
+    }
+    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('hk:chat-open', { detail: { product, message: customQuestion } }));
+        return true;
+    }
+    return false;
+}

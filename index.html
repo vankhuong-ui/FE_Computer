@@ -200,6 +200,66 @@
             justify-content: center;
             margin-bottom: 16px;
             overflow: hidden;
+            position: relative;
+        }
+
+        .onlap-card-media {
+            position: relative;
+            margin-bottom: 16px;
+        }
+
+        .onlap-card-media .onlap-card-img-wrap {
+            margin-bottom: 0;
+        }
+
+        .onlap-consult-btn {
+            position: absolute;
+            left: 50%;
+            bottom: 8px;
+            transform: translate(-50%, 8px);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 3;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            background: rgba(0, 114, 188, 0.94);
+            color: #FFFFFF;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+            cursor: pointer;
+            box-shadow: 0 6px 16px rgba(0, 90, 150, 0.28);
+            transition: opacity 180ms ease, transform 180ms ease, background-color 150ms ease;
+        }
+
+        .onlap-consult-btn:hover {
+            background: #005A96;
+        }
+
+        .onlap-product-card:hover .onlap-consult-btn,
+        .onlap-product-card:focus-within .onlap-consult-btn {
+            opacity: 1;
+            transform: translate(-50%, 0);
+            pointer-events: auto;
+        }
+
+        @media (hover: none), (max-width: 768px) {
+            .onlap-consult-btn {
+                position: static;
+                transform: none;
+                opacity: 1;
+                pointer-events: auto;
+                margin-top: 8px;
+                width: 100%;
+                justify-content: center;
+                padding: 5px 10px;
+                font-size: 11.5px;
+                box-shadow: none;
+            }
         }
 
         .onlap-card-img-wrap img {

@@ -8,11 +8,11 @@
 
 import { api } from './api.js';
 import { CONFIG, buildProductPath } from './config.js';
-import { formatVnd, resolveMediaUrl } from './utils.js';
+import { formatVnd, resolveMediaUrl, resolveProductInStock, formatStockStatus } from './utils.js';
 import { initStoreLayout } from './layout.js?v=21';
 import { createProductComparator } from './product-compare.js?v=21';
 import { initHomeRepairCenter } from './home-repair.js?v=21';
-import './chat-widget.js?v=21';
+import { openChatWithProduct } from './chat-widget.js?v=22';
 
 export function inferCategoryGroup(cat) {
     if (cat?.groupType) return cat.groupType.toUpperCase();
@@ -347,7 +347,7 @@ function mountHomeCatalog() {
             }
 
             let fallbackInvList = null;
-            if (!usedUnifiedCatalog || items.some(p => p.locationStock === undefined && p.totalStock === undefined)) {
+            if (!usedUnifiedCatalog || items.some(p => p.inStock === undefined && p.locationStock === undefined && p.totalStock === undefined)) {
                 fallbackInvList = await Promise.all(
                     items.map(p => api.get(CONFIG.ENDPOINTS.INVENTORY.USER_DETAIL(p.id)).catch(() => null))
                 );
@@ -361,19 +361,11 @@ function mountHomeCatalog() {
                 const groupType = (p.groupType || inferCategoryGroup(catObj) || 'LAPTOP').toUpperCase();
                 const catName = p.categoriesName || catObj?.nameCategories || '';
                 const hwTags = parseSpecTags(p.specs, groupType, catName);
-                const unitLabel = groupType === 'ACCESSORY' ? 'SP' : 'máy';
 
                 const fbInv = fallbackInvList ? fallbackInvList[idx] : null;
-                const totalStock = p.totalStock ?? fbInv?.totalStock ?? fbInv?.soluong ?? 0;
-                let topBadgeOut = false;
-                let stockSummaryLine = '';
-
-                if (totalStock > 0) {
-                    stockSummaryLine = `Còn ${totalStock} ${unitLabel}`;
-                } else {
-                    topBadgeOut = true;
-                    stockSummaryLine = 'Tạm hết hàng';
-                }
+                const inStock = resolveProductInStock(p, fbInv);
+                const topBadgeOut = !inStock;
+                const stockSummaryLine = formatStockStatus(inStock);
 
                 const price = Number(p.price) || 0;
                 const revCount = Number(p.reviewCount) || 0;
@@ -401,9 +393,17 @@ function mountHomeCatalog() {
 
                 return `
                     <article class="onlap-product-card">
-                        <a href="${detailHref}" class="onlap-card-img-wrap">
-                            <img src="${img}" alt="${safeName}" loading="lazy" decoding="async" />
-                        </a>
+                        <div class="onlap-card-media">
+                            <a href="${detailHref}" class="onlap-card-img-wrap">
+                                <img src="${img}" alt="${safeName}" loading="lazy" decoding="async" />
+                            </a>
+                            <button type="button" class="onlap-consult-btn" data-consult-id="${p.id}" data-consult-name="${safeName}" aria-label="Tư vấn ngay về ${safeName}">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                                </svg>
+                                <span>Tư vấn ngay</span>
+                            </button>
+                        </div>
 
                         <a href="${detailHref}" class="onlap-card-title" title="${displayTitle.replace(/"/g, '&quot;')}">
                             ${displayTitle}
@@ -427,6 +427,16 @@ function mountHomeCatalog() {
 
             productsGrid.querySelectorAll('[data-compare-id]').forEach(btn => {
                 btn.addEventListener('click', () => comparator.toggle(Number(btn.dataset.compareId)));
+            });
+            productsGrid.querySelectorAll('[data-consult-id]').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openChatWithProduct({
+                        id: Number(btn.dataset.consultId),
+                        name: btn.dataset.consultName || ''
+                    });
+                });
             });
 
             if (paginationBar) {
