@@ -397,7 +397,6 @@
                                     <a href="${escapeHtml(buildProductPath(p))}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Xem</a>
                                     <button type="button" class="btn btn-secondary btn-sm btn-reviews" data-id="${p.id}" data-name="${escapeHtml(p.nameProduct || '')}">Đánh giá</button>
                                     <button type="button" class="btn btn-secondary btn-sm btn-edit" data-id="${p.id}">Sửa</button>
-                                    <button type="button" class="btn btn-outline btn-sm text-danger btn-del" data-id="${p.id}">Xóa</button>
                                 </div>
                             </td>
                         </tr>
@@ -433,17 +432,6 @@
 
                 document.querySelectorAll('.btn-reviews').forEach(btn => {
                     btn.addEventListener('click', () => openProductReviewsModal(btn.dataset.id, btn.dataset.name));
-                });
-
-                document.querySelectorAll('.btn-del').forEach(btn => {
-                    btn.addEventListener('click', async () => {
-                        if (!confirm('Xóa sản phẩm này?')) return;
-                        try {
-                            await api.delete(CONFIG.ENDPOINTS.PRODUCTS.DELETE(btn.dataset.id));
-                            toast.success('Đã xóa sản phẩm.');
-                            loadProducts(currentPage);
-                        } catch (err) { toast.error(err.message); }
-                    });
                 });
 
                 const pag = document.getElementById('paginationBar');
