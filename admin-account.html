@@ -21,9 +21,9 @@
                         <h1 style="font-size: var(--text-2xl);">Danh sách Tài khoản</h1>
                         <p style="font-size: var(--text-xs);">Kiểm soát trạng thái kích hoạt của người dùng trong hệ thống.</p>
                     </div>
-                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                        <input type="search" id="accountSearchInput" class="input input-sm" placeholder="Tìm tên tài khoản hoặc Gmail..." style="min-width:250px;" />
-                        <button type="button" id="btnSearchAccount" class="btn btn-secondary btn-sm">Tìm kiếm</button>
+                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:nowrap;">
+                        <input type="search" id="accountSearchInput" class="input input-sm" placeholder="Tìm tên tài khoản hoặc Gmail..." style="width:240px; max-width:60vw;" />
+                        <button type="button" id="btnSearchAccount" class="btn btn-secondary btn-sm" style="white-space:nowrap; flex-shrink:0;">Tìm kiếm</button>
                     </div>
                 </div>
 
@@ -62,7 +62,7 @@
         function renderAccountRows(items, page = 0, totalPages = 1) {
             const tbody = document.getElementById('tableBody');
             const pag = document.getElementById('paginationBar');
-            const currentAdmin = auth.getCurrentUser();
+            const currentAdmin = auth.getUser();
             const selfId = currentAdmin?.id != null ? Number(currentAdmin.id) : null;
             const selfGmail = (currentAdmin?.gmail || '').toLowerCase();
 

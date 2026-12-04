@@ -54,6 +54,17 @@
                     </div>
                 </div>
 
+                <div id="repairActionBanner" hidden style="margin-bottom:14px; padding:12px 16px; border:1px solid #FDE68A; border-radius:10px; background:#FFFBEB; color:#92400E; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                    <div>
+                        <div id="repairActionTitle" style="font-weight:700; font-size:13px;"></div>
+                        <div id="repairActionSub" style="font-size:12px; margin-top:2px;"></div>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" id="btnQuickPendingRepairs" class="btn btn-primary btn-sm">Lọc lịch chờ xác nhận</button>
+                        <button type="button" id="btnQuickConfirmedRepairs" class="btn btn-secondary btn-sm">Lọc lịch đã xác nhận</button>
+                    </div>
+                </div>
+
                 <div class="table-toolbar" style="padding: 10px 16px;">
                     <div class="filter-pills" id="statusFilterPills">
                         <button type="button" class="filter-pill active" data-status="ALL">Tất cả trạng thái</button>
@@ -136,7 +147,7 @@
         import { CONFIG } from './assets/js/config.js';
         import { toast } from './assets/js/toast.js';
         import { escapeHtml } from './assets/js/utils.js';
-        import { initAdminLayout } from './assets/js/admin-layout.js?v=21';
+        import { initAdminLayout, fetchAdminSummaryShared } from './assets/js/admin-layout.js?v=21';
 
         let currentPage = 0;
         let currentItems = [];
@@ -191,7 +202,9 @@
                     <td>${getBadge(item.status)}</td>
                     <td style="font-size:var(--text-xs); color:var(--text-secondary); white-space:normal; min-width:170px;">${item.adminNote ? escapeHtml(item.adminNote) : '<i>Chưa có</i>'}</td>
                     <td>
-                        <button type="button" class="btn btn-secondary btn-sm btn-edit" data-id="${item.id}">Xử lý</button>
+                        <button type="button" class="btn ${item.status === 'PENDING' ? 'btn-primary' : (item.status === 'CONFIRMED' || item.status === 'IN_PROGRESS' ? 'btn-secondary' : 'btn-outline')} btn-sm btn-edit" data-id="${item.id}">
+                            ${item.status === 'PENDING' ? 'Xác nhận lịch' : (item.status === 'CONFIRMED' ? 'Bắt đầu sửa' : (item.status === 'IN_PROGRESS' ? 'Hoàn tất / Ghi chú' : 'Xem chi tiết'))}
+                        </button>
                     </td>
                 </tr>
             `).join('');
@@ -296,9 +309,41 @@
             }
         });
 
+        function applyRepairStatusFilter(status) {
+            activeStatus = status;
+            document.querySelectorAll('#statusFilterPills [data-status]').forEach(b => {
+                b.classList.toggle('active', b.dataset.status === status);
+            });
+            loadBookings(0);
+        }
+
+        async function hydrateRepairActionBanner() {
+            const banner = document.getElementById('repairActionBanner');
+            if (!banner) return;
+            try {
+                const summary = await fetchAdminSummaryShared(false);
+                const pendingCount = Number(summary?.pendingRepairs || 0);
+                if (pendingCount <= 0) {
+                    banner.hidden = true;
+                    return;
+                }
+                document.getElementById('repairActionTitle').textContent =
+                    `Cần xử lý ngay: Có ${pendingCount} lịch hẹn sửa chữa đang chờ xác nhận hoặc chờ tiếp nhận`;
+                document.getElementById('repairActionSub').textContent =
+                    'Bước 1: Xác nhận lịch (PENDING) -> Bước 2: Chuyển sang Đang sửa (IN_PROGRESS) -> Bước 3: Hoàn tất bàn giao (COMPLETED).';
+                banner.hidden = false;
+            } catch (_) {
+                banner.hidden = true;
+            }
+        }
+
+        document.getElementById('btnQuickPendingRepairs')?.addEventListener('click', () => applyRepairStatusFilter('PENDING'));
+        document.getElementById('btnQuickConfirmedRepairs')?.addEventListener('click', () => applyRepairStatusFilter('CONFIRMED'));
+
         document.addEventListener('DOMContentLoaded', () => {
             initAdminLayout({ active: 'repairs', title: 'Quản lý Lịch hẹn Sửa chữa' });
             loadBookings(0);
+            hydrateRepairActionBanner();
         });
     </script>
 </body>

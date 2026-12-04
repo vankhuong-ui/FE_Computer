@@ -79,13 +79,22 @@ async function hydrateSidebarBadges() {
     }
     if (!summary || typeof summary !== 'object') return;
 
+    const BADGE_HINTS = {
+        lowStockCount: (n) => `${n} sản phẩm tồn kho ≤ 3 cần nhập thêm`,
+        unpaidOrders: (n) => `${n} đơn hàng chưa thanh toán`,
+        pendingRepairs: (n) => `${n} lịch hẹn sửa chữa cần xác nhận hoặc tiếp nhận`,
+        pendingWarranties: (n) => `${n} yêu cầu bảo hành đang chờ xử lý`
+    };
+
     document.querySelectorAll('[data-admin-badge]').forEach((badgeEl) => {
         const key = badgeEl.getAttribute('data-admin-badge');
         const count = Number(summary[key] || 0);
         if (count > 0) {
             badgeEl.textContent = count > 99 ? '99+' : String(count);
+            badgeEl.title = BADGE_HINTS[key] ? BADGE_HINTS[key](count) : `${count} mục cần xử lý`;
             badgeEl.hidden = false;
         } else {
+            badgeEl.removeAttribute('title');
             badgeEl.hidden = true;
         }
     });

@@ -412,11 +412,11 @@ function mountHomeCatalog() {
                         <div class="onlap-card-price tabular-nums">${formatVnd(price)}</div>
 
                         <div class="onlap-card-meta">
-                            <span style="color:${topBadgeOut ? '#DC2626' : '#475569'}; font-weight:${topBadgeOut ? '600' : '500'}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                            <span style="min-width:0; color:${topBadgeOut ? '#DC2626' : '#475569'}; font-weight:${topBadgeOut ? '600' : '500'}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
                                 ${stockSummaryLine}
                             </span>
                             ${groupType !== 'ACCESSORY' ? `
-                                <button type="button" class="onlap-compare-link ${isCompared ? 'active' : ''}" data-compare-id="${p.id}">
+                                <button type="button" class="onlap-compare-link ${isCompared ? 'active' : ''}" style="flex-shrink:0;" data-compare-id="${p.id}">
                                     ${isCompared ? '✓ So sánh' : '+ So sánh'}
                                 </button>
                             ` : ''}
