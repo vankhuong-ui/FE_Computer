@@ -279,10 +279,9 @@
         function checkShowroomCanFulfillAll() {
             for (const item of selectedItems) {
                 const pId = Number(item.products?.id || item.id);
-                const reqQty = Number(item.quality || item.quantity || 1);
                 const available = productStocks.get(pId);
-                if (available !== undefined && available < reqQty) {
-                    return { ok: false, available, reqQty, productName: item.products?.nameProduct || item.name || 'Sản phẩm' };
+                if (available === false) {
+                    return { ok: false, productName: item.products?.nameProduct || item.name || 'Sản phẩm' };
                 }
             }
             return { ok: true };
@@ -318,8 +317,12 @@
                 selectedItems.forEach((item, idx) => {
                     const pId = Number(item.products?.id || item.id);
                     const inv = invResults[idx];
-                    const available = inv?.soluong ?? inv?.totalStock;
-                    if (available != null) productStocks.set(pId, Math.max(0, Number(available) || 0));
+                    if (inv) {
+                        const inStock = typeof inv.inStock === 'boolean'
+                            ? inv.inStock
+                            : Number(inv.soluong ?? inv.totalStock ?? 0) > 0;
+                        productStocks.set(pId, inStock);
+                    }
                 });
 
                 const user = auth.getUser();

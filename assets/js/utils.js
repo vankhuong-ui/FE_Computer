@@ -96,6 +96,18 @@ export function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, (ch) => HTML_ESCAPE_MAP[ch]);
 }
 
+export function resolveProductInStock(product, inventory = null) {
+    if (inventory && typeof inventory.inStock === 'boolean') return inventory.inStock;
+    if (product && typeof product.inStock === 'boolean') return product.inStock;
+    const rawQty = inventory?.soluong ?? product?.totalStock;
+    if (rawQty != null) return Number(rawQty) > 0;
+    return false;
+}
+
+export function formatStockStatus(inStock) {
+    return inStock ? 'Còn hàng' : 'Tạm hết hàng';
+}
+
 export function isValidVietnamPhone(phone) {
     return /^0\d{9}$/.test(String(phone ?? '').trim());
 }
