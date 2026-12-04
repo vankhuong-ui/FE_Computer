@@ -152,6 +152,8 @@ export const CONFIG = {
             LIST: '/api/notifications',
             MARK_READ: (id) => `/api/notifications/${id}/read`,
             MARK_ALL_READ: '/api/notifications/read-all',
+            DELETE: (id) => `/api/notifications/${id}`,
+            CLEAR_ALL: '/api/notifications',
         },
         ADMIN_DASHBOARD: {
             SUMMARY: '/api/admin/dashboard/summary',

@@ -16,10 +16,14 @@
             <header id="adminTopbar"></header>
 
             <main class="admin-content-body">
-                <div class="table-toolbar">
+                <div class="table-toolbar" style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap;">
                     <div>
                         <h1 style="font-size: var(--text-2xl);">Danh sách Tài khoản</h1>
                         <p style="font-size: var(--text-xs);">Kiểm soát trạng thái kích hoạt của người dùng trong hệ thống.</p>
+                    </div>
+                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                        <input type="search" id="accountSearchInput" class="input input-sm" placeholder="Tìm tên tài khoản hoặc Gmail..." style="min-width:250px;" />
+                        <button type="button" id="btnSearchAccount" class="btn btn-secondary btn-sm">Tìm kiếm</button>
                     </div>
                 </div>
 
@@ -51,59 +55,85 @@
         import { CONFIG } from './assets/js/config.js';
         import { initAdminLayout } from './assets/js/admin-layout.js?v=21';
         import { toast } from './assets/js/toast.js';
+        import { escapeHtml } from './assets/js/utils.js';
 
         let currentPage = 0;
+
+        function renderAccountRows(items, page = 0, totalPages = 1) {
+            const tbody = document.getElementById('tableBody');
+            const pag = document.getElementById('paginationBar');
+            const currentAdmin = auth.getCurrentUser();
+            const selfId = currentAdmin?.id != null ? Number(currentAdmin.id) : null;
+            const selfGmail = (currentAdmin?.gmail || '').toLowerCase();
+
+            if (!items.length) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:32px;">Không tìm thấy tài khoản phù hợp.</td></tr>`;
+                pag.innerHTML = '';
+                return;
+            }
+
+            tbody.innerHTML = items.map(acc => {
+                const isSelf = (selfId !== null && Number(acc.id) === selfId) ||
+                    (selfGmail && String(acc.gmail || '').toLowerCase() === selfGmail);
+                const disableSelfLock = isSelf && acc.enabled;
+                return `
+                    <tr>
+                        <td class="tabular-nums">#${acc.id}</td>
+                        <td style="font-weight: var(--font-medium);">${escapeHtml(acc.accountname || '-')}</td>
+                        <td>${escapeHtml(acc.gmail || '-')}</td>
+                        <td><span class="badge badge-info">${(acc.role || '').toUpperCase().includes('ADMIN') ? 'Quản trị viên' : 'Khách hàng'}</span></td>
+                        <td>${acc.enabled ? '<span class="badge badge-success">Hoạt động</span>' : '<span class="badge badge-danger">Đã khóa</span>'}</td>
+                        <td>
+                            <button type="button" class="btn btn-sm ${acc.enabled ? 'btn-outline text-danger' : 'btn-primary'} btn-toggle"
+                                data-id="${acc.id}" data-next="${!acc.enabled}"
+                                ${disableSelfLock ? 'disabled title="Không thể tự khóa tài khoản đang đăng nhập"' : ''}>
+                                ${disableSelfLock ? 'Đang dùng' : (acc.enabled ? 'Khóa' : 'Kích hoạt')}
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.querySelectorAll('.btn-toggle').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    try {
+                        await api.put(CONFIG.ENDPOINTS.AUTH.ADMIN_ENABLE(btn.dataset.id), btn.dataset.next === 'true');
+                        toast.success('Cập nhật trạng thái tài khoản thành công!');
+                        loadAccounts(currentPage);
+                    } catch (err) {
+                        toast.error(err.message);
+                    }
+                });
+            });
+
+            pag.innerHTML = totalPages > 1 ? Array.from({ length: totalPages }, (_, i) =>
+                `<button class="btn btn-sm ${i === page ? 'btn-primary' : 'btn-secondary'}" data-page="${i}">${i + 1}</button>`
+            ).join('') : '';
+            pag.querySelectorAll('button').forEach(b => b.addEventListener('click', () => loadAccounts(Number(b.dataset.page))));
+        }
 
         async function loadAccounts(page = 0) {
             if (!auth.requireAdmin()) return;
             currentPage = page;
+            const q = document.getElementById('accountSearchInput')?.value.trim() || '';
             try {
-                const data = await api.get(CONFIG.ENDPOINTS.AUTH.ADMIN_LIST, { page_no: page, page_size: 10, sortBy: 'id', sortDir: 'asc' });
-                const items = data?.content || [];
-                const totalPages = data?.totalPages || 1;
-                const tbody = document.getElementById('tableBody');
-
-                if (!items.length) {
-                    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:32px;">Không có dữ liệu.</td></tr>`;
+                if (q) {
+                    const list = await api.get(CONFIG.ENDPOINTS.AUTH.SEARCH_EMAIL, { accountname: q, gmail: q });
+                    renderAccountRows(Array.isArray(list) ? list : [], 0, 1);
                     return;
                 }
-
-                tbody.innerHTML = items.map(acc => `
-                    <tr>
-                        <td class="tabular-nums">#${acc.id}</td>
-                        <td style="font-weight: var(--font-medium);">${acc.accountname || '-'}</td>
-                        <td>${acc.gmail}</td>
-                        <td><span class="badge badge-info">${(acc.role || '').toUpperCase().includes('ADMIN') ? 'Quản trị viên' : 'Khách hàng'}</span></td>
-                        <td>${acc.enabled ? '<span class="badge badge-success">Hoạt động</span>' : '<span class="badge badge-danger">Đã khóa</span>'}</td>
-                        <td>
-                            <button type="button" class="btn btn-sm ${acc.enabled ? 'btn-outline text-danger' : 'btn-primary'} btn-toggle" data-id="${acc.id}" data-next="${!acc.enabled}">
-                                ${acc.enabled ? 'Khóa' : 'Kích hoạt'}
-                            </button>
-                        </td>
-                    </tr>
-                `).join('');
-
-                document.querySelectorAll('.btn-toggle').forEach(btn => {
-                    btn.addEventListener('click', async () => {
-                        try {
-                            await api.put(CONFIG.ENDPOINTS.AUTH.ADMIN_ENABLE(btn.dataset.id), btn.dataset.next === 'true');
-                            toast.success('Cập nhật trạng thái tài khoản thành công!');
-                            loadAccounts(currentPage);
-                        } catch (err) {
-                            toast.error(err.message);
-                        }
-                    });
-                });
-
-                const pag = document.getElementById('paginationBar');
-                pag.innerHTML = totalPages > 1 ? Array.from({ length: totalPages }, (_, i) =>
-                    `<button class="btn btn-sm ${i === page ? 'btn-primary' : 'btn-secondary'}" data-page="${i}">${i + 1}</button>`
-                ).join('') : '';
-                pag.querySelectorAll('button').forEach(b => b.addEventListener('click', () => loadAccounts(Number(b.dataset.page))));
+                const data = await api.get(CONFIG.ENDPOINTS.AUTH.ADMIN_LIST, { page_no: page, page_size: 10, sortBy: 'id', sortDir: 'asc' });
+                renderAccountRows(data?.content || [], page, data?.totalPages || 1);
             } catch (err) {
-                document.getElementById('tableBody').innerHTML = `<tr><td colspan="6" class="text-danger" style="text-align:center; padding:32px;">${err.message}</td></tr>`;
+                document.getElementById('tableBody').innerHTML = `<tr><td colspan="6" class="text-danger" style="text-align:center; padding:32px;">${escapeHtml(err.message)}</td></tr>`;
             }
         }
+
+        document.getElementById('btnSearchAccount').addEventListener('click', () => loadAccounts(0));
+        document.getElementById('accountSearchInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); loadAccounts(0); }
+        });
+        document.getElementById('accountSearchInput').addEventListener('search', () => loadAccounts(0));
 
         document.addEventListener('DOMContentLoaded', () => { initAdminLayout({ active: 'accounts', title: 'Quản lý Tài khoản' }); loadAccounts(0); });
     </script>

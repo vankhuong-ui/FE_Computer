@@ -50,6 +50,10 @@ function consumeOAuthCallbackFromUrl() {
             if (window.history && window.history.replaceState) {
                 window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
             }
+            if (String(role).toUpperCase().includes('ADMIN') && !(window.location.pathname || '').toLowerCase().includes('admin')) {
+                window.location.replace(CONFIG.ROUTES.ADMIN_DASHBOARD);
+                return;
+            }
             setTimeout(() => {
                 toast.success('Đăng nhập Google thành công! Xin chào ' + accountname);
                 window.dispatchEvent(new CustomEvent('hk:auth-changed', { detail: userObj }));

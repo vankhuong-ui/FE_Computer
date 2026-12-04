@@ -355,10 +355,10 @@
             } catch (err) { toast.error(err.message); }
         });
 
-        document.addEventListener('DOMContentLoaded', async () => {
+        document.addEventListener('DOMContentLoaded', () => {
             initAdminLayout({ active: 'inventory', title: 'Quản lý Kho hàng' });
-            await loadMeta();
-            loadInventory(0);
+            if (!auth.requireAdmin()) return;
+            Promise.all([loadInventory(0), loadMeta()]);
         });
     </script>
 </body>

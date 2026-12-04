@@ -181,6 +181,8 @@ test('notification-bell formats relative timestamps and resolves target routes c
     assert.equal(formatRelativeTime('2026-11-29T13:00:00Z', baseNow), '3 giờ trước');
     assert.equal(resolveNotificationTarget('order.html'), CONFIG.ROUTES.ORDERS);
     assert.equal(resolveNotificationTarget('admin-orders.html'), CONFIG.ROUTES.ADMIN_ORDERS);
+    assert.equal(CONFIG.ENDPOINTS.NOTIFICATIONS.DELETE(19), '/api/notifications/19');
+    assert.equal(CONFIG.ENDPOINTS.NOTIFICATIONS.CLEAR_ALL, '/api/notifications');
 });
 
 test('vn-admin-divisions loads 63 provinces, composes deduplicated addresses, parses saved addresses, and matches GPS hints', async () => {

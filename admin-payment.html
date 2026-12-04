@@ -43,7 +43,7 @@
         import { auth } from './assets/js/auth.js';
         import { CONFIG } from './assets/js/config.js';
         import { initAdminLayout } from './assets/js/admin-layout.js?v=21';
-        import { formatPrice, formatDateTime } from './assets/js/utils.js';
+        import { formatPrice, formatDateTime, escapeHtml } from './assets/js/utils.js';
 
         async function loadPayments(page = 0) {
             if (!auth.requireAdmin()) return;
@@ -62,14 +62,14 @@
                     const g = (gw || '').toUpperCase();
                     if (g === 'SEPAY') return 'Chuyển khoản VietQR';
                     if (g === 'VNPAY') return 'Thẻ ATM / VNPay';
-                    return gw || '-';
+                    return escapeHtml(gw || '-');
                 };
 
                 tbody.innerHTML = items.map(p => `
                     <tr>
                         <td class="tabular-nums">#${p.id}</td>
                         <td class="tabular-nums">#${p.orderId}</td>
-                        <td class="mono-spec" style="font-size: var(--text-xs);">${p.transactionId || '-'}</td>
+                        <td class="mono-spec" style="font-size: var(--text-xs);">${escapeHtml(p.transactionId || '-')}</td>
                         <td><span class="badge badge-info">${formatGateway(p.paymentGateway)}</span></td>
                         <td class="tabular-nums" style="font-weight: var(--font-semibold);">${formatPrice(p.amount)}</td>
                         <td>${p.status === 'SUCCESS' ? '<span class="badge badge-success">Thành công</span>' : '<span class="badge badge-danger">Thất bại</span>'}</td>
@@ -83,7 +83,7 @@
                 ).join('') : '';
                 pag.querySelectorAll('button').forEach(b => b.addEventListener('click', () => loadPayments(Number(b.dataset.page))));
             } catch (err) {
-                document.getElementById('tableBody').innerHTML = `<tr><td colspan="7" class="text-danger">${err.message}</td></tr>`;
+                document.getElementById('tableBody').innerHTML = `<tr><td colspan="7" class="text-danger">${escapeHtml(err.message)}</td></tr>`;
             }
         }
 

@@ -179,8 +179,10 @@ function ensureBellStyles() {
             -webkit-overflow-scrolling: touch;
         }
         .hk-notif-item {
+            position: relative;
             display: block;
             width: 100%;
+            box-sizing: border-box;
             text-align: left;
             padding: 12px 14px;
             border: none;
@@ -191,6 +193,35 @@ function ensureBellStyles() {
         }
         .hk-notif-item:hover { background: var(--surface-subtle, #F8FAFC); }
         .hk-notif-item.unread { background: rgba(0, 114, 188, 0.06); }
+        .hk-notif-del-btn {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-muted, #94A3B8);
+            font-size: 15px;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+        }
+        .hk-notif-del-btn:hover {
+            color: #EF4444;
+            background: rgba(239, 68, 68, 0.08);
+            border-color: rgba(239, 68, 68, 0.25);
+        }
+        .hk-notif-action-link {
+            background: none;
+            border: none;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 0;
+        }
         body.hk-notif-sheet-open .header,
         body.hk-notif-sheet-open .admin-topbar {
             z-index: 1250 !important;
@@ -325,8 +356,11 @@ export function mountNotificationBell(hostEl, { isAdminPortal = false } = {}) {
                     <div class="hk-notif-head">
                         <strong style="font-size: 14px; color: var(--text-primary);">Thông báo</strong>
                         <div class="hk-notif-head-actions">
-                            <button type="button" id="hkBtnMarkAllRead" style="background:none; border:none; color:var(--brand-blue, #0072BC); font-size:12px; font-weight:600; cursor:pointer; padding:0;">
-                                Đánh dấu đã đọc
+                            <button type="button" id="hkBtnMarkAllRead" class="hk-notif-action-link" style="color:var(--brand-blue, #0072BC);">
+                                Đọc tất cả
+                            </button>
+                            <button type="button" id="hkBtnClearAllNotif" class="hk-notif-action-link" style="color:#EF4444; display:none;">
+                                Xóa tất cả
                             </button>
                             <button type="button" class="hk-notif-close-btn" id="hkBtnCloseNotif" aria-label="Đóng thông báo">×</button>
                         </div>
@@ -344,6 +378,7 @@ export function mountNotificationBell(hostEl, { isAdminPortal = false } = {}) {
         const closeBtn = hostEl.querySelector('#hkBtnCloseNotif');
         const wrapper = hostEl.querySelector('#hkNotifWrapper');
         const markAllBtn = hostEl.querySelector('#hkBtnMarkAllRead');
+        const clearAllBtn = hostEl.querySelector('#hkBtnClearAllNotif');
 
         const setNotifOpen = (open) => {
             dropdown?.classList.toggle('open', open);
@@ -392,6 +427,20 @@ export function mountNotificationBell(hostEl, { isAdminPortal = false } = {}) {
             } catch (_) {}
         });
 
+        clearAllBtn?.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            if (!currentItems.length) return;
+            try {
+                await api.delete(CONFIG.ENDPOINTS.NOTIFICATIONS.CLEAR_ALL);
+                unreadCount = 0;
+                currentItems = [];
+                renderFeedList();
+                toast.success('Đã xóa toàn bộ thông báo.');
+            } catch (err) {
+                toast.error(err.message || 'Không thể xóa thông báo.');
+            }
+        });
+
         fetchNotifications();
         connectRealtimeIfNeeded();
     }
@@ -406,6 +455,10 @@ export function mountNotificationBell(hostEl, { isAdminPortal = false } = {}) {
     function renderFeedList() {
         updateBadge();
         const listEl = hostEl.querySelector('#hkNotifList');
+        const clearBtn = hostEl.querySelector('#hkBtnClearAllNotif');
+        const markBtn = hostEl.querySelector('#hkBtnMarkAllRead');
+        if (clearBtn) clearBtn.style.display = currentItems.length > 0 ? 'inline-block' : 'none';
+        if (markBtn) markBtn.style.display = currentItems.length > 0 ? 'inline-block' : 'none';
         if (!listEl) return;
 
         if (!currentItems.length) {
@@ -421,10 +474,13 @@ export function mountNotificationBell(hostEl, { isAdminPortal = false } = {}) {
             const meta = getTypeMeta(item.type);
             const unread = !item.isRead;
             return `
-                <button type="button" class="hk-notif-item ${unread ? 'unread' : ''}" data-notif-id="${item.id}" data-notif-url="${escapeHtml(item.targetUrl || '')}">
+                <div role="button" tabindex="0" class="hk-notif-item ${unread ? 'unread' : ''}" data-notif-id="${item.id}" data-notif-url="${escapeHtml(item.targetUrl || '')}">
                     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
                         <span style="font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:4px; color:${meta.color}; background:${meta.bg};">${meta.label}</span>
-                        <span style="font-size:11px; color:var(--text-muted, #94A3B8);" class="tabular-nums">${escapeHtml(formatRelativeTime(item.createdAt))}</span>
+                        <span style="display:inline-flex; align-items:center; gap:6px;">
+                            <span style="font-size:11px; color:var(--text-muted, #94A3B8);" class="tabular-nums">${escapeHtml(formatRelativeTime(item.createdAt))}</span>
+                            <button type="button" class="hk-notif-del-btn" data-del-notif-id="${item.id}" title="Xóa thông báo này" aria-label="Xóa thông báo">×</button>
+                        </span>
                     </div>
                     <div style="font-size:12.5px; font-weight:${unread ? '700' : '600'}; color:var(--text-primary); margin-bottom:2px; line-height:1.35;">
                         ${escapeHtml(item.title || '')}
@@ -432,18 +488,43 @@ export function mountNotificationBell(hostEl, { isAdminPortal = false } = {}) {
                     <div style="font-size:12px; color:var(--text-secondary); line-height:1.45;">
                         ${escapeHtml(item.message || '')}
                     </div>
-                </button>
+                </div>
             `;
         }).join('');
 
-        listEl.querySelectorAll('[data-notif-id]').forEach(rowBtn => {
-            rowBtn.addEventListener('click', async () => {
-                const id = Number(rowBtn.dataset.notifId);
-                const rawTarget = rowBtn.dataset.notifUrl;
+        listEl.querySelectorAll('[data-del-notif-id]').forEach(delBtn => {
+            delBtn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const id = Number(delBtn.dataset.delNotifId);
+                const targetItem = currentItems.find(x => Number(x.id) === id);
+                try {
+                    await api.delete(CONFIG.ENDPOINTS.NOTIFICATIONS.DELETE(id));
+                    if (targetItem && !targetItem.isRead && unreadCount > 0) {
+                        unreadCount = Math.max(0, unreadCount - 1);
+                    }
+                    currentItems = currentItems.filter(x => Number(x.id) !== id);
+                    renderFeedList();
+                } catch (err) {
+                    toast.error(err.message || 'Không thể xóa thông báo.');
+                }
+            });
+        });
+
+        listEl.querySelectorAll('[data-notif-id]').forEach(rowEl => {
+            const openNotification = async () => {
+                const id = Number(rowEl.dataset.notifId);
+                const rawTarget = rowEl.dataset.notifUrl;
                 try {
                     await api.patch(CONFIG.ENDPOINTS.NOTIFICATIONS.MARK_READ(id));
                 } catch (_) {}
                 window.location.href = resolveNotificationTarget(rawTarget);
+            };
+            rowEl.addEventListener('click', openNotification);
+            rowEl.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openNotification();
+                }
             });
         });
     }

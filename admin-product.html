@@ -206,7 +206,7 @@
     <script type="module">
         import { api } from './assets/js/api.js';
         import { auth } from './assets/js/auth.js';
-        import { CONFIG } from './assets/js/config.js';
+        import { CONFIG, buildProductPath } from './assets/js/config.js';
         import { initAdminLayout } from './assets/js/admin-layout.js?v=21';
         import { toast } from './assets/js/toast.js';
         import { formatPrice, escapeHtml, formatDateTime, resolveMediaUrl } from './assets/js/utils.js';
@@ -394,6 +394,7 @@
                             </td>
                             <td>
                                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                    <a href="${escapeHtml(buildProductPath(p))}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Xem</a>
                                     <button type="button" class="btn btn-secondary btn-sm btn-reviews" data-id="${p.id}" data-name="${escapeHtml(p.nameProduct || '')}">Đánh giá</button>
                                     <button type="button" class="btn btn-secondary btn-sm btn-edit" data-id="${p.id}">Sửa</button>
                                     <button type="button" class="btn btn-outline btn-sm text-danger btn-del" data-id="${p.id}">Xóa</button>

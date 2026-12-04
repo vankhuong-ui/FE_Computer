@@ -410,8 +410,27 @@
 
     <script type="module">
         import { auth } from './assets/js/auth.js';
+        import { CONFIG } from './assets/js/config.js';
         import { formatVnd, escapeHtml } from './assets/js/utils.js';
         import { initAdminLayout, fetchAdminSummaryShared } from './assets/js/admin-layout.js?v=21';
+
+        function bindDashboardRoutes() {
+            const routeMap = {
+                'admin-orders.html': CONFIG.ROUTES.ADMIN_ORDERS,
+                'admin-product.html': CONFIG.ROUTES.ADMIN_PRODUCTS,
+                'admin-payment.html': CONFIG.ROUTES.ADMIN_PAYMENTS,
+                'admin-inventory.html': CONFIG.ROUTES.ADMIN_INVENTORY,
+                'admin-repairs.html': CONFIG.ROUTES.ADMIN_REPAIRS,
+                'admin-warranty.html': CONFIG.ROUTES.ADMIN_WARRANTY,
+                'admin-account.html': CONFIG.ROUTES.ADMIN_ACCOUNTS
+            };
+            document.querySelectorAll('.admin-content-body a[href]').forEach(link => {
+                const raw = link.getAttribute('href');
+                if (raw && routeMap[raw]) {
+                    link.setAttribute('href', routeMap[raw]);
+                }
+            });
+        }
 
         function formatCompactVnd(value) {
             const num = Number(value || 0);
@@ -635,6 +654,7 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             initAdminLayout({ active: 'dashboard', title: 'Bảng điều khiển BI' });
+            bindDashboardRoutes();
             loadDashboard(false);
             document.getElementById('btnRefreshDashboard')?.addEventListener('click', () => loadDashboard(true));
             document.getElementById('btnRetryDashboardError')?.addEventListener('click', () => loadDashboard(true));

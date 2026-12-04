@@ -204,7 +204,7 @@
             e.preventDefault();
             const id = document.getElementById('editId').value;
             const name = document.getElementById('brandName').value.trim();
-            const slug = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+            const slug = name.replace(/[đĐ]/g, 'd').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
             const payload = {
                 nameBrands: name,
                 slug,
