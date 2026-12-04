@@ -88,3 +88,26 @@ test('no HTML or JS file references removed pages, stale 10-branch copy, or remo
         }
     }
 });
+
+test('customer storefront files do not display exact stock quantities', () => {
+    const storefrontFiles = [
+        { label: 'assets/js/home.js', fullPath: path.join(JS_DIR, 'home.js') },
+        { label: 'detailproductuser.html', fullPath: path.join(ROOT, 'detailproductuser.html') },
+        { label: 'checkout.html', fullPath: path.join(ROOT, 'checkout.html') }
+    ];
+    const forbiddenStockCountPatterns = [
+        /Còn\s+\$\{[^}]+\}\s+(máy|SP|sản phẩm)/i,
+        /\$\{[^}]*stock[^}]*\}\s+sản phẩm có sẵn/i
+    ];
+
+    for (const file of storefrontFiles) {
+        const content = fs.readFileSync(file.fullPath, 'utf8');
+        for (const pattern of forbiddenStockCountPatterns) {
+            assert.equal(
+                pattern.test(content),
+                false,
+                `${file.label} must not expose exact stock count to customers`
+            );
+        }
+    }
+});

@@ -6,9 +6,9 @@ Giao diện storefront và quản trị viết bằng HTML5, CSS design tokens v
 
 - `assets/js/config.js` — URL API, thông tin showroom chính, route sạch `/san-pham/:slug` và tương thích local.
 - `assets/js/api.js`, `auth.js`, `cart.js`, `utils.js` — HTTP client tự động làm mới Access Token qua HttpOnly Refresh Cookie, quản lý phiên OAuth2/JWT, giỏ hàng và tiện ích dùng chung.
-- `assets/js/home.js`, `product-compare.js`, `product-share.js`, `home-repair.js` — catalog phân trang từ Backend, so sánh sản phẩm, chia sẻ liên kết và đặt lịch sửa chữa nhanh.
+- `assets/js/home.js`, `product-compare.js`, `product-share.js`, `home-repair.js` — catalog phân trang từ Backend, trạng thái `Còn hàng`/`Tạm hết hàng` (ẩn số lượng tồn kho với khách), nút **Tư vấn ngay** khi di chuột vào sản phẩm, so sánh sản phẩm, chia sẻ liên kết và đặt lịch sửa chữa nhanh.
 - `assets/js/notification-bell.js` — chuông thông báo thời gian thực kết hợp tín hiệu STOMP WebSocket và REST API bảo vệ bằng JWT (hiển thị Dropdown trên Desktop và Bottom Sheet trên Mobile).
-- `assets/js/chat-widget.js` — giao diện chatbot tư vấn, câu hỏi gợi ý, lọc XSS và whitelist liên kết nội bộ.
+- `assets/js/chat-widget.js` — giao diện chatbot tư vấn hỗ trợ ngữ cảnh sản phẩm đang xem (`productId`), nút tư vấn nhanh từ danh sách và chi tiết sản phẩm, câu hỏi gợi ý theo sản phẩm, lọc XSS và whitelist liên kết nội bộ.
 - `assets/js/vn-admin-divisions.js` & `assets/data/vn-divisions.json` — dữ liệu tĩnh cục bộ 63 Tỉnh/Thành, 705 Quận/Huyện, 10.600+ Phường/Xã Việt Nam cùng bộ ghép/tách địa chỉ và khớp tọa độ GPS.
 - `assets/js/address-map-picker.js` — bộ chọn địa chỉ nhận hàng thông minh: định vị GPS 1 chạm ngoài mặt form, chọn hành chính 3 cấp, ô số nhà/ngõ chống ghi đè, tìm kiếm địa điểm gợi ý tại Việt Nam và ghim bản đồ Leaflet/OpenStreetMap.
 - `assets/js/review-moderation.js` — kiểm tra nội dung đánh giá phía client đồng bộ quy tắc với `ReviewModerationGuard` phía Backend.
@@ -17,7 +17,7 @@ Giao diện storefront và quản trị viết bằng HTML5, CSS design tokens v
 
 ## Phát triển và kiểm thử
 
-Yêu cầu Node.js 20 trở lên. Chạy bộ kiểm thử tự động (16 tests):
+Yêu cầu Node.js 20 trở lên. Chạy bộ kiểm thử tự động (19 tests):
 
 ```powershell
 npm test

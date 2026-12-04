@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 
 import { CONFIG, STORE_INFO, buildProductPath, parseProductRouteParams } from '../assets/js/config.js';
 import { handleResponse } from '../assets/js/api.js';
-import { formatVnd, escapeHtml, isValidVietnamPhone } from '../assets/js/utils.js';
+import { formatVnd, escapeHtml, isValidVietnamPhone, resolveProductInStock, formatStockStatus } from '../assets/js/utils.js';
 import { splitCompareSpecs, createProductComparator } from '../assets/js/product-compare.js';
 import { inferCategoryGroup, parseSpecTags } from '../assets/js/home.js';
 import { getStoreOpenStatus } from '../assets/js/home-repair.js';
-import { formatChatMarkdown } from '../assets/js/chat-widget.js';
+import { formatChatMarkdown, openChatWithProduct } from '../assets/js/chat-widget.js';
 import { checkReviewCommentClient } from '../assets/js/review-moderation.js';
 import { buildShareableProductUrl, buildSocialShareLinks } from '../assets/js/product-share.js';
 import { formatRelativeTime, resolveNotificationTarget } from '../assets/js/notification-bell.js';
@@ -223,4 +223,43 @@ test('vn-admin-divisions loads 63 provinces, composes deduplicated addresses, pa
     assert.equal(matched.district, 'Quận Đống Đa');
     assert.equal(matched.ward, 'Phường Trung Liệt');
     assert.equal(matched.suggestedStreet, '47 Phố Thái Hà');
+});
+
+test('stock status helpers resolve boolean inStock cleanly without exposing quantities', () => {
+    assert.equal(resolveProductInStock({ inStock: true, totalStock: null }), true);
+    assert.equal(resolveProductInStock({ inStock: false, totalStock: 5 }), false);
+    assert.equal(resolveProductInStock({ totalStock: null }, { inStock: true }), true);
+    assert.equal(resolveProductInStock({ totalStock: 0 }, { inStock: false }), false);
+    assert.equal(formatStockStatus(true), 'Còn hàng');
+    assert.equal(formatStockStatus(false), 'Tạm hết hàng');
+});
+
+test('openChatWithProduct dispatches hk:chat-open event with productId and name', () => {
+    const dispatched = [];
+    const originalWindow = globalThis.window;
+    const originalCustomEvent = globalThis.CustomEvent;
+    globalThis.CustomEvent = class CustomEvent {
+        constructor(type, init) {
+            this.type = type;
+            this.detail = init?.detail;
+        }
+    };
+    globalThis.window = {
+        dispatchEvent(evt) {
+            dispatched.push(evt);
+        }
+    };
+    try {
+        openChatWithProduct({ id: 5, name: 'Laptop Asus Vivobook 15' }, 'Máy này còn hàng không?');
+        assert.equal(dispatched.length, 1);
+        assert.equal(dispatched[0].type, 'hk:chat-open');
+        assert.equal(dispatched[0].detail.product.id, 5);
+        assert.equal(dispatched[0].detail.product.name, 'Laptop Asus Vivobook 15');
+        assert.equal(dispatched[0].detail.message, 'Máy này còn hàng không?');
+    } finally {
+        if (originalWindow === undefined) delete globalThis.window;
+        else globalThis.window = originalWindow;
+        if (originalCustomEvent === undefined) delete globalThis.CustomEvent;
+        else globalThis.CustomEvent = originalCustomEvent;
+    }
 });
