@@ -10,9 +10,9 @@ import { api } from './api.js';
 import { CONFIG, buildProductPath } from './config.js';
 import { formatVnd, resolveMediaUrl, resolveProductInStock, formatStockStatus } from './utils.js';
 import { initStoreLayout } from './layout.js?v=21';
-import { createProductComparator } from './product-compare.js?v=21';
-import { initHomeRepairCenter } from './home-repair.js?v=21';
-import { openChatWithProduct } from './chat-widget.js?v=22';
+import { createProductComparator } from './product-compare.js?v=23';
+import { initHomeRepairCenter } from './home-repair.js?v=23';
+import { openChatWithProduct } from './chat-widget.js?v=23';
 
 export function inferCategoryGroup(cat) {
     if (cat?.groupType) return cat.groupType.toUpperCase();

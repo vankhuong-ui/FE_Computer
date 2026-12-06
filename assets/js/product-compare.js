@@ -62,10 +62,12 @@ export function createProductComparator({ getProductById, onChange } = {}) {
         if (!compareList.length) {
             bar.classList.remove('active');
             bar.innerHTML = '';
+            document.body?.classList?.remove('has-compare-bar');
             return;
         }
 
         bar.classList.add('active');
+        document.body?.classList?.add('has-compare-bar');
         bar.innerHTML = `
             <div class="compare-slots">
                 ${compareList.map(item => `
@@ -98,12 +100,16 @@ export function createProductComparator({ getProductById, onChange } = {}) {
         }
 
         let modal = document.getElementById('hkCompareModal');
+        const closeCompareModal = () => {
+            modal?.classList.remove('active');
+            document.body?.classList?.remove('has-compare-modal');
+        };
         if (!modal) {
             modal = document.createElement('div');
             modal.id = 'hkCompareModal';
             modal.className = 'hk-modal-backdrop';
             document.body.appendChild(modal);
-            modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('active'); });
+            modal.addEventListener('click', (e) => { if (e.target === modal) closeCompareModal(); });
         }
 
         const parsedCols = compareList.map(p => ({ ...p, specLines: splitCompareSpecs(p.specs) }));
@@ -165,7 +171,8 @@ export function createProductComparator({ getProductById, onChange } = {}) {
         `;
 
         modal.classList.add('active');
-        document.getElementById('btnCloseCompareModal')?.addEventListener('click', () => modal.classList.remove('active'));
+        document.body?.classList?.add('has-compare-modal');
+        document.getElementById('btnCloseCompareModal')?.addEventListener('click', closeCompareModal);
     }
 
     return {

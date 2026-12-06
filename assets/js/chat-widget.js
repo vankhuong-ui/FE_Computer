@@ -12,20 +12,19 @@ import { api } from './api.js';
 import { CONFIG } from './config.js';
 
 const QUICK_PROMPTS = [
-    'Laptop Dell dưới 15 triệu',
-    'Dell Latitude 7490 còn hàng không?',
-    'Chính sách bảo hành điện tử',
-    'Hướng dẫn đặt lịch sửa máy',
-    'Địa chỉ, giờ mở cửa và hotline showroom'
+    'Laptop dưới 15 triệu',
+    'Máy chơi Valorant / PUBG mượt',
+    'Chính sách bảo hành',
+    'Đặt lịch sửa máy'
 ];
 
 const PRODUCT_QUICK_PROMPTS = [
+    'Máy này chơi Valorant / LOL bao nhiêu FPS?',
     'Máy này còn hàng không?',
-    'Máy này học tập, văn phòng hay chơi game có ổn không?',
-    'Chính sách bảo hành máy này thế nào?'
+    'Bảo hành máy này bao lâu?'
 ];
 
-const WELCOME_MESSAGE = 'Xin chào! Mình là trợ lý AI của **HK COMPUTER**, showroom tại 123 Thái Hà, Hà Nội. Bạn cần tư vấn sản phẩm, kiểm tra còn hàng, tra cứu bảo hành hay đặt lịch sửa chữa?';
+const WELCOME_MESSAGE = 'Chào bạn! Cần tư vấn cấu hình, ước tính FPS game, kiểm tra còn hàng hay bảo hành cứ nhắn mình nhé.';
 
 export function formatChatMarkdown(text) {
     const safe = String(text ?? '')
@@ -101,97 +100,92 @@ class HKChatWidget {
             <style>
                 .ai-fab {
                     position: fixed;
-                    bottom: 22px;
-                    right: 22px;
-                    height: 50px;
-                    padding: 0 16px;
+                    bottom: 20px;
+                    right: 20px;
+                    height: 44px;
+                    padding: 0 14px;
                     background: linear-gradient(135deg, var(--brand-blue-dark, #005A96) 0%, var(--brand-blue, #0072BC) 100%);
                     color: #FFFFFF;
                     border: 1px solid rgba(255, 255, 255, 0.22);
                     border-radius: 9999px;
                     display: inline-flex;
                     align-items: center;
-                    gap: 9px;
+                    gap: 7px;
                     font-family: var(--font-sans);
-                    font-size: 13.5px;
+                    font-size: 13px;
                     font-weight: 700;
                     cursor: pointer;
                     z-index: 1000;
-                    box-shadow: 0 10px 28px rgba(0, 90, 150, 0.28);
-                    transition: transform 180ms ease, box-shadow 180ms ease;
+                    box-shadow: 0 8px 22px rgba(0, 90, 150, 0.26);
+                    transition: bottom 180ms ease, opacity 160ms ease, transform 180ms ease, box-shadow 180ms ease;
+                }
+                body.has-compare-bar .ai-fab {
+                    bottom: 92px;
+                }
+                body.has-compare-modal .ai-fab {
+                    opacity: 0;
+                    pointer-events: none;
                 }
                 .ai-fab:hover {
                     transform: translateY(-2px);
-                    box-shadow: 0 14px 32px rgba(0, 90, 150, 0.36);
+                    box-shadow: 0 12px 28px rgba(0, 90, 150, 0.34);
                 }
                 .ai-fab-dot {
-                    width: 8px;
-                    height: 8px;
+                    width: 7px;
+                    height: 7px;
                     border-radius: 50%;
                     background: #86EFAC;
-                    box-shadow: 0 0 0 3px rgba(134, 239, 172, 0.32);
+                    box-shadow: 0 0 0 3px rgba(134, 239, 172, 0.28);
                 }
                 .ai-panel {
                     display: none;
                     position: fixed;
-                    bottom: 82px;
-                    right: 22px;
-                    width: 392px;
-                    max-width: calc(100vw - 28px);
-                    height: 550px;
-                    max-height: calc(100dvh - 110px);
+                    bottom: 72px;
+                    right: 20px;
+                    width: 368px;
+                    max-width: calc(100vw - 24px);
+                    height: 500px;
+                    max-height: calc(100dvh - 100px);
                     background: var(--surface, #FFFFFF);
                     color: var(--text-primary, #0F172A);
                     border: 1px solid var(--border, #E2E8F0);
-                    border-radius: 18px;
-                    box-shadow: 0 22px 50px rgba(15, 23, 42, 0.24);
+                    border-radius: 16px;
+                    box-shadow: 0 18px 44px rgba(15, 23, 42, 0.22);
                     z-index: 1001;
                     flex-direction: column;
                     overflow: hidden;
-                    animation: aiPanelIn 180ms ease-out;
+                    animation: aiPanelIn 160ms ease-out;
+                }
+                body.has-compare-bar .ai-panel {
+                    bottom: 144px;
+                    max-height: calc(100dvh - 160px);
                 }
                 @keyframes aiPanelIn {
                     from { opacity: 0; transform: translateY(10px) scale(0.98); }
                     to { opacity: 1; transform: translateY(0) scale(1); }
                 }
                 .ai-panel-header {
-                    padding: 13px 15px;
+                    padding: 10px 13px;
                     display: flex;
                     align-items: center;
                     justify-content: space-between;
-                    gap: 10px;
+                    gap: 8px;
                     background: linear-gradient(135deg, var(--brand-blue-dark, #005A96) 0%, var(--brand-blue, #0072BC) 100%);
                     color: #FFFFFF;
                 }
                 .ai-header-brand {
                     display: flex;
                     align-items: center;
-                    gap: 10px;
+                    gap: 8px;
                     min-width: 0;
                 }
-                .ai-avatar {
-                    width: 36px;
-                    height: 36px;
-                    border-radius: 12px;
-                    background: rgba(255, 255, 255, 0.16);
-                    border: 1px solid rgba(255, 255, 255, 0.25);
-                    display: inline-flex;
-                    align-items: center;
-                    justify-content: center;
-                    flex-shrink: 0;
-                }
                 .ai-panel-title {
-                    font-size: 13.5px;
+                    font-size: 13px;
                     font-weight: 700;
                     line-height: 1.25;
-                }
-                .ai-panel-sub {
-                    display: flex;
-                    align-items: center;
-                    gap: 5px;
-                    font-size: 11px;
-                    color: rgba(255, 255, 255, 0.86);
-                    margin-top: 2px;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
                 }
                 .ai-online-pulse {
                     width: 7px;
@@ -199,6 +193,7 @@ class HKChatWidget {
                     border-radius: 50%;
                     background: #4ADE80;
                     display: inline-block;
+                    flex-shrink: 0;
                 }
                 .ai-header-actions {
                     display: flex;
@@ -381,25 +376,32 @@ class HKChatWidget {
                     background: var(--brand-blue, #0072BC);
                     border-color: var(--brand-blue, #0072BC);
                 }
-                @media (max-width: 760px) {
+                @media (max-width: 767px) {
                     .ai-fab {
                         bottom: calc(68px + env(safe-area-inset-bottom, 0px));
                         right: 12px;
-                        height: 44px;
-                        padding: 0 13px;
-                        font-size: 12.5px;
+                        height: 40px;
+                        padding: 0 12px;
+                        font-size: 12px;
                     }
                     body.has-sticky-buy-bar .ai-fab {
                         bottom: calc(132px + env(safe-area-inset-bottom, 0px));
                     }
+                    body.has-compare-bar .ai-fab {
+                        bottom: calc(174px + env(safe-area-inset-bottom, 0px));
+                    }
                     .ai-panel {
-                        bottom: calc(118px + env(safe-area-inset-bottom, 0px));
+                        bottom: calc(114px + env(safe-area-inset-bottom, 0px));
                         right: 10px;
                         width: calc(100vw - 20px);
-                        height: min(470px, 68dvh);
+                        height: min(440px, 65dvh);
                     }
                     body.has-sticky-buy-bar .ai-panel {
                         bottom: calc(138px + env(safe-area-inset-bottom, 0px));
+                    }
+                    body.has-compare-bar .ai-panel {
+                        bottom: calc(178px + env(safe-area-inset-bottom, 0px));
+                        height: min(400px, 56dvh);
                     }
                     .ai-panel-input {
                         font-size: 16px;
@@ -407,40 +409,26 @@ class HKChatWidget {
                 }
             </style>
 
-            <button type="button" class="ai-fab" id="btnToggleAi" aria-label="Trợ lý AI HK COMPUTER" aria-controls="aiPanel" aria-expanded="false" title="Trợ lý AI Tư vấn Laptop & PC">
+            <button type="button" class="ai-fab" id="btnToggleAi" aria-label="Tư vấn trực tuyến HK COMPUTER" aria-controls="aiPanel" aria-expanded="false" title="Hỏi tư vấn nhanh">
                 <span class="ai-fab-dot"></span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                 </svg>
-                <span>Trợ lý AI</span>
+                <span>Tư vấn</span>
             </button>
 
-            <div class="ai-panel" id="aiPanel" role="region" aria-label="Trợ lý AI HK COMPUTER">
+            <div class="ai-panel" id="aiPanel" role="region" aria-label="Tư vấn HK COMPUTER">
                 <div class="ai-panel-header">
                     <div class="ai-header-brand">
-                        <span class="ai-avatar" aria-hidden="true">
-                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <rect x="3" y="11" width="18" height="10" rx="2"></rect>
-                                <circle cx="12" cy="5" r="2"></circle>
-                                <path d="M12 7v4"></path>
-                                <line x1="8" y1="16" x2="8" y2="16"></line>
-                                <line x1="16" y1="16" x2="16" y2="16"></line>
-                            </svg>
-                        </span>
-                        <div>
-                            <div class="ai-panel-title">Trợ lý AI — HK COMPUTER</div>
-                            <div class="ai-panel-sub">
-                                <span class="ai-online-pulse"></span>
-                                <span>Tư vấn sản phẩm · Showroom Thái Hà</span>
-                            </div>
-                        </div>
+                        <span class="ai-online-pulse" aria-hidden="true"></span>
+                        <div class="ai-panel-title">Tư vấn HK COMPUTER</div>
                     </div>
                     <div class="ai-header-actions">
-                        <button type="button" class="ai-icon-btn" id="btnResetAi" title="Bắt đầu cuộc trò chuyện mới" aria-label="Làm mới hội thoại">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                        <button type="button" class="ai-icon-btn" id="btnResetAi" title="Làm mới hội thoại" aria-label="Làm mới hội thoại">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
                         </button>
-                        <button type="button" class="ai-icon-btn" id="btnCloseAi" title="Thu gọn khung chat" aria-label="Đóng">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        <button type="button" class="ai-icon-btn" id="btnCloseAi" title="Thu gọn" aria-label="Đóng">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                         </button>
                     </div>
                 </div>
@@ -459,7 +447,7 @@ class HKChatWidget {
                 </div>
 
                 <div class="ai-panel-footer">
-                    <input type="text" class="ai-panel-input" id="aiInput" aria-label="Tin nhắn gửi trợ lý AI" placeholder="Hỏi giá máy, cấu hình, còn hàng, bảo hành..." />
+                    <input type="text" class="ai-panel-input" id="aiInput" aria-label="Tin nhắn tư vấn" placeholder="Hỏi giá, FPS chơi game, còn hàng, bảo hành..." />
                     <button type="button" class="ai-send-btn" id="btnSendAi">Gửi</button>
                 </div>
             </div>

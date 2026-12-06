@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>HK COMPUTER — Laptop, PC Chính hãng &amp; Đặt lịch Sửa chữa</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="stylesheet" href="./assets/css/base.css?v=21" />
-    <link rel="stylesheet" href="./assets/css/components.css?v=21" />
+    <link rel="stylesheet" href="./assets/css/base.css?v=23" />
+    <link rel="stylesheet" href="./assets/css/components.css?v=23" />
     <style>
         body {
             background-color: #FFFFFF;
@@ -213,52 +213,47 @@
         }
 
         .onlap-consult-btn {
-            position: absolute;
-            left: 50%;
-            bottom: 8px;
-            transform: translate(-50%, 8px);
-            opacity: 0;
-            pointer-events: none;
-            z-index: 3;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 6px 12px;
-            border-radius: 999px;
-            border: 1px solid rgba(255, 255, 255, 0.35);
-            background: rgba(0, 114, 188, 0.94);
-            color: #FFFFFF;
-            font-size: 12px;
-            font-weight: 700;
-            white-space: nowrap;
-            cursor: pointer;
-            box-shadow: 0 6px 16px rgba(0, 90, 150, 0.28);
-            transition: opacity 180ms ease, transform 180ms ease, background-color 150ms ease;
+            display: none;
         }
 
-        .onlap-consult-btn:hover {
-            background: #005A96;
-        }
-
-        .onlap-product-card:hover .onlap-consult-btn,
-        .onlap-product-card:focus-within .onlap-consult-btn {
-            opacity: 1;
-            transform: translate(-50%, 0);
-            pointer-events: auto;
-        }
-
-        @media (hover: none), (max-width: 768px) {
+        @media (hover: hover) and (pointer: fine) and (min-width: 769px) {
             .onlap-consult-btn {
-                position: static;
-                transform: none;
+                display: inline-flex;
+                position: absolute;
+                left: 50%;
+                bottom: 8px;
+                transform: translate(-50%, 8px);
+                opacity: 0;
+                pointer-events: none;
+                z-index: 3;
+                align-items: center;
+                gap: 5px;
+                padding: 5px 11px;
+                border-radius: 999px;
+                border: 1px solid rgba(255, 255, 255, 0.35);
+                background: rgba(0, 114, 188, 0.94);
+                color: #FFFFFF;
+                font-size: 12px;
+                font-weight: 700;
+                white-space: nowrap;
+                cursor: pointer;
+                box-shadow: 0 6px 16px rgba(0, 90, 150, 0.28);
+                transition: opacity 170ms ease, transform 170ms ease, background-color 150ms ease;
+            }
+
+            .onlap-consult-btn:hover {
+                background: #005A96;
+            }
+
+            .onlap-product-card:hover .onlap-consult-btn,
+            .onlap-product-card:focus-within .onlap-consult-btn {
                 opacity: 1;
+                transform: translate(-50%, 0);
                 pointer-events: auto;
-                margin-top: 8px;
-                width: 100%;
-                justify-content: center;
-                padding: 5px 10px;
-                font-size: 11.5px;
-                box-shadow: none;
+            }
+
+            .onlap-product-card .onlap-consult-btn:active {
+                transform: translate(-50%, 1px);
             }
         }
 
@@ -1656,6 +1651,6 @@
 
     <footer id="appFooter"></footer>
 
-    <script type="module" src="./assets/js/home.js?v=22"></script>
+    <script type="module" src="./assets/js/home.js?v=23"></script>
 </body>
 </html>
