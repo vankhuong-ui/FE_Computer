@@ -5,8 +5,8 @@
 import { api } from './api.js';
 import { auth } from './auth.js?v=20';
 import { CONFIG, STORE_INFO } from './config.js';
-import { toast } from './toast.js';
-import { escapeHtml, getVietnamTodayIso } from './utils.js';
+import { toast, markFieldError, clearFormErrors } from './toast.js';
+import { escapeHtml, getVietnamTodayIso, isValidVietnamPhone } from './utils.js';
 import { attachInlineGpsAutoFill } from './address-map-picker.js?v=2';
 
 export function getStoreOpenStatus(openingHours) {
@@ -129,22 +129,36 @@ export function initHomeRepairCenter() {
 
     repairForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        clearFormErrors(repairForm);
         const method = document.querySelector('input[name="repairMethod"]:checked')?.value || 'AT_STORE';
-        const name = document.getElementById('repairName').value.trim();
-        const phone = document.getElementById('repairPhone').value.trim();
+        const nameEl = document.getElementById('repairName');
+        const phoneEl = document.getElementById('repairPhone');
+        const deviceEl = document.getElementById('repairDevice');
+        const dateEl = document.getElementById('repairDate');
+        const name = nameEl.value.trim();
+        const phone = phoneEl.value.trim();
         const homeAddr = repairHomeAddress?.value.trim() || '';
-        const device = document.getElementById('repairDevice').value.trim();
+        const device = deviceEl.value.trim();
         const service = document.getElementById('repairService').value;
-        const date = document.getElementById('repairDate').value;
+        const date = dateEl.value;
         const time = document.getElementById('repairTime').value;
         const issue = document.getElementById('repairIssue').value.trim();
 
-        if (!name || !phone || !device || !date) {
-            toast.warning('Vui lòng điền đầy đủ thông tin lịch hẹn.');
-            return;
+        let firstErr = null;
+        if (!name) firstErr = markFieldError(nameEl, 'Vui lòng nhập họ tên người đặt lịch.', { focus: !firstErr }) || firstErr;
+        if (!phone) {
+            firstErr = markFieldError(phoneEl, 'Vui lòng nhập số điện thoại liên hệ.', { focus: !firstErr }) || firstErr;
+        } else if (!isValidVietnamPhone(phone)) {
+            firstErr = markFieldError(phoneEl, 'Số điện thoại gồm 10 chữ số và bắt đầu bằng số 0.', { focus: !firstErr }) || firstErr;
         }
         if (method === 'AT_HOME' && !homeAddr) {
-            toast.warning('Vui lòng nhập địa chỉ sửa tận nơi.');
+            firstErr = markFieldError(repairHomeAddress, 'Vui lòng nhập địa chỉ để kỹ thuật viên tới tận nơi.', { focus: !firstErr }) || firstErr;
+        }
+        if (!device) firstErr = markFieldError(deviceEl, 'Vui lòng nhập dòng máy cần sửa hoặc vệ sinh.', { focus: !firstErr }) || firstErr;
+        if (!date) firstErr = markFieldError(dateEl, 'Vui lòng chọn ngày hẹn.', { focus: !firstErr }) || firstErr;
+
+        if (firstErr) {
+            toast.warning(firstErr, 4200, { title: 'Thiếu hoặc sai thông tin đặt lịch' });
             return;
         }
 
