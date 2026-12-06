@@ -8,6 +8,7 @@ import { splitCompareSpecs, createProductComparator } from '../assets/js/product
 import { inferCategoryGroup, parseSpecTags } from '../assets/js/home.js';
 import { getStoreOpenStatus } from '../assets/js/home-repair.js';
 import { formatChatMarkdown, openChatWithProduct } from '../assets/js/chat-widget.js';
+import { buildVietnameseValidityMessage } from '../assets/js/toast.js';
 import { checkReviewCommentClient } from '../assets/js/review-moderation.js';
 import { buildShareableProductUrl, buildSocialShareLinks } from '../assets/js/product-share.js';
 import { formatRelativeTime, resolveNotificationTarget } from '../assets/js/notification-bell.js';
@@ -262,4 +263,21 @@ test('openChatWithProduct dispatches hk:chat-open event with productId and name'
         if (originalCustomEvent === undefined) delete globalThis.CustomEvent;
         else globalThis.CustomEvent = originalCustomEvent;
     }
+});
+
+test('toast form validation helper builds clear Vietnamese field messages', () => {
+    const missingInput = {
+        tagName: 'INPUT',
+        dataset: { label: 'Số điện thoại' },
+        validity: { valueMissing: true }
+    };
+    assert.equal(buildVietnameseValidityMessage(missingInput), 'Vui lòng nhập số điện thoại.');
+
+    const badEmail = {
+        tagName: 'INPUT',
+        type: 'email',
+        dataset: { label: 'Email' },
+        validity: { typeMismatch: true }
+    };
+    assert.equal(buildVietnameseValidityMessage(badEmail), 'Địa chỉ email chưa đúng định dạng (ví dụ: ten@gmail.com).');
 });

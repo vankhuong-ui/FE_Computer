@@ -5,7 +5,7 @@ Giao diện storefront và quản trị viết bằng HTML5, CSS design tokens v
 ## Cấu trúc chính
 
 - `assets/js/config.js` — URL API, thông tin showroom chính, route sạch `/san-pham/:slug` và tương thích local.
-- `assets/js/api.js`, `auth.js`, `cart.js`, `utils.js` — HTTP client tự động làm mới Access Token qua HttpOnly Refresh Cookie, quản lý phiên OAuth2/JWT, giỏ hàng và tiện ích dùng chung.
+- `assets/js/api.js`, `auth.js`, `cart.js`, `toast.js`, `utils.js` — HTTP client tự động làm mới Access Token qua HttpOnly Refresh Cookie, quản lý phiên OAuth2/JWT, giỏ hàng, thông báo Toast 2.0 kèm hộp thoại xác nhận `toast.confirm` & nhắc lỗi form trực tiếp, và tiện ích dùng chung.
 - `assets/js/home.js`, `product-compare.js`, `product-share.js`, `home-repair.js` — catalog phân trang từ Backend, trạng thái `Còn hàng`/`Tạm hết hàng` (ẩn số lượng tồn kho với khách), nút **Tư vấn ngay** khi di chuột vào sản phẩm, so sánh sản phẩm, chia sẻ liên kết và đặt lịch sửa chữa nhanh.
 - `assets/js/notification-bell.js` — chuông thông báo thời gian thực kết hợp tín hiệu STOMP WebSocket và REST API bảo vệ bằng JWT (hiển thị Dropdown trên Desktop và Bottom Sheet trên Mobile).
 - `assets/js/chat-widget.js` — giao diện chatbot tư vấn hỗ trợ ngữ cảnh sản phẩm đang xem (`productId`), nút tư vấn nhanh từ danh sách và chi tiết sản phẩm, câu hỏi gợi ý theo sản phẩm, lọc XSS và whitelist liên kết nội bộ.
@@ -17,7 +17,7 @@ Giao diện storefront và quản trị viết bằng HTML5, CSS design tokens v
 
 ## Phát triển và kiểm thử
 
-Yêu cầu Node.js 20 trở lên. Chạy bộ kiểm thử tự động (19 tests):
+Yêu cầu Node.js 20 trở lên. Chạy bộ kiểm thử tự động (21 tests):
 
 ```powershell
 npm test
