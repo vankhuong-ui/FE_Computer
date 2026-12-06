@@ -3,17 +3,18 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Quản lý Sản phẩm — HK COMPUTER Admin</title>
+    <title>Quản lý Sản phẩm &amp; Đánh giá — HK COMPUTER Admin</title>
     <script>if (/^\/(san-pham|admin)\//i.test(window.location.pathname)) { var b = document.createElement("base"); b.href = "/"; document.head.appendChild(b); }</script>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="stylesheet" href="./assets/css/admin.css?v=8" />
+    <link rel="stylesheet" href="./assets/css/admin.css?v=23" />
     <style>
         .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); backdrop-filter: blur(2px); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
         .modal-backdrop.active { display: flex; }
         .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); max-width: 660px; width: 100%; padding: 24px; max-height: 92dvh; overflow-y: auto; }
-        .prod-filter-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+        .prod-filter-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
         .upload-dropzone { border: 1.5px dashed #93C5FD; border-radius: 10px; background: #F8FAFC; padding: 14px; text-align: center; cursor: pointer; transition: border-color 0.16s ease, background 0.16s ease; }
         .upload-dropzone:hover, .upload-dropzone.dragover { border-color: #0072BC; background: #EFF6FF; }
+        .upload-dropzone.is-invalid { border-color: #DC2626; background: #FFFBFB; }
         .gallery-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-top: 10px; }
         .gallery-thumb-card { position: relative; border: 1.5px solid var(--border); border-radius: 8px; background: #fff; padding: 6px; display: flex; flex-direction: column; gap: 6px; }
         .gallery-thumb-card.is-cover { border-color: #0072BC; box-shadow: 0 0 0 2px rgba(0,114,188,0.12); }
@@ -22,6 +23,56 @@
         .thumb-cover-btn { border: none; border-radius: 4px; padding: 2px 6px; font-size: 10.5px; font-weight: 700; cursor: pointer; background: #E2E8F0; color: #334155; }
         .gallery-thumb-card.is-cover .thumb-cover-btn { background: #0072BC; color: #fff; cursor: default; }
         .thumb-del-btn { border: none; border-radius: 4px; width: 20px; height: 20px; font-size: 13px; font-weight: 700; cursor: pointer; background: #FEE2E2; color: #DC2626; line-height: 1; }
+        .prod-spec-clamp {
+            font-size: 11.5px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+            display: -webkit-box;
+            -webkit-line-clamp: 1;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            max-width: 340px;
+        }
+        .rating-filter-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            border: 1px solid #FDE68A;
+            background: #FFFBEB;
+            color: #B45309;
+            padding: 2px 7px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 4px;
+        }
+        .rating-filter-chip:hover {
+            background: #FEF3C7;
+            border-color: #F59E0B;
+        }
+        .review-product-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: #EFF6FF;
+            border: 1px solid #BFDBFE;
+            color: #1D4ED8;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .review-product-pill button {
+            background: none;
+            border: none;
+            color: #1D4ED8;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            line-height: 1;
+            padding: 0 2px;
+        }
     </style>
 </head>
 <body>
@@ -34,56 +85,117 @@
             <main class="admin-content-body">
                 <div class="table-toolbar" style="flex-wrap: wrap; gap: 12px;">
                     <div>
-                        <h1 style="font-size: var(--text-2xl);">Danh mục Sản phẩm (Laptop · PC · Phụ kiện)</h1>
-                        <p style="font-size: var(--text-xs);">Tải nhiều ảnh trực tiếp từ máy tính, chỉnh sửa cấu hình, nhập/xuất Excel (.xlsx) và quản lý tồn kho cửa hàng.</p>
+                        <h1 style="font-size: var(--text-2xl);">Quản lý Sản phẩm &amp; Đánh giá</h1>
+                        <p style="font-size: var(--text-xs);">Quản lý catalog sản phẩm, bộ ảnh, nhập/xuất Excel (.xlsx) và kiểm soát tập trung bình luận khách hàng.</p>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <button type="button" id="btnExcelTemplate" class="btn btn-secondary btn-sm" title="Tải file Excel mẫu (.xlsx)">Tải mẫu Excel</button>
+                    <div id="productToolbarActions" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <button type="button" id="btnExcelTemplate" class="btn btn-secondary btn-sm" title="Tải file Excel mẫu (.xlsx)">Mẫu Excel</button>
                         <button type="button" id="btnExcelImportOpen" class="btn btn-secondary btn-sm" title="Nhập sản phẩm & tồn kho từ file .xlsx">Nhập Excel</button>
                         <button type="button" id="btnExcelExport" class="btn btn-secondary btn-sm" title="Xuất danh sách hiện tại ra file .xlsx">Xuất Excel</button>
-                        <button type="button" id="btnAdd" class="btn btn-primary btn-sm" disabled>+ Thêm sản phẩm mới</button>
+                        <button type="button" id="btnAdd" class="btn btn-primary btn-sm" disabled>+ Thêm sản phẩm</button>
                     </div>
                 </div>
+
+                <div class="admin-subtabs" role="tablist" aria-label="Phân khu quản lý sản phẩm">
+                    <button type="button" class="admin-subtab-btn active" id="tabBtnProducts" data-tab="products" role="tab" aria-selected="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
+                        <span>Danh sách sản phẩm</span>
+                    </button>
+                    <button type="button" class="admin-subtab-btn" id="tabBtnReviews" data-tab="reviews" role="tab" aria-selected="false">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                        <span>Kiểm soát bình luận &amp; đánh giá</span>
+                    </button>
+                </div>
+
                 <div id="productMetadataError" role="alert" hidden style="margin-bottom:14px; padding:12px 14px; border:1px solid #FECACA; border-radius:8px; background:#FEF2F2; color:#991B1B;">
                     <span id="productMetadataErrorText"></span>
                     <button type="button" id="btnRetryProductMetadata" class="btn btn-secondary btn-sm" style="margin-left:8px;">Thử tải lại</button>
                 </div>
 
-                <div class="prod-filter-bar">
-                    <select id="filterGroup" class="select" style="width: 175px; height: 36px;">
-                        <option value="">Tất cả ngành hàng</option>
-                        <option value="LAPTOP">Laptop</option>
-                        <option value="PC">PC &amp; Màn hình</option>
-                        <option value="ACCESSORY">Phụ kiện &amp; Linh kiện</option>
-                    </select>
-                    <select id="filterCategory" class="select" style="width: 190px; height: 36px;">
-                        <option value="">Tất cả danh mục</option>
-                    </select>
-                    <select id="filterBrand" class="select" style="width: 170px; height: 36px;">
-                        <option value="">Tất cả thương hiệu</option>
-                    </select>
-                    <input type="search" id="filterKeyword" class="input" style="max-width: 240px; height: 36px;" placeholder="Tìm tên sản phẩm..." />
-                </div>
+                <!-- PHÂN KHU 1: DANH SÁCH SẢN PHẨM -->
+                <section id="paneProducts">
+                    <div class="prod-filter-bar">
+                        <select id="filterGroup" class="select" style="width: 165px; height: 36px;">
+                            <option value="">Tất cả ngành hàng</option>
+                            <option value="LAPTOP">Laptop</option>
+                            <option value="PC">PC &amp; Màn hình</option>
+                            <option value="ACCESSORY">Phụ kiện &amp; Linh kiện</option>
+                        </select>
+                        <select id="filterCategory" class="select" style="width: 180px; height: 36px;">
+                            <option value="">Tất cả danh mục</option>
+                        </select>
+                        <select id="filterBrand" class="select" style="width: 160px; height: 36px;">
+                            <option value="">Tất cả thương hiệu</option>
+                        </select>
+                        <select id="filterReviewStatus" class="select" style="width: 195px; height: 36px;">
+                            <option value="">Mọi trạng thái đánh giá</option>
+                            <option value="HAS_REVIEWS">Có bình luận khách hàng</option>
+                            <option value="HIGH_RATING">Đánh giá tốt (4★ – 5★)</option>
+                            <option value="LOW_RATING">Đánh giá thấp (≤ 3★)</option>
+                            <option value="NO_REVIEWS">Chưa có bình luận</option>
+                        </select>
+                        <input type="search" id="filterKeyword" class="input" style="max-width: 230px; height: 36px;" placeholder="Tìm tên sản phẩm..." />
+                    </div>
 
-                <div class="table-container">
-                    <table class="table">
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Bộ ảnh</th>
-                                <th>Tên sản phẩm &amp; Thông số</th>
-                                <th>Danh mục / Hãng</th>
-                                <th>Giá bán</th>
-                                <th>Tồn kho</th>
-                                <th>Thao tác</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tableBody">
-                            <tr><td colspan="7" style="text-align: center; padding: 32px;">Đang tải...</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-                <div id="paginationBar" style="display: flex; justify-content: center; gap: 8px; margin-top: 20px;"></div>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 60px;">ID</th>
+                                    <th style="width: 88px;">Ảnh</th>
+                                    <th>Sản phẩm &amp; Thông số</th>
+                                    <th>Phân loại &amp; Đánh giá</th>
+                                    <th>Giá bán</th>
+                                    <th>Tồn kho</th>
+                                    <th style="width: 156px;">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody">
+                                <tr><td colspan="7" style="text-align: center; padding: 32px;">Đang tải...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="paginationBar" style="display: flex; justify-content: center; gap: 8px; margin-top: 20px;"></div>
+                </section>
+
+                <!-- PHÂN KHU 2: KIỂM SOÁT BÌNH LUẬN & ĐÁNH GIÁ -->
+                <section id="paneReviews" hidden>
+                    <div class="prod-filter-bar">
+                        <select id="filterReviewStars" class="select" style="width: 205px; height: 36px;">
+                            <option value="">Tất cả mức sao (1★ – 5★)</option>
+                            <option value="LOW_3">Từ 3★ trở xuống (Cần chú ý)</option>
+                            <option value="5">5 sao (★★★★★)</option>
+                            <option value="4">4 sao (★★★★☆)</option>
+                            <option value="3">3 sao (★★★☆☆)</option>
+                            <option value="2">2 sao (★★☆☆☆)</option>
+                            <option value="1">1 sao (★☆☆☆☆)</option>
+                        </select>
+                        <input type="search" id="filterReviewKeyword" class="input" style="max-width: 280px; height: 36px;" placeholder="Tìm sản phẩm, người gửi, nội dung..." />
+                        <div id="activeReviewProductFilter" hidden class="review-product-pill">
+                            <span id="activeReviewProductText"></span>
+                            <button type="button" id="btnClearReviewProduct" title="Xem bình luận của tất cả sản phẩm">×</button>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 240px;">Sản phẩm</th>
+                                    <th style="width: 185px;">Người gửi</th>
+                                    <th style="width: 115px;">Mức sao</th>
+                                    <th>Nội dung bình luận</th>
+                                    <th style="width: 135px;">Thời gian</th>
+                                    <th style="width: 96px;">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reviewsTableBody">
+                                <tr><td colspan="6" style="text-align: center; padding: 32px;">Đang tải bình luận...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="reviewsPaginationBar" style="display: flex; justify-content: center; gap: 8px; margin-top: 20px;"></div>
+                </section>
             </main>
         </div>
     </div>
@@ -130,8 +242,8 @@
                     </div>
                 </div>
 
-                <div class="form-group">
-                    <label class="form-label">Hình ảnh sản phẩm (Hỗ trợ nhiều góc chụp — ảnh đầu tiên là ảnh đại diện)</label>
+                <div class="form-group" id="galleryFormGroup">
+                    <label class="form-label">Hình ảnh sản phẩm (Ảnh đầu tiên là ảnh đại diện)</label>
                     <input type="file" id="productImageFiles" accept="image/*" multiple hidden />
                     <div class="upload-dropzone" id="uploadDropzone">
                         <div style="font-weight: 700; font-size: 13px; color: #0072BC;" id="uploadStatusText">+ Bấm chọn hoặc kéo thả nhiều ảnh từ máy tính vào đây</div>
@@ -145,7 +257,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label" for="specs">Thông số kỹ thuật (Chuẩn định dạng Nhãn: Giá trị | Nhãn: Giá trị)</label>
+                    <label class="form-label" for="specs">Thông số kỹ thuật (Nhãn: Giá trị | Nhãn: Giá trị)</label>
                     <input type="text" id="specs" class="input" placeholder="CPU: Intel Core i5-13420H | RAM: 16GB DDR5 | Ổ cứng: 512GB SSD | Màn hình: 15.6 inch FHD" />
                 </div>
                 <div class="form-group">
@@ -158,19 +270,6 @@
                     <button type="submit" id="btnSaveProduct" class="btn btn-primary">Lưu sản phẩm</button>
                 </div>
             </form>
-        </div>
-    </div>
-
-    <div class="modal-backdrop" id="reviewsModal">
-        <div class="modal-box" style="max-width: 620px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px;">
-                <div>
-                    <h3 style="font-size: var(--text-lg); margin: 0;" id="reviewsModalTitle">Đánh giá sản phẩm</h3>
-                    <p style="font-size: 12px; color: var(--text-secondary); margin: 2px 0 0;" id="reviewsModalSub">Kiểm tra và gỡ bỏ các bình luận vi phạm tiêu chuẩn</p>
-                </div>
-                <button type="button" id="btnCloseReviewsModal" style="background:none; border:none; font-size:20px; cursor:pointer;">×</button>
-            </div>
-            <div id="reviewsModalBody" style="max-height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;"></div>
         </div>
     </div>
 
@@ -208,8 +307,13 @@
         import { auth } from './assets/js/auth.js';
         import { CONFIG, buildProductPath } from './assets/js/config.js';
         import { initAdminLayout } from './assets/js/admin-layout.js?v=21';
-        import { toast } from './assets/js/toast.js';
+        import { toast, markFieldError, clearFormErrors, clearFieldError } from './assets/js/toast.js';
         import { formatPrice, escapeHtml, formatDateTime, resolveMediaUrl } from './assets/js/utils.js';
+
+        const SVG_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+        const SVG_CHAT_STAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>';
+        const SVG_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>';
+        const SVG_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
 
         const modal = document.getElementById('productModal');
         const form = document.getElementById('productForm');
@@ -218,20 +322,74 @@
         const uploadStatusText = document.getElementById('uploadStatusText');
         const galleryHost = document.getElementById('galleryThumbsHost');
         const extUrlInput = document.getElementById('externalImageUrl');
+
         let currentPage = 0;
+        let currentReviewsPage = 0;
+        let selectedReviewProduct = null; // { id, name }
         let galleryImages = [];
         let dropdownsLoaded = false;
+
+        const paneProducts = document.getElementById('paneProducts');
+        const paneReviews = document.getElementById('paneReviews');
+        const tabBtnProducts = document.getElementById('tabBtnProducts');
+        const tabBtnReviews = document.getElementById('tabBtnReviews');
+        const productToolbarActions = document.getElementById('productToolbarActions');
 
         const filterGroup = document.getElementById('filterGroup');
         const filterCategory = document.getElementById('filterCategory');
         const filterBrand = document.getElementById('filterBrand');
+        const filterReviewStatus = document.getElementById('filterReviewStatus');
         const filterKeyword = document.getElementById('filterKeyword');
+
+        const filterReviewStars = document.getElementById('filterReviewStars');
+        const filterReviewKeyword = document.getElementById('filterReviewKeyword');
+        const activeReviewProductFilter = document.getElementById('activeReviewProductFilter');
+        const activeReviewProductText = document.getElementById('activeReviewProductText');
+
+        function switchTab(tabName) {
+            const isReviews = tabName === 'reviews';
+            paneProducts.hidden = isReviews;
+            paneReviews.hidden = !isReviews;
+            tabBtnProducts.classList.toggle('active', !isReviews);
+            tabBtnProducts.setAttribute('aria-selected', String(!isReviews));
+            tabBtnReviews.classList.toggle('active', isReviews);
+            tabBtnReviews.setAttribute('aria-selected', String(isReviews));
+            if (productToolbarActions) productToolbarActions.style.display = isReviews ? 'none' : 'flex';
+            if (isReviews) {
+                loadAdminReviews(0);
+            }
+        }
+
+        tabBtnProducts.addEventListener('click', () => switchTab('products'));
+        tabBtnReviews.addEventListener('click', () => switchTab('reviews'));
+
+        function openReviewsForProduct(prodId, prodName) {
+            selectedReviewProduct = prodId ? { id: Number(prodId), name: prodName || `#${prodId}` } : null;
+            updateSelectedProductPill();
+            switchTab('reviews');
+        }
+
+        function updateSelectedProductPill() {
+            if (selectedReviewProduct) {
+                activeReviewProductText.textContent = `Đang lọc SP #${selectedReviewProduct.id}: ${selectedReviewProduct.name}`;
+                activeReviewProductFilter.hidden = false;
+            } else {
+                activeReviewProductFilter.hidden = true;
+            }
+        }
+
+        document.getElementById('btnClearReviewProduct').addEventListener('click', () => {
+            selectedReviewProduct = null;
+            updateSelectedProductPill();
+            loadAdminReviews(0);
+        });
 
         function renderGalleryThumbs() {
             if (!galleryImages.length) {
                 galleryHost.innerHTML = `<div style="grid-column: 1 / -1; font-size: 12px; color: var(--text-muted); padding: 6px 0;">Chưa có hình ảnh nào được chọn.</div>`;
                 return;
             }
+            clearFieldError(dropzone);
             galleryHost.innerHTML = galleryImages.map((url, idx) => {
                 const isCover = idx === 0;
                 return `
@@ -352,6 +510,7 @@
                 if (filterGroup.value) params.group_type = filterGroup.value;
                 if (filterCategory.value) params.category_id = filterCategory.value;
                 if (filterBrand.value) params.brand_id = filterBrand.value;
+                if (filterReviewStatus.value) params.review_filter = filterReviewStatus.value;
                 if (filterKeyword.value.trim()) params.keyword = filterKeyword.value.trim();
 
                 const data = await api.get(CONFIG.ENDPOINTS.PRODUCTS.CATALOG, params);
@@ -360,7 +519,7 @@
                 const tbody = document.getElementById('tableBody');
 
                 if (!items.length) {
-                    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:32px;">Không có sản phẩm nào phù hợp.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:32px;">Không có sản phẩm nào phù hợp với bộ lọc.</td></tr>`;
                     document.getElementById('paginationBar').innerHTML = '';
                     return;
                 }
@@ -369,47 +528,65 @@
                     const totStock = p.totalStock ?? 0;
                     const imgCount = Array.isArray(p.images) && p.images.length ? p.images.length : (p.image ? 1 : 0);
                     const coverSrc = resolveMediaUrl(p.image || (p.images && p.images[0]) || '');
+                    const revCount = Number(p.reviewCount || 0);
+                    const avgRating = (revCount > 0 && p.avgRating != null) ? Number(p.avgRating).toFixed(1) : null;
+                    const safeProdName = escapeHtml(p.nameProduct || '');
+
                     return `
                         <tr>
                             <td class="tabular-nums">#${p.id}</td>
                             <td>
-                                <div style="display:flex; align-items:center; gap:6px;">
-                                    <img src="${escapeHtml(coverSrc)}" alt="" style="width:46px; height:46px; object-fit:contain; border:1px solid var(--border); border-radius:6px; background:#fff; padding:3px;" />
-                                    <span style="font-size:11px; color:var(--text-secondary); font-weight:600;">${imgCount} ảnh</span>
+                                <div style="display:flex; align-items:center; gap:5px;">
+                                    <img src="${escapeHtml(coverSrc)}" alt="" style="width:42px; height:42px; object-fit:contain; border:1px solid var(--border); border-radius:6px; background:#fff; padding:2px;" />
+                                    <span style="font-size:10.5px; color:var(--text-muted); font-weight:600;">${imgCount}</span>
                                 </div>
                             </td>
                             <td>
-                                <div style="font-weight: var(--font-semibold); color: var(--text-primary);">${escapeHtml(p.nameProduct || '')}</div>
-                                <div style="font-size: 11.5px; color: var(--text-secondary); margin-top: 2px;">${escapeHtml(p.specs || '-')}</div>
+                                <div style="font-weight: var(--font-semibold); color: var(--text-primary); line-height: 1.35;">${safeProdName}</div>
+                                <div class="prod-spec-clamp" title="${escapeHtml(p.specs || '')}">${escapeHtml(p.specs || '-')}</div>
                             </td>
                             <td style="font-size: 12px;">
                                 <div><span class="badge badge-info">${escapeHtml(p.categoriesName || 'Danh mục')}</span></div>
                                 <div style="color: var(--text-secondary); margin-top: 3px; font-weight: 600;">${escapeHtml(p.brandsName || '')} · BH ${p.warrantyMonths || 24}T</div>
+                                ${revCount > 0
+                                    ? `<button type="button" class="rating-filter-chip btn-jump-reviews" data-id="${p.id}" data-name="${safeProdName}" title="Xem ${revCount} bình luận của sản phẩm này">★ ${avgRating} (${revCount})</button>`
+                                    : `<div style="font-size:11px; color:var(--text-muted); margin-top:3px;">Chưa có ĐG</div>`}
                             </td>
-                            <td class="tabular-nums" style="font-weight: 700; color: #D0021C;">${formatPrice(p.price)}</td>
-                            <td class="tabular-nums">
+                            <td class="tabular-nums" style="font-weight: 700; color: #D0021C; white-space: nowrap;">${formatPrice(p.price)}</td>
+                            <td class="tabular-nums" style="white-space: nowrap;">
                                 <span class="badge ${totStock > 3 ? 'badge-success' : (totStock > 0 ? 'badge-warning' : 'badge-danger')}">
                                     ${totStock > 0 ? `${totStock} SP` : 'Hết hàng'}
                                 </span>
                             </td>
                             <td>
-                                <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                                    <a href="${escapeHtml(buildProductPath(p))}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Xem</a>
-                                    <button type="button" class="btn btn-secondary btn-sm btn-reviews" data-id="${p.id}" data-name="${escapeHtml(p.nameProduct || '')}">Đánh giá</button>
-                                    <button type="button" class="btn btn-secondary btn-sm btn-edit" data-id="${p.id}">Sửa</button>
+                                <div class="admin-action-icons">
+                                    <a href="${escapeHtml(buildProductPath(p))}" target="_blank" rel="noopener" class="btn-icon" title="Xem chi tiết ngoài trang khách" aria-label="Xem chi tiết">
+                                        ${SVG_EYE}
+                                    </a>
+                                    <button type="button" class="btn-icon btn-reviews" data-id="${p.id}" data-name="${safeProdName}" title="Kiểm soát bình luận sản phẩm (${revCount})" aria-label="Xem đánh giá">
+                                        ${SVG_CHAT_STAR}
+                                        ${revCount > 0 ? `<span class="btn-icon-badge">${revCount > 99 ? '99+' : revCount}</span>` : ''}
+                                    </button>
+                                    <button type="button" class="btn-icon btn-edit" data-id="${p.id}" title="Chỉnh sửa sản phẩm" aria-label="Chỉnh sửa">
+                                        ${SVG_EDIT}
+                                    </button>
+                                    <button type="button" class="btn-icon is-danger btn-del-product" data-id="${p.id}" data-name="${safeProdName}" title="Xóa sản phẩm" aria-label="Xóa sản phẩm">
+                                        ${SVG_TRASH}
+                                    </button>
                                 </div>
                             </td>
                         </tr>
                     `;
                 }).join('');
 
-                document.querySelectorAll('.btn-edit').forEach(btn => {
+                tbody.querySelectorAll('.btn-edit').forEach(btn => {
                     btn.addEventListener('click', async () => {
                         if (!dropdownsLoaded) {
                             toast.error('Danh mục/thương hiệu chưa tải được. Hãy thử tải lại trước.');
                             return;
                         }
                         try {
+                            clearFormErrors(form);
                             const p = await api.get(CONFIG.ENDPOINTS.PRODUCTS.DETAIL(btn.dataset.id));
                             document.getElementById('modalTitle').textContent = `Cập nhật sản phẩm #${p.id}`;
                             document.getElementById('editId').value = p.id;
@@ -430,8 +607,27 @@
                     });
                 });
 
-                document.querySelectorAll('.btn-reviews').forEach(btn => {
-                    btn.addEventListener('click', () => openProductReviewsModal(btn.dataset.id, btn.dataset.name));
+                tbody.querySelectorAll('.btn-reviews, .btn-jump-reviews').forEach(btn => {
+                    btn.addEventListener('click', () => openReviewsForProduct(btn.dataset.id, btn.dataset.name));
+                });
+
+                tbody.querySelectorAll('.btn-del-product').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        const ok = await toast.confirm({
+                            title: 'Xóa sản phẩm?',
+                            message: `Bạn có chắc muốn xóa sản phẩm "${btn.dataset.name || '#' + btn.dataset.id}"? (Chỉ xóa được khi tồn kho = 0 và chưa phát sinh đơn hàng/đánh giá)`,
+                            confirmText: 'Xóa sản phẩm',
+                            danger: true
+                        });
+                        if (!ok) return;
+                        try {
+                            await api.delete(CONFIG.ENDPOINTS.PRODUCTS.DELETE(btn.dataset.id));
+                            toast.success('Đã xóa sản phẩm thành công.');
+                            loadProducts(currentPage);
+                        } catch (err) {
+                            toast.error(err.message || 'Không thể xóa sản phẩm.');
+                        }
+                    });
                 });
 
                 const pag = document.getElementById('paginationBar');
@@ -444,13 +640,133 @@
             }
         }
 
+        async function loadAdminReviews(page = 0) {
+            if (!auth.requireAdmin()) return;
+            currentReviewsPage = page;
+            const tbody = document.getElementById('reviewsTableBody');
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:28px; color:var(--text-secondary);">Đang tải danh sách bình luận...</td></tr>`;
+
+            try {
+                const params = { page, size: 15 };
+                if (selectedReviewProduct?.id) {
+                    params.productId = selectedReviewProduct.id;
+                }
+                const starVal = filterReviewStars.value;
+                if (starVal === 'LOW_3') {
+                    params.maxRating = 3;
+                } else if (starVal) {
+                    params.rating = Number(starVal);
+                }
+                if (filterReviewKeyword.value.trim()) {
+                    params.keyword = filterReviewKeyword.value.trim();
+                }
+
+                const data = await api.get(CONFIG.ENDPOINTS.REVIEW.ADMIN_LIST, params);
+                const list = data?.content || [];
+                const totalPages = data?.totalPages || 1;
+
+                if (!list.length) {
+                    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:32px; color:var(--text-secondary);">Không có bình luận nào khớp với bộ lọc hiện tại.</td></tr>`;
+                    document.getElementById('reviewsPaginationBar').innerHTML = '';
+                    return;
+                }
+
+                tbody.innerHTML = list.map(r => {
+                    const rating = Number(r.rating || 5);
+                    const sender = (r.reviewerName || 'Khách hàng').trim();
+                    const initial = sender.charAt(0).toUpperCase() || 'K';
+                    const prodImg = resolveMediaUrl(r.productImage || '');
+                    const prodHref = buildProductPath({ id: r.productId });
+                    const starBadgeCls = rating >= 4 ? 'badge-success' : (rating === 3 ? 'badge-warning' : 'badge-danger');
+
+                    return `
+                        <tr>
+                            <td>
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    ${prodImg ? `<img src="${escapeHtml(prodImg)}" alt="" style="width:36px; height:36px; object-fit:contain; border:1px solid var(--border); border-radius:6px; background:#fff; padding:2px; flex-shrink:0;" />` : ''}
+                                    <div style="min-width:0;">
+                                        <div style="font-size:12.5px; font-weight:600; color:var(--text-primary); line-height:1.35;">${escapeHtml(r.productName || ('Sản phẩm #' + r.productId))}</div>
+                                        <div style="font-size:11px; color:var(--text-muted);" class="tabular-nums">Mã SP #${r.productId}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div style="display:flex; align-items:center; gap:7px;">
+                                    <span style="width:26px; height:26px; border-radius:50%; background:#EFF6FF; color:#0072BC; font-size:11.5px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">${escapeHtml(initial)}</span>
+                                    <div style="min-width:0;">
+                                        <div style="font-size:12.5px; font-weight:600; color:var(--text-primary);">${escapeHtml(sender)}</div>
+                                        <div style="font-size:11px; color:var(--text-muted);" class="tabular-nums">Đơn #${r.orderId || '-'}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge ${starBadgeCls}">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)} (${rating})</span>
+                            </td>
+                            <td style="font-size:13px; color:var(--text-primary); line-height:1.5; max-width:360px;">
+                                ${escapeHtml(r.comment || 'Không có nội dung')}
+                            </td>
+                            <td class="tabular-nums" style="font-size:12px; color:var(--text-secondary); white-space:nowrap;">
+                                ${r.createdAt ? formatDateTime(r.createdAt) : '-'}
+                            </td>
+                            <td>
+                                <div class="admin-action-icons">
+                                    <a href="${escapeHtml(prodHref)}" target="_blank" rel="noopener" class="btn-icon" title="Mở trang sản phẩm" aria-label="Mở trang sản phẩm">
+                                        ${SVG_EYE}
+                                    </a>
+                                    <button type="button" class="btn-icon is-danger btn-del-rev-admin" data-rev-id="${r.id}" data-sender="${escapeHtml(sender)}" title="Xóa bình luận này" aria-label="Xóa bình luận">
+                                        ${SVG_TRASH}
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                tbody.querySelectorAll('.btn-del-rev-admin').forEach(b => {
+                    b.addEventListener('click', async () => {
+                        const ok = await toast.confirm({
+                            title: 'Xóa bình luận khách hàng?',
+                            message: `Xóa vĩnh viễn bình luận của "${b.dataset.sender || 'khách hàng'}" khỏi sản phẩm?`,
+                            confirmText: 'Xóa vĩnh viễn',
+                            danger: true
+                        });
+                        if (!ok) return;
+                        try {
+                            await api.delete(CONFIG.ENDPOINTS.REVIEW.ADMIN_DELETE(b.dataset.revId));
+                            toast.success('Đã xóa bình luận.');
+                            loadAdminReviews(currentReviewsPage);
+                            loadProducts(currentPage);
+                        } catch (err) {
+                            toast.error(err.message || 'Không thể xóa bình luận.');
+                        }
+                    });
+                });
+
+                const pag = document.getElementById('reviewsPaginationBar');
+                pag.innerHTML = totalPages > 1 ? Array.from({ length: totalPages }, (_, i) =>
+                    `<button class="btn btn-sm ${i === page ? 'btn-primary' : 'btn-secondary'}" data-page="${i}">${i + 1}</button>`
+                ).join('') : '';
+                pag.querySelectorAll('button').forEach(b => b.addEventListener('click', () => loadAdminReviews(Number(b.dataset.page))));
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-danger">${escapeHtml(err.message || 'Không thể tải danh sách bình luận')}</td></tr>`;
+            }
+        }
+
         filterGroup.addEventListener('change', () => loadProducts(0));
         filterCategory.addEventListener('change', () => loadProducts(0));
         filterBrand.addEventListener('change', () => loadProducts(0));
+        filterReviewStatus.addEventListener('change', () => loadProducts(0));
         let kwTimer = null;
         filterKeyword.addEventListener('input', () => {
             clearTimeout(kwTimer);
             kwTimer = setTimeout(() => loadProducts(0), 220);
+        });
+
+        filterReviewStars.addEventListener('change', () => loadAdminReviews(0));
+        let revKwTimer = null;
+        filterReviewKeyword.addEventListener('input', () => {
+            clearTimeout(revKwTimer);
+            revKwTimer = setTimeout(() => loadAdminReviews(0), 240);
         });
 
         document.getElementById('btnAdd').addEventListener('click', () => {
@@ -463,6 +779,7 @@
                 toast.warning('Cần tạo ít nhất một danh mục và một thương hiệu trước khi thêm sản phẩm.');
                 return;
             }
+            clearFormErrors(form);
             document.getElementById('modalTitle').textContent = 'Thêm sản phẩm mới';
             form.reset();
             document.getElementById('editId').value = '';
@@ -475,74 +792,47 @@
         document.getElementById('btnCloseModal').addEventListener('click', () => modal.classList.remove('active'));
         document.getElementById('btnCancelModal').addEventListener('click', () => modal.classList.remove('active'));
 
-        const reviewsModal = document.getElementById('reviewsModal');
-        const reviewsModalBody = document.getElementById('reviewsModalBody');
-        document.getElementById('btnCloseReviewsModal').addEventListener('click', () => reviewsModal.classList.remove('active'));
-        reviewsModal.addEventListener('click', (e) => { if (e.target === reviewsModal) reviewsModal.classList.remove('active'); });
-
-        async function openProductReviewsModal(prodId, prodName) {
-            document.getElementById('reviewsModalTitle').textContent = `Đánh giá — #${prodId} ${prodName || ''}`;
-            reviewsModalBody.innerHTML = `<p style="font-size: 13px; color: var(--text-secondary); padding: 12px 0;">Đang tải danh sách đánh giá...</p>`;
-            reviewsModal.classList.add('active');
-            try {
-                const data = await api.get(CONFIG.ENDPOINTS.REVIEW.LIST_BY_PRODUCT(prodId), { page: 0, size: 30 });
-                const list = data?.content || [];
-                if (!list.length) {
-                    reviewsModalBody.innerHTML = `<p style="font-size: 13px; color: var(--text-secondary); padding: 16px 0; text-align: center;">Sản phẩm này chưa có đánh giá nào.</p>`;
-                    return;
-                }
-                reviewsModalBody.innerHTML = list.map(r => `
-                    <div style="padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-subtle);">
-                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">
-                            <span style="color: #D97706; font-weight: 700;">${'★'.repeat(r.rating || 5)}${'☆'.repeat(5 - (r.rating || 5))} <span style="font-size: 11.5px; color: var(--text-muted); font-weight: 500;">• Đơn #${r.orderId || '-'} • ${r.createdAt ? formatDateTime(r.createdAt) : ''}</span></span>
-                            <button type="button" class="btn btn-outline btn-sm text-danger btn-del-rev-admin" data-rev-id="${r.id}" style="height: 26px; padding: 0 10px; font-size: 11.5px;">Xóa</button>
-                        </div>
-                        <div style="font-size: 13px; color: var(--text-primary); line-height: 1.5;">${escapeHtml(r.comment || '')}</div>
-                    </div>
-                `).join('');
-
-                reviewsModalBody.querySelectorAll('.btn-del-rev-admin').forEach(b => {
-                    b.addEventListener('click', async () => {
-                        if (!confirm('Xóa vĩnh viễn đánh giá này?')) return;
-                        try {
-                            await api.delete(CONFIG.ENDPOINTS.REVIEW.ADMIN_DELETE(b.dataset.revId));
-                            toast.success('Đã xóa đánh giá.');
-                            openProductReviewsModal(prodId, prodName);
-                        } catch (err) {
-                            toast.error(err.message || 'Không thể xóa đánh giá.');
-                        }
-                    });
-                });
-            } catch (err) {
-                reviewsModalBody.innerHTML = `<p class="text-danger" style="font-size: 13px;">${escapeHtml(err.message || 'Lỗi tải đánh giá')}</p>`;
-            }
-        }
-
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
+            clearFormErrors(form);
             if (!dropdownsLoaded) {
                 toast.error('Danh mục/thương hiệu chưa tải được. Không thể lưu sản phẩm.');
                 return;
             }
             const id = document.getElementById('editId').value;
-            const nameProduct = document.getElementById('nameProduct').value.trim();
-            const slug = nameProduct.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-            const initStockVal = document.getElementById('initialStock').value;
-            const warrantyMonths = Number(document.getElementById('warrantyMonths').value) || 24;
+            const nameEl = document.getElementById('nameProduct');
+            const priceEl = document.getElementById('price');
+            const nameProduct = nameEl.value.trim();
+            const priceVal = Number(priceEl.value);
+
+            if (!nameProduct) {
+                markFieldError(nameEl, 'Vui lòng nhập tên sản phẩm.', { focus: true });
+                toast.warning('Vui lòng nhập tên sản phẩm.');
+                return;
+            }
+            if (!Number.isFinite(priceVal) || priceVal < 1000) {
+                markFieldError(priceEl, 'Giá bán phải từ 1.000₫ trở lên.', { focus: true });
+                toast.warning('Giá bán sản phẩm chưa hợp lệ.');
+                return;
+            }
             if (!document.getElementById('categoriesId').value || !document.getElementById('brandsId').value) {
                 toast.warning('Vui lòng chọn danh mục và thương hiệu hợp lệ.');
                 return;
             }
-
             if (!galleryImages.length) {
-                toast.warning('Vui lòng tải lên ít nhất 1 ảnh sản phẩm từ máy tính.');
+                markFieldError(dropzone, 'Cần chọn hoặc tải lên ít nhất 1 ảnh đại diện cho sản phẩm.');
+                toast.warning('Vui lòng tải lên ít nhất 1 ảnh sản phẩm.');
                 return;
             }
+
+            const slug = nameProduct.replace(/[đĐ]/g, 'd').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+            const initStockVal = document.getElementById('initialStock').value;
+            const warrantyMonths = Number(document.getElementById('warrantyMonths').value) || 24;
 
             const payload = {
                 nameProduct,
                 slug,
-                price: Number(document.getElementById('price').value),
+                price: priceVal,
                 warrantyMonths,
                 categoriesId: Number(document.getElementById('categoriesId').value),
                 brandsId: Number(document.getElementById('brandsId').value),
@@ -562,7 +852,7 @@
         });
 
         document.addEventListener('DOMContentLoaded', async () => {
-            initAdminLayout({ active: 'products', title: 'Quản lý Sản phẩm' });
+            initAdminLayout({ active: 'products', title: 'Quản lý Sản phẩm & Đánh giá' });
             await loadDropdowns();
             loadProducts(0);
         });

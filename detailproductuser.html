@@ -14,8 +14,8 @@
         }
     </script>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="stylesheet" href="./assets/css/base.css?v=21" />
-    <link rel="stylesheet" href="./assets/css/components.css?v=21" />
+    <link rel="stylesheet" href="./assets/css/base.css?v=23" />
+    <link rel="stylesheet" href="./assets/css/components.css?v=23" />
     <style>
         .breadcrumb-bar {
             display: flex;
@@ -703,7 +703,7 @@
         import { toast } from './assets/js/toast.js';
         import { formatPrice, escapeHtml, formatDate, resolveMediaUrl, resolveProductInStock, formatStockStatus } from './assets/js/utils.js';
         import { buildShareableProductUrl, updateProductMetaTags } from './assets/js/product-share.js';
-        import { openChatWithProduct, setChatProductContext, clearChatProductContext } from './assets/js/chat-widget.js?v=22';
+        import { openChatWithProduct, setChatProductContext, clearChatProductContext } from './assets/js/chat-widget.js?v=23';
 
         const MAX_ORDER_QTY = 10;
         const parsedRoute = parseProductRouteParams();
@@ -1109,26 +1109,77 @@
                     return;
                 }
 
+                const curUser = auth.getUser();
                 const isAdminUser = auth.isAdmin();
                 const avg = (items.reduce((s, r) => s + r.rating, 0) / items.length).toFixed(1);
                 document.getElementById('reviewSummary').innerHTML = `<span class="review-stars">★</span> ${avg} / 5 (${data.totalElements || items.length} đánh giá)`;
-                document.getElementById('reviewList').innerHTML = items.map(r => `
-                    <div class="review-item">
-                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">
-                            <span class="review-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
-                            <div style="display:flex; align-items:center; gap:10px;">
-                                <span style="font-size: var(--text-xs); color: var(--text-muted);" class="tabular-nums">${formatDate(r.createdAt)}</span>
-                                ${isAdminUser ? `<button type="button" class="btn btn-outline btn-sm text-danger btn-admin-del-review" data-review-id="${r.id}" style="height:24px; padding:0 8px; font-size:11px;">Xóa vi phạm</button>` : ''}
+                document.getElementById('reviewList').innerHTML = items.map(r => {
+                    const senderName = (r.reviewerName || 'Khách hàng').trim();
+                    const initial = senderName.charAt(0).toUpperCase() || 'K';
+                    const isOwnReview = Boolean(curUser && curUser.id != null && r.accountId != null && Number(curUser.id) === Number(r.accountId));
+                    return `
+                        <div class="review-item">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 8px;">
+                                <div style="display: flex; align-items: center; gap: 9px; min-width: 0;">
+                                    <span style="width: 32px; height: 32px; border-radius: 50%; background: #EFF6FF; color: #0072BC; border: 1px solid #BFDBFE; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">${escapeHtml(initial)}</span>
+                                    <div style="min-width: 0;">
+                                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                            <strong style="font-size: 13.5px; color: var(--text-primary);">${escapeHtml(senderName)}</strong>
+                                            <span class="badge badge-success" style="font-size: 10.5px; padding: 1px 6px;">Đã mua hàng</span>
+                                            ${isOwnReview ? `<span class="badge badge-info" style="font-size: 10.5px; padding: 1px 6px;">Của bạn</span>` : ''}
+                                        </div>
+                                        <div style="display: flex; align-items: center; gap: 8px; margin-top: 2px;">
+                                            <span class="review-stars" style="font-size: 13px;">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
+                                            <span style="font-size: var(--text-xs); color: var(--text-muted);" class="tabular-nums">${formatDate(r.createdAt)}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div style="display:flex; align-items:center; gap:6px;">
+                                    ${isOwnReview ? `
+                                        <button type="button" class="btn-icon is-danger btn-user-del-review" data-review-id="${r.id}" title="Xóa đánh giá của bạn" aria-label="Xóa đánh giá của bạn">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
+                                        </button>
+                                    ` : (isAdminUser ? `
+                                        <button type="button" class="btn-icon is-danger btn-admin-del-review" data-review-id="${r.id}" title="Xóa bình luận vi phạm (Admin)" aria-label="Xóa bình luận vi phạm">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
+                                        </button>
+                                    ` : '')}
+                                </div>
                             </div>
+                            <p style="font-size: var(--text-sm); color: var(--text-primary); margin: 0; line-height: 1.55; padding-left: 41px;">${escapeHtml(r.comment || 'Không có bình luận')}</p>
                         </div>
-                        <p style="font-size: var(--text-sm); color: var(--text-primary); margin: 0; line-height: 1.55;">${escapeHtml(r.comment || 'Không có bình luận')}</p>
-                    </div>
-                `).join('');
+                    `;
+                }).join('');
+
+                document.querySelectorAll('.btn-user-del-review').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        const ok = await toast.confirm({
+                            title: 'Xóa đánh giá của bạn?',
+                            message: 'Đánh giá này sẽ được gỡ khỏi trang sản phẩm.',
+                            confirmText: 'Xóa đánh giá',
+                            danger: true
+                        });
+                        if (!ok) return;
+                        try {
+                            await api.delete(CONFIG.ENDPOINTS.REVIEW.DELETE_MINE(btn.dataset.reviewId));
+                            toast.success('Đã xóa đánh giá của bạn.');
+                            loadReviews(0);
+                        } catch (err) {
+                            toast.error(err.message || 'Không thể xóa đánh giá.');
+                        }
+                    });
+                });
 
                 if (isAdminUser) {
                     document.querySelectorAll('.btn-admin-del-review').forEach(btn => {
                         btn.addEventListener('click', async () => {
-                            if (!confirm('Xóa đánh giá này khỏi sản phẩm?')) return;
+                            const ok = await toast.confirm({
+                                title: 'Xóa bình luận vi phạm?',
+                                message: 'Thao tác quản trị sẽ xóa vĩnh viễn bình luận này khỏi sản phẩm.',
+                                confirmText: 'Xóa vĩnh viễn',
+                                danger: true
+                            });
+                            if (!ok) return;
                             try {
                                 await api.delete(CONFIG.ENDPOINTS.REVIEW.ADMIN_DELETE(btn.dataset.reviewId));
                                 toast.success('Đã xóa đánh giá vi phạm.');

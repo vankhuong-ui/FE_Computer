@@ -129,6 +129,8 @@ export const CONFIG = {
             LIST_BY_PRODUCT: (productId) => `/api/reviews/product/${productId}`,
             CREATE: '/api/reviews',
             CHECK: '/api/reviews/check',
+            DELETE_MINE: (id) => `/api/reviews/${id}`,
+            ADMIN_LIST: '/api/reviews/admin',
             ADMIN_DELETE: (id) => `/api/reviews/admin/${id}`,
         },
         WARRANTY: {
