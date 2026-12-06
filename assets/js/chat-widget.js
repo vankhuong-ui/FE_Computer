@@ -19,12 +19,13 @@ const QUICK_PROMPTS = [
 ];
 
 const PRODUCT_QUICK_PROMPTS = [
-    'Máy này chơi Valorant / LOL bao nhiêu FPS?',
+    'Máy này đáp ứng tốt nhu cầu nào?',
+    'Máy này chơi game hay làm đồ họa ổn không?',
     'Máy này còn hàng không?',
     'Bảo hành máy này bao lâu?'
 ];
 
-const WELCOME_MESSAGE = 'Chào bạn! Cần tư vấn cấu hình, ước tính FPS game, kiểm tra còn hàng hay bảo hành cứ nhắn mình nhé.';
+const WELCOME_MESSAGE = 'Chào bạn! Cần tư vấn cấu hình theo nhu cầu học tập, làm việc, đồ họa hay chơi game cứ nhắn mình nhé.';
 
 export function formatChatMarkdown(text) {
     const safe = String(text ?? '')
@@ -409,19 +410,19 @@ class HKChatWidget {
                 }
             </style>
 
-            <button type="button" class="ai-fab" id="btnToggleAi" aria-label="Tư vấn trực tuyến HK COMPUTER" aria-controls="aiPanel" aria-expanded="false" title="Hỏi tư vấn nhanh">
+            <button type="button" class="ai-fab" id="btnToggleAi" aria-label="Tư vấn sản phẩm" aria-controls="aiPanel" aria-expanded="false" title="Tư vấn sản phẩm">
                 <span class="ai-fab-dot"></span>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                 </svg>
-                <span>Tư vấn</span>
+                <span>Tư vấn sản phẩm</span>
             </button>
 
-            <div class="ai-panel" id="aiPanel" role="region" aria-label="Tư vấn HK COMPUTER">
+            <div class="ai-panel" id="aiPanel" role="region" aria-label="Tư vấn sản phẩm">
                 <div class="ai-panel-header">
                     <div class="ai-header-brand">
                         <span class="ai-online-pulse" aria-hidden="true"></span>
-                        <div class="ai-panel-title">Tư vấn HK COMPUTER</div>
+                        <div class="ai-panel-title">Tư vấn sản phẩm</div>
                     </div>
                     <div class="ai-header-actions">
                         <button type="button" class="ai-icon-btn" id="btnResetAi" title="Làm mới hội thoại" aria-label="Làm mới hội thoại">

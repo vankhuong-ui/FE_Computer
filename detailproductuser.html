@@ -1111,8 +1111,10 @@
 
                 const curUser = auth.getUser();
                 const isAdminUser = auth.isAdmin();
-                const avg = (items.reduce((s, r) => s + r.rating, 0) / items.length).toFixed(1);
-                document.getElementById('reviewSummary').innerHTML = `<span class="review-stars">★</span> ${avg} / 5 (${data.totalElements || items.length} đánh giá)`;
+                const overallAvg = (currentProduct?.avgRating != null && Number(currentProduct.reviewCount || 0) > 0)
+                    ? Number(currentProduct.avgRating).toFixed(1)
+                    : (items.reduce((s, r) => s + r.rating, 0) / items.length).toFixed(1);
+                document.getElementById('reviewSummary').innerHTML = `<span class="review-stars">★</span> ${overallAvg} / 5 (${data.totalElements || items.length} đánh giá)`;
                 document.getElementById('reviewList').innerHTML = items.map(r => {
                     const senderName = (r.reviewerName || 'Khách hàng').trim();
                     const initial = senderName.charAt(0).toUpperCase() || 'K';
@@ -1163,6 +1165,8 @@
                         try {
                             await api.delete(CONFIG.ENDPOINTS.REVIEW.DELETE_MINE(btn.dataset.reviewId));
                             toast.success('Đã xóa đánh giá của bạn.');
+                            const refreshed = await api.get(CONFIG.ENDPOINTS.PRODUCTS.DETAIL(productId)).catch(() => null);
+                            if (refreshed) currentProduct = refreshed;
                             loadReviews(0);
                         } catch (err) {
                             toast.error(err.message || 'Không thể xóa đánh giá.');

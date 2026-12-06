@@ -112,9 +112,10 @@ test('customer storefront files do not display exact stock quantities', () => {
     }
 });
 
-test('chat-widget removes robot avatar and includes compare-bar clearance rules', () => {
+test('chat-widget removes robot avatar, uses Tư vấn sản phẩm label, and includes compare-bar clearance rules', () => {
     const chatJs = fs.readFileSync(path.join(JS_DIR, 'chat-widget.js'), 'utf8');
     assert.equal(chatJs.includes('ai-avatar'), false, 'chat-widget.js must not include robot avatar');
+    assert.equal(chatJs.includes('Tư vấn sản phẩm'), true, 'chat-widget.js must display Tư vấn sản phẩm label');
     assert.equal(chatJs.includes('body.has-compare-bar .ai-fab'), true, 'chat-widget.js must offset FAB above compare bar');
 
     const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -122,5 +123,12 @@ test('chat-widget removes robot avatar and includes compare-bar clearance rules'
         indexHtml.includes('@media (hover: hover) and (pointer: fine) and (min-width: 769px)'),
         true,
         'index.html must restrict floating consult overlay to desktop hover pointers'
+    );
+
+    const authJs = fs.readFileSync(path.join(JS_DIR, 'auth.js'), 'utf8');
+    assert.equal(
+        /toast\.(warning|error)\([^)]*dang-nhap-admin/i.test(authJs),
+        false,
+        'auth.js must never disclose admin login route in customer error toasts'
     );
 });
