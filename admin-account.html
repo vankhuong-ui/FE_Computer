@@ -84,11 +84,16 @@
                         <td><span class="badge badge-info">${(acc.role || '').toUpperCase().includes('ADMIN') ? 'Quản trị viên' : 'Khách hàng'}</span></td>
                         <td>${acc.enabled ? '<span class="badge badge-success">Hoạt động</span>' : '<span class="badge badge-danger">Đã khóa</span>'}</td>
                         <td>
-                            <button type="button" class="btn btn-sm ${acc.enabled ? 'btn-outline text-danger' : 'btn-primary'} btn-toggle"
-                                data-id="${acc.id}" data-next="${!acc.enabled}"
-                                ${disableSelfLock ? 'disabled title="Không thể tự khóa tài khoản đang đăng nhập"' : ''}>
-                                ${disableSelfLock ? 'Đang dùng' : (acc.enabled ? 'Khóa' : 'Kích hoạt')}
-                            </button>
+                            <div class="admin-action-icons">
+                                <button type="button" class="btn-icon ${acc.enabled ? 'is-danger' : 'is-success'} btn-toggle"
+                                    data-id="${acc.id}" data-next="${!acc.enabled}" data-email="${escapeHtml(acc.gmail || '')}"
+                                    ${disableSelfLock ? 'disabled title="Không thể tự khóa tài khoản đang đăng nhập"' : `title="${acc.enabled ? 'Khóa tài khoản' : 'Kích hoạt tài khoản'}"`}
+                                    aria-label="${acc.enabled ? 'Khóa tài khoản' : 'Kích hoạt tài khoản'}">
+                                    ${acc.enabled
+                                        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>'
+                                        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path></svg>'}
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 `;
@@ -96,9 +101,17 @@
 
             document.querySelectorAll('.btn-toggle').forEach(btn => {
                 btn.addEventListener('click', async () => {
+                    const willEnable = btn.dataset.next === 'true';
+                    const ok = await toast.confirm({
+                        title: willEnable ? 'Kích hoạt tài khoản?' : 'Khóa tài khoản?',
+                        message: `${willEnable ? 'Mở khóa và cho phép đăng nhập lại' : 'Tạm khóa quyền đăng nhập'} đối với tài khoản "${btn.dataset.email || '#' + btn.dataset.id}"?`,
+                        confirmText: willEnable ? 'Kích hoạt' : 'Khóa tài khoản',
+                        danger: !willEnable
+                    });
+                    if (!ok) return;
                     try {
-                        await api.put(CONFIG.ENDPOINTS.AUTH.ADMIN_ENABLE(btn.dataset.id), btn.dataset.next === 'true');
-                        toast.success('Cập nhật trạng thái tài khoản thành công!');
+                        await api.put(CONFIG.ENDPOINTS.AUTH.ADMIN_ENABLE(btn.dataset.id), willEnable);
+                        toast.success(willEnable ? 'Đã kích hoạt tài khoản thành công!' : 'Đã khóa tài khoản thành công!');
                         loadAccounts(currentPage);
                     } catch (err) {
                         toast.error(err.message);
