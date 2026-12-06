@@ -80,19 +80,23 @@
             btn.textContent = 'Đang xác thực...';
 
             try {
-                await auth.login(gmail, password);
+                await auth.login(gmail, password, 'ADMIN');
                 if (!auth.isAdmin()) {
-                    toast.error('Tài khoản này không có quyền Quản trị viên (ADMIN).');
+                    sessionStorage.removeItem('accountInfo');
+                    try {
+                        await fetch(`${CONFIG.API_BASE_URL}${CONFIG.ENDPOINTS.AUTH.LOGOUT}`, { method: 'POST', credentials: 'include' });
+                    } catch (_) {}
+                    toast.error('Email hoặc mật khẩu không chính xác.');
                     btn.disabled = false;
                     btn.textContent = 'Truy cập Dashboard';
                     return;
                 }
-                toast.success('Đăng nhập quản trị thành công!');
+                toast.success('Đăng nhập thành công!');
                 setTimeout(() => {
                     window.location.href = CONFIG.ROUTES.ADMIN_DASHBOARD;
                 }, 600);
             } catch (err) {
-                toast.error(err.message || 'Thông tin đăng nhập không chính xác.');
+                toast.error('Email hoặc mật khẩu không chính xác.');
                 btn.disabled = false;
                 btn.textContent = 'Truy cập Dashboard';
             }

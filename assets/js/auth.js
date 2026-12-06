@@ -221,7 +221,7 @@ function mountCustomerAuthModal() {
         window.location.href = `${CONFIG.API_BASE_URL}/oauth2/authorization/google`;
     });
 
-    // Submit Login (Reject ADMIN accounts so Admin must use dang-nhap-admin.html)
+    // Submit Login (Customer portal only — generic error on mismatch, no admin route disclosure)
     document.getElementById('hkModalLoginForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const gmail = document.getElementById('hkLoginEmail').value.trim();
@@ -231,7 +231,7 @@ function mountCustomerAuthModal() {
         btn.textContent = 'Đang đăng nhập...';
 
         try {
-            const acc = await auth.login(gmail, password);
+            const acc = await auth.login(gmail, password, 'CUSTOMER');
             const role = (acc?.role || acc?.authorities?.[0]?.authority || '').toUpperCase();
             if (role.includes('ADMIN')) {
                 setAccessToken(null);
@@ -239,7 +239,7 @@ function mountCustomerAuthModal() {
                 try {
                     await fetch(`${CONFIG.API_BASE_URL}${CONFIG.ENDPOINTS.AUTH.LOGOUT}`, { method: 'POST', credentials: 'include' });
                 } catch (_) {}
-                toast.warning('Tài khoản Quản trị viên vui lòng đăng nhập tại cổng Quản trị riêng (dang-nhap-admin.html).');
+                toast.error('Email hoặc mật khẩu không chính xác.');
                 btn.disabled = false;
                 btn.textContent = 'Đăng nhập';
                 return;
@@ -331,8 +331,8 @@ function mountCustomerAuthModal() {
 }
 
 export const auth = {
-    async login(gmail, password) {
-        const response = await api.post(CONFIG.ENDPOINTS.AUTH.LOGIN, { gmail, password });
+    async login(gmail, password, portal = 'CUSTOMER') {
+        const response = await api.post(CONFIG.ENDPOINTS.AUTH.LOGIN, { gmail, password, portal });
 
         if (response) {
             sessionStorage.setItem('accountInfo', JSON.stringify(response));
@@ -425,7 +425,7 @@ export const auth = {
 
     requireAdmin(redirectUrl = CONFIG.ROUTES.ADMIN_LOGIN) {
         if (!this.isAuthenticated() || !this.isAdmin()) {
-            toast.error('Truy cập bị từ chối: Yêu cầu đăng nhập tại cổng Quản trị viên.');
+            toast.error('Vui lòng đăng nhập để tiếp tục.');
             setTimeout(() => {
                 window.location.href = redirectUrl;
             }, 700);
