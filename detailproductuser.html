@@ -953,8 +953,8 @@
             } catch (err) {
                 detailContainer.innerHTML = `
                     <div class="card" style="padding: 40px; text-align:center; margin-top: 24px;">
-                        <p class="text-danger" style="font-weight: 600; margin-bottom: 6px;">Không thể tải thông tin sản phẩm (${err.message || 'lỗi kết nối'})</p>
-                        <p style="font-size: var(--text-xs); color: var(--text-secondary); margin-bottom: 14px;">Máy chủ có thể đang khởi động lại. Vui lòng thử lại sau vài giây.</p>
+                        <p class="text-danger" style="font-weight: 600; margin-bottom: 6px;">Không thể tải thông tin sản phẩm lúc này</p>
+                        <p style="font-size: var(--text-xs); color: var(--text-secondary); margin-bottom: 14px;">Vui lòng kiểm tra kết nối mạng và thử tải lại.</p>
                         <button type="button" id="btnRetryDetail" class="btn btn-primary btn-sm">Tải lại</button>
                     </div>
                 `;

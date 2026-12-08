@@ -131,4 +131,9 @@ test('chat-widget removes robot avatar, uses Tư vấn sản phẩm label, and i
         false,
         'auth.js must never disclose admin login route in customer error toasts'
     );
+
+    const homeJs = fs.readFileSync(path.join(JS_DIR, 'home.js'), 'utf8');
+    const detailHtml = fs.readFileSync(path.join(ROOT, 'detailproductuser.html'), 'utf8');
+    assert.equal(/đánh thức máy chủ|khởi động lại sau thời gian nghỉ/i.test(homeJs), false, 'home.js must not show server wake-up copy');
+    assert.equal(/đánh thức máy chủ|Máy chủ có thể đang khởi động lại/i.test(detailHtml), false, 'detailproductuser.html must not show server wake-up copy');
 });

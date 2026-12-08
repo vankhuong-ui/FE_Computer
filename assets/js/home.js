@@ -96,11 +96,13 @@ function mountHomeCatalog() {
     let catalogRequestSeq = 0;
 
     const FILTER_CACHE_KEY = 'hk_catalog_filters_v1';
-    const FILTER_CACHE_TTL_MS = 5 * 60 * 1000;
+    const FILTER_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+    const CATALOG_CACHE_KEY = 'hk_storefront_catalog_swr_v1';
+    const CATALOG_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
     function readFilterCache() {
         try {
-            const raw = sessionStorage.getItem(FILTER_CACHE_KEY);
+            const raw = localStorage.getItem(FILTER_CACHE_KEY);
             if (!raw) return null;
             const parsed = JSON.parse(raw);
             if (!parsed || (Date.now() - parsed.ts) > FILTER_CACHE_TTL_MS) return null;
@@ -113,10 +115,35 @@ function mountHomeCatalog() {
     function writeFilterCache(cats, brands) {
         try {
             if (!cats.length && !brands.length) return;
-            sessionStorage.setItem(FILTER_CACHE_KEY, JSON.stringify({
+            localStorage.setItem(FILTER_CACHE_KEY, JSON.stringify({
                 ts: Date.now(),
                 cats,
                 brands
+            }));
+        } catch (_) {}
+    }
+
+    function readCatalogCache() {
+        try {
+            const raw = localStorage.getItem(CATALOG_CACHE_KEY);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (!parsed || !Array.isArray(parsed.items) || !parsed.items.length) return null;
+            if ((Date.now() - Number(parsed.ts || 0)) > CATALOG_CACHE_TTL_MS) return null;
+            return parsed;
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function writeCatalogCache(items, totalPages, totalElements) {
+        try {
+            if (!Array.isArray(items) || !items.length) return;
+            localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({
+                ts: Date.now(),
+                items,
+                totalPages,
+                totalElements
             }));
         } catch (_) {}
     }
@@ -245,6 +272,114 @@ function mountHomeCatalog() {
         return 'Laptop, PC & Phụ kiện chính hãng';
     }
 
+    function renderCatalogItems(items, totalPages, totalElements, page, fallbackInvList = null) {
+        if (catalogStatus) catalogStatus.textContent = `${totalElements} ${getGroupHeadingLabel()}`;
+
+        if (!items.length) {
+            productsGrid.innerHTML = `
+                <div style="grid-column: 1 / -1; text-align: center; padding: 48px 24px;">
+                    <p style="color: var(--text-primary); font-weight: 600; margin: 0 auto 6px;">Không tìm thấy sản phẩm phù hợp với bộ lọc hiện tại</p>
+                    <p style="font-size: var(--text-xs); margin: 0 auto 14px;">Bạn có thể tắt bộ lọc còn hàng hoặc thử từ khóa khác.</p>
+                    <button type="button" id="btnEmptyReset" class="btn btn-secondary btn-sm">Xem toàn bộ sản phẩm</button>
+                </div>
+            `;
+            document.getElementById('btnEmptyReset')?.addEventListener('click', () => btnResetFilter?.click());
+            if (paginationBar) paginationBar.innerHTML = '';
+            return;
+        }
+
+        productsGrid.innerHTML = items.map((p, idx) => {
+            const name = p.nameProduct || p.name || 'Sản phẩm';
+            const safeName = name.replace(/"/g, '&quot;');
+            const img = resolveMediaUrl(p.image || p.images?.[0]) || 'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=500&q=80';
+            const catObj = allCategories.find(c => Number(c.id) === Number(p.categoriesId));
+            const groupType = (p.groupType || inferCategoryGroup(catObj) || 'LAPTOP').toUpperCase();
+            const catName = p.categoriesName || catObj?.nameCategories || '';
+            const hwTags = parseSpecTags(p.specs, groupType, catName);
+
+            const fbInv = fallbackInvList ? fallbackInvList[idx] : null;
+            const inStock = resolveProductInStock(p, fbInv);
+            const topBadgeOut = !inStock;
+            const stockSummaryLine = formatStockStatus(inStock);
+
+            const price = Number(p.price) || 0;
+            const isCompared = comparator.isSelected(Number(p.id));
+            const brandName = p.brandsName || allBrands.find(b => Number(b.id) === Number(p.brandsId))?.nameBrands || 'Chính hãng';
+
+            renderedProductMap.set(Number(p.id), {
+                id: p.id,
+                slug: p.slug || '',
+                name,
+                img,
+                price,
+                brandName,
+                catName: catName || getGroupHeadingLabel(),
+                specs: p.specs || hwTags.join(' | '),
+                stockSummaryLine
+            });
+
+            const detailHref = buildProductPath(p);
+            const specSuffix = p.specs && !name.toLowerCase().includes('ram') && !name.toLowerCase().includes('ssd')
+                ? ` (${String(p.specs).replace(/\s*\|\s*/g, ' / ')})`
+                : '';
+            const displayTitle = `${name}${specSuffix}`;
+
+            return `
+                <article class="onlap-product-card">
+                    <div class="onlap-card-media">
+                        <a href="${detailHref}" class="onlap-card-img-wrap">
+                            <img src="${img}" alt="${safeName}" loading="lazy" decoding="async" />
+                        </a>
+                        <button type="button" class="onlap-consult-btn" data-consult-id="${p.id}" data-consult-name="${safeName}" aria-label="Tư vấn ngay về ${safeName}">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                            </svg>
+                            <span>Tư vấn ngay</span>
+                        </button>
+                    </div>
+
+                    <a href="${detailHref}" class="onlap-card-title" title="${displayTitle.replace(/"/g, '&quot;')}">
+                        ${displayTitle}
+                    </a>
+
+                    <div class="onlap-card-price tabular-nums">${formatVnd(price)}</div>
+
+                    <div class="onlap-card-meta">
+                        <span style="min-width:0; color:${topBadgeOut ? '#DC2626' : '#475569'}; font-weight:${topBadgeOut ? '600' : '500'}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                            ${stockSummaryLine}
+                        </span>
+                        ${groupType !== 'ACCESSORY' ? `
+                            <button type="button" class="onlap-compare-link ${isCompared ? 'active' : ''}" style="flex-shrink:0;" data-compare-id="${p.id}">
+                                ${isCompared ? '✓ So sánh' : '+ So sánh'}
+                            </button>
+                        ` : ''}
+                    </div>
+                </article>
+            `;
+        }).join('');
+
+        productsGrid.querySelectorAll('[data-compare-id]').forEach(btn => {
+            btn.addEventListener('click', () => comparator.toggle(Number(btn.dataset.compareId)));
+        });
+        productsGrid.querySelectorAll('[data-consult-id]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                openChatWithProduct({
+                    id: Number(btn.dataset.consultId),
+                    name: btn.dataset.consultName || ''
+                });
+            });
+        });
+
+        if (paginationBar) {
+            paginationBar.innerHTML = totalPages > 1 ? Array.from({ length: totalPages }, (_, i) =>
+                `<button type="button" class="btn btn-sm ${i === page ? 'btn-primary' : 'btn-secondary'}" data-page="${i}">${i + 1}</button>`
+            ).join('') : '';
+            paginationBar.querySelectorAll('button').forEach(b => b.addEventListener('click', () => loadProducts(Number(b.dataset.page))));
+        }
+    }
+
     async function loadProducts(page = 0) {
         currentPage = page;
         syncStockFilterUI();
@@ -258,22 +393,40 @@ function mountHomeCatalog() {
         const reqSeq = ++catalogRequestSeq;
         const signal = activeCatalogController?.signal;
 
-        productsGrid.innerHTML = Array(5).fill(0).map(() => `
-            <div class="tgdd-product-card" style="gap: 10px;">
-                <div class="skeleton" style="height: 160px; border-radius: 6px;"></div>
-                <div class="skeleton" style="height: 16px; width: 60%;"></div>
-                <div class="skeleton" style="height: 18px; width: 92%;"></div>
-                <div class="skeleton" style="height: 22px; width: 75%;"></div>
-                <div class="skeleton" style="height: 24px; width: 55%; margin-top: 6px;"></div>
-                <div class="skeleton" style="height: 32px; border-radius: 6px; margin-top: 4px;"></div>
-            </div>
-        `).join('');
+        const isDefaultFirstPage = page === 0
+            && selectedGroup === 'ALL'
+            && !selectedCategory
+            && !selectedBrand
+            && !selectedPriceKey
+            && !inStockOnly
+            && !searchQuery
+            && sortMode === 'featured';
 
-        const slowTimer = setTimeout(() => {
-            if (reqSeq === catalogRequestSeq && catalogStatus) {
-                catalogStatus.textContent = 'Đang đánh thức máy chủ dữ liệu, vui lòng chờ trong giây lát...';
+        let renderedFromCache = false;
+        if (isDefaultFirstPage) {
+            const cachedCatalog = readCatalogCache();
+            if (cachedCatalog?.items?.length) {
+                renderCatalogItems(
+                    cachedCatalog.items,
+                    cachedCatalog.totalPages || 0,
+                    cachedCatalog.totalElements ?? cachedCatalog.items.length,
+                    0
+                );
+                renderedFromCache = true;
             }
-        }, 3500);
+        }
+
+        if (!renderedFromCache) {
+            productsGrid.innerHTML = Array(8).fill(0).map(() => `
+                <div class="tgdd-product-card" style="gap: 10px;">
+                    <div class="skeleton" style="height: 156px; border-radius: 6px;"></div>
+                    <div class="skeleton" style="height: 15px; width: 62%;"></div>
+                    <div class="skeleton" style="height: 17px; width: 92%;"></div>
+                    <div class="skeleton" style="height: 20px; width: 55%; margin-top: 4px;"></div>
+                    <div class="skeleton" style="height: 14px; width: 42%;"></div>
+                </div>
+            `).join('');
+        }
 
         const priceRange = getActivePriceRange();
 
@@ -310,7 +463,6 @@ function mountHomeCatalog() {
                 }
             }
 
-            clearTimeout(slowTimer);
             if (signal?.aborted || reqSeq !== catalogRequestSeq) return;
 
             const pageObj = res?.products || res;
@@ -331,21 +483,6 @@ function mountHomeCatalog() {
                 btnResetFilter.style.display = hasActiveFilter ? 'inline-flex' : 'none';
             }
 
-            if (catalogStatus) catalogStatus.textContent = `${totalElements} ${getGroupHeadingLabel()}`;
-
-            if (!items.length) {
-                productsGrid.innerHTML = `
-                    <div style="grid-column: 1 / -1; text-align: center; padding: 48px 24px;">
-                        <p style="color: var(--text-primary); font-weight: 600; margin: 0 auto 6px;">Không tìm thấy sản phẩm phù hợp với bộ lọc hiện tại</p>
-                        <p style="font-size: var(--text-xs); margin: 0 auto 14px;">Bạn có thể tắt bộ lọc còn hàng hoặc thử từ khóa khác.</p>
-                        <button type="button" id="btnEmptyReset" class="btn btn-secondary btn-sm">Xem toàn bộ sản phẩm</button>
-                    </div>
-                `;
-                document.getElementById('btnEmptyReset')?.addEventListener('click', () => btnResetFilter?.click());
-                if (paginationBar) paginationBar.innerHTML = '';
-                return;
-            }
-
             let fallbackInvList = null;
             if (!usedUnifiedCatalog || items.some(p => p.inStock === undefined && p.locationStock === undefined && p.totalStock === undefined)) {
                 fallbackInvList = await Promise.all(
@@ -353,106 +490,19 @@ function mountHomeCatalog() {
                 );
             }
 
-            productsGrid.innerHTML = items.map((p, idx) => {
-                const name = p.nameProduct || p.name || 'Sản phẩm';
-                const safeName = name.replace(/"/g, '&quot;');
-                const img = resolveMediaUrl(p.image || p.images?.[0]) || 'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=500&q=80';
-                const catObj = allCategories.find(c => Number(c.id) === Number(p.categoriesId));
-                const groupType = (p.groupType || inferCategoryGroup(catObj) || 'LAPTOP').toUpperCase();
-                const catName = p.categoriesName || catObj?.nameCategories || '';
-                const hwTags = parseSpecTags(p.specs, groupType, catName);
-
-                const fbInv = fallbackInvList ? fallbackInvList[idx] : null;
-                const inStock = resolveProductInStock(p, fbInv);
-                const topBadgeOut = !inStock;
-                const stockSummaryLine = formatStockStatus(inStock);
-
-                const price = Number(p.price) || 0;
-                const revCount = Number(p.reviewCount) || 0;
-                const realAvgRating = (revCount > 0 && p.avgRating != null) ? Number(p.avgRating).toFixed(1) : null;
-                const isCompared = comparator.isSelected(Number(p.id));
-                const brandName = p.brandsName || allBrands.find(b => Number(b.id) === Number(p.brandsId))?.nameBrands || 'Chính hãng';
-
-                renderedProductMap.set(Number(p.id), {
-                    id: p.id,
-                    slug: p.slug || '',
-                    name,
-                    img,
-                    price,
-                    brandName,
-                    catName: catName || getGroupHeadingLabel(),
-                    specs: p.specs || hwTags.join(' | '),
-                    stockSummaryLine
-                });
-
-                const detailHref = buildProductPath(p);
-                const specSuffix = p.specs && !name.toLowerCase().includes('ram') && !name.toLowerCase().includes('ssd')
-                    ? ` (${String(p.specs).replace(/\s*\|\s*/g, ' / ')})`
-                    : '';
-                const displayTitle = `${name}${specSuffix}`;
-
-                return `
-                    <article class="onlap-product-card">
-                        <div class="onlap-card-media">
-                            <a href="${detailHref}" class="onlap-card-img-wrap">
-                                <img src="${img}" alt="${safeName}" loading="lazy" decoding="async" />
-                            </a>
-                            <button type="button" class="onlap-consult-btn" data-consult-id="${p.id}" data-consult-name="${safeName}" aria-label="Tư vấn ngay về ${safeName}">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                                </svg>
-                                <span>Tư vấn ngay</span>
-                            </button>
-                        </div>
-
-                        <a href="${detailHref}" class="onlap-card-title" title="${displayTitle.replace(/"/g, '&quot;')}">
-                            ${displayTitle}
-                        </a>
-
-                        <div class="onlap-card-price tabular-nums">${formatVnd(price)}</div>
-
-                        <div class="onlap-card-meta">
-                            <span style="min-width:0; color:${topBadgeOut ? '#DC2626' : '#475569'}; font-weight:${topBadgeOut ? '600' : '500'}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-                                ${stockSummaryLine}
-                            </span>
-                            ${groupType !== 'ACCESSORY' ? `
-                                <button type="button" class="onlap-compare-link ${isCompared ? 'active' : ''}" style="flex-shrink:0;" data-compare-id="${p.id}">
-                                    ${isCompared ? '✓ So sánh' : '+ So sánh'}
-                                </button>
-                            ` : ''}
-                        </div>
-                    </article>
-                `;
-            }).join('');
-
-            productsGrid.querySelectorAll('[data-compare-id]').forEach(btn => {
-                btn.addEventListener('click', () => comparator.toggle(Number(btn.dataset.compareId)));
-            });
-            productsGrid.querySelectorAll('[data-consult-id]').forEach(btn => {
-                btn.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    openChatWithProduct({
-                        id: Number(btn.dataset.consultId),
-                        name: btn.dataset.consultName || ''
-                    });
-                });
-            });
-
-            if (paginationBar) {
-                paginationBar.innerHTML = totalPages > 1 ? Array.from({ length: totalPages }, (_, i) =>
-                    `<button type="button" class="btn btn-sm ${i === page ? 'btn-primary' : 'btn-secondary'}" data-page="${i}">${i + 1}</button>`
-                ).join('') : '';
-                paginationBar.querySelectorAll('button').forEach(b => b.addEventListener('click', () => loadProducts(Number(b.dataset.page))));
+            if (isDefaultFirstPage && items.length > 0) {
+                writeCatalogCache(items, totalPages, totalElements);
             }
+
+            renderCatalogItems(items, totalPages, totalElements, page, fallbackInvList);
         } catch (err) {
-            clearTimeout(slowTimer);
             if (signal?.aborted || reqSeq !== catalogRequestSeq) return;
-            if (catalogStatus) catalogStatus.textContent = 'Chưa kết nối máy chủ';
+            if (renderedFromCache) return;
+            if (catalogStatus) catalogStatus.textContent = 'Không thể tải danh sách sản phẩm';
             productsGrid.innerHTML = `
                 <div style="grid-column: 1 / -1; text-align: center; padding: 40px 24px;">
-                    <p style="color: var(--text-primary); font-weight: 600; margin: 0 auto 6px;">Chưa kết nối được máy chủ dữ liệu</p>
-                    <p style="font-size: var(--text-xs); color: var(--text-secondary); margin: 0 auto 14px;">Máy chủ có thể đang khởi động lại sau thời gian nghỉ. Vui lòng bấm Tải lại sau vài giây.</p>
+                    <p style="color: var(--text-primary); font-weight: 600; margin: 0 auto 6px;">Không thể tải danh sách sản phẩm lúc này</p>
+                    <p style="font-size: var(--text-xs); color: var(--text-secondary); margin: 0 auto 14px;">Vui lòng kiểm tra kết nối mạng và thử tải lại.</p>
                     <button type="button" id="btnRetryCatalog" class="btn btn-primary btn-sm">Tải lại</button>
                 </div>
             `;
