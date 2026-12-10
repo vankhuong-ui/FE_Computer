@@ -33,12 +33,23 @@ function consumeOAuthCallbackFromUrl() {
         const params = new URLSearchParams(hash.replace(/^#/, ''));
         const token = params.get('accessToken');
         if (token) {
-            setAccessToken(token);
             const payload = decodeJwtPayload(token) || {};
             const gmail = params.get('gmail') || payload.sub || '';
             const accountname = params.get('accountname') || payload.accountname || (gmail ? gmail.split('@')[0] : 'Khách hàng');
             const id = Number(params.get('id') || payload.id || 0) || null;
             const role = params.get('role') || payload.role || 'USER';
+            if (window.history && window.history.replaceState) {
+                window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
+            }
+            if (String(role).toUpperCase().includes('ADMIN')) {
+                setAccessToken(null);
+                sessionStorage.removeItem('accountInfo');
+                setTimeout(() => {
+                    toast.error('Tài khoản quản trị không đăng nhập qua Google ở trang khách. Vui lòng dùng cổng quản trị.');
+                }, 150);
+                return;
+            }
+            setAccessToken(token);
             const userObj = {
                 id,
                 gmail,
@@ -47,13 +58,6 @@ function consumeOAuthCallbackFromUrl() {
                 enabled: true
             };
             sessionStorage.setItem('accountInfo', JSON.stringify(userObj));
-            if (window.history && window.history.replaceState) {
-                window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
-            }
-            if (String(role).toUpperCase().includes('ADMIN') && !(window.location.pathname || '').toLowerCase().includes('admin')) {
-                window.location.replace(CONFIG.ROUTES.ADMIN_DASHBOARD);
-                return;
-            }
             setTimeout(() => {
                 toast.success('Đăng nhập Google thành công! Xin chào ' + accountname);
                 window.dispatchEvent(new CustomEvent('hk:auth-changed', { detail: userObj }));
@@ -61,9 +65,23 @@ function consumeOAuthCallbackFromUrl() {
         }
     }
     const searchParams = new URLSearchParams(window.location.search || '');
-    if (searchParams.get('error') === 'account_disabled') {
+    const oauthError = searchParams.get('error');
+    if (oauthError === 'account_disabled' || oauthError === 'oauth_portal_denied') {
+        searchParams.delete('error');
+        const nextQuery = searchParams.toString();
+        if (window.history && window.history.replaceState) {
+            window.history.replaceState(
+                null,
+                document.title,
+                window.location.pathname + (nextQuery ? `?${nextQuery}` : '')
+            );
+        }
         setTimeout(() => {
-            toast.error('Tài khoản của bạn đã bị khóa hoặc vô hiệu hóa.');
+            if (oauthError === 'oauth_portal_denied') {
+                toast.error('Tài khoản quản trị không hỗ trợ đăng nhập Google tại trang khách. Vui lòng đăng nhập tại cổng quản trị bằng Email và Mật khẩu.');
+            } else {
+                toast.error('Tài khoản của bạn đã bị khóa hoặc vô hiệu hóa.');
+            }
         }, 150);
     }
 }
