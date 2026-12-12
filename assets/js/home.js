@@ -192,8 +192,8 @@ function mountHomeCatalog() {
 
         if (categoryFilter) {
             categoryFilter.innerHTML = `<option value="">Nhu cầu sử dụng</option>` + visibleCategories.map(c => {
-                const cName = c.nameCategories || c.name || 'Danh mục';
-                return `<option value="${c.id}" ${String(selectedCategory) === String(c.id) ? 'selected' : ''}>${cName}</option>`;
+                const cName = escapeHtml(c.nameCategories || c.name || 'Danh mục');
+                return `<option value="${escapeHtml(String(c.id))}" ${String(selectedCategory) === String(c.id) ? 'selected' : ''}>${cName}</option>`;
             }).join('');
             categoryFilter.classList.toggle('active', Boolean(selectedCategory));
         }
@@ -212,8 +212,8 @@ function mountHomeCatalog() {
             });
 
             brandFilter.innerHTML = `<option value="">Thương hiệu</option>` + visibleBrands.map(b => {
-                const bName = b.nameBrands || b.name || 'Hãng';
-                return `<option value="${b.id}" ${String(selectedBrand) === String(b.id) ? 'selected' : ''}>${bName}</option>`;
+                const bName = escapeHtml(b.nameBrands || b.name || 'Hãng');
+                return `<option value="${escapeHtml(String(b.id))}" ${String(selectedBrand) === String(b.id) ? 'selected' : ''}>${bName}</option>`;
             }).join('');
             brandFilter.classList.toggle('active', Boolean(selectedBrand));
         }

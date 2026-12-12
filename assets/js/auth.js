@@ -8,6 +8,7 @@
 import { api, setAccessToken } from './api.js';
 import { CONFIG } from './config.js';
 import { toast } from './toast.js';
+import { escapeHtml } from './utils.js';
 
 function decodeJwtPayload(token) {
     try {
@@ -300,7 +301,7 @@ function mountCustomerAuthModal() {
             pendingOtpEmail = gmail;
             sessionStorage.setItem('pendingVerifyGmail', gmail);
             api.post(CONFIG.ENDPOINTS.AUTH.SEND_OTP, { gmail }).catch(() => {});
-            document.getElementById('hkOtpDesc').innerHTML = `Mã xác thực đã được gửi tới <b>${gmail}</b>.`;
+            document.getElementById('hkOtpDesc').innerHTML = `Mã xác thực đã được gửi tới <b>${escapeHtml(gmail)}</b>.`;
             toast.success('Đăng ký thành công! Vui lòng nhập mã OTP gửi về email.');
             setMode('otp');
         } catch (err) {
@@ -468,19 +469,21 @@ export const auth = {
             if (guestCartBtn) guestCartBtn.style.display = 'inline-flex';
 
             const displayName = user.accountname || user.gmail || 'Tài khoản';
-            const initial = displayName[0].toUpperCase();
+            const initial = escapeHtml(displayName[0].toUpperCase());
+            const safeDisplayName = escapeHtml(displayName);
+            const safeGmail = escapeHtml(user.gmail || '');
 
             authNavArea.innerHTML = `
                 <div class="user-menu-wrapper" id="accountMenuWrapper">
                     <button type="button" class="account-bar-btn" id="accountBarBtn" aria-expanded="false" aria-haspopup="true">
                         <span class="user-avatar-initial">${initial}</span>
-                        <span class="account-name-text" style="max-width: 110px; overflow: hidden; text-overflow: ellipsis;">${displayName}</span>
+                        <span class="account-name-text" style="max-width: 110px; overflow: hidden; text-overflow: ellipsis;">${safeDisplayName}</span>
                         <span style="font-size: 10px; color: var(--text-muted);">▾</span>
                     </button>
                     <div class="user-dropdown-menu" id="accountDropdownMenu">
                         <div class="dropdown-user-header">
-                            <div style="font-size: var(--text-xs); font-weight: 700; color: var(--text-primary);">${displayName}</div>
-                            <div style="font-size: 11px; color: var(--text-secondary); word-break: break-all;">${user.gmail || ''}</div>
+                            <div style="font-size: var(--text-xs); font-weight: 700; color: var(--text-primary);">${safeDisplayName}</div>
+                            <div style="font-size: 11px; color: var(--text-secondary); word-break: break-all;">${safeGmail}</div>
                         </div>
                         ${onAdminPage ? `
                             <a href="${CONFIG.ROUTES.ADMIN_DASHBOARD}" class="dropdown-item">
