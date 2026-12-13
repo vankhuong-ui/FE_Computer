@@ -1,0 +1,92 @@
+/**
+ * tokens.css - HK COMPUTER Design System Tokens (Phương án A - Clean White, HK Blue & Orange)
+ */
+
+:root {
+    /* Primary Brand Identity: HK Blue (#0072BC) & HK Orange (#F7941D) */
+    --brand-blue: #0072BC;
+    --brand-blue-dark: #005A96;
+    --brand-blue-soft: rgba(0, 114, 188, 0.08);
+    --brand-blue-ring: rgba(0, 114, 188, 0.18);
+
+    --brand-orange: #C2410C;
+    --brand-orange-dark: #9A3412;
+    --brand-orange-soft: rgba(194, 65, 12, 0.09);
+
+    --price-red: #D70018;
+
+    /* Clean Light Canvas & Surfaces */
+    --canvas: #F6F8FA;
+    --surface: #FFFFFF;
+    --surface-glass: rgba(255, 255, 255, 0.92);
+    --surface-subtle: #F8FAFC;
+    --surface-hover: #F1F5F9;
+
+    /* Structural Borders */
+    --border: #E5E7EB;
+    --border-subtle: #F1F5F9;
+    --border-hover: #CBD5E1;
+
+    /* Typographic Colors (WCAG AA+) */
+    --text-primary: #111827;
+    --text-secondary: #4B5563;
+    --text-muted: #6B7280;
+    --text-inverse: #FFFFFF;
+
+    /* Semantic Status Badges */
+    --pastel-green: #ECFDF5;
+    --pastel-green-text: #047857;
+
+    --pastel-yellow: #FFFBEB;
+    --pastel-yellow-text: #B45309;
+
+    --pastel-red: #FEF2F2;
+    --pastel-red-text: #B91C1C;
+
+    --pastel-blue: #EFF6FF;
+    --pastel-blue-text: #005A96;
+
+    /* Typography Hierarchy */
+    --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+
+    --text-xs: 0.75rem;
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
+    --text-lg: 1.125rem;
+    --text-xl: 1.25rem;
+    --text-2xl: 1.5rem;
+    --text-3xl: 1.75rem;
+    --text-4xl: 2.125rem;
+
+    --font-normal: 400;
+    --font-medium: 500;
+    --font-semibold: 600;
+    --font-bold: 700;
+
+    /* Consistent Corner-Radius Scale */
+    --radius-xs: 4px;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-pill: 9999px;
+
+    /* Subtle Retail Shadows */
+    --shadow-none: none;
+    --shadow-subtle: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+    --shadow-hover: 0 8px 22px -4px rgba(15, 23, 42, 0.09), 0 3px 8px -3px rgba(15, 23, 42, 0.04);
+    --shadow-modal: 0 22px 44px -10px rgba(15, 23, 42, 0.20);
+
+    /* Transitions */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --transition-fast: 150ms var(--ease-out);
+    --transition-normal: 240ms var(--ease-out);
+
+    /* Layout & Z-Index Scale */
+    --container-max-width: 1240px;
+    --header-height: 70px;
+    --z-sticky: 100;
+    --z-dropdown: 300;
+    --z-modal: 900;
+    --z-toast: 1000;
+}
