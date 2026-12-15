@@ -2,11 +2,14 @@ import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { AuthProvider } from '../../../features/auth/AuthContext.jsx';
 import { PriceRangeSlider, formatShortPriceRange } from '../PriceRangeSlider.jsx';
 import { CatalogFilterBar } from '../CatalogFilterBar.jsx';
 import { CompactRepairBanner } from '../CompactRepairBanner.jsx';
 import { BrandLogoTile } from '../BrandLogoTile.jsx';
 import { ProductCompareModal, buildComparisonRows } from '../ProductCompare.jsx';
+import { HeroMegaMenu } from '../HeroMegaMenu.jsx';
+import { ActiveFilterToolbar } from '../ActiveFilterToolbar.jsx';
 
 describe('Catalog filter bar, dual-thumb price slider & compact repair banner', () => {
     it('formats short Vietnamese price ranges accurately', () => {
@@ -116,6 +119,11 @@ describe('Catalog filter bar, dual-thumb price slider & compact repair banner', 
         fireEvent.error(img);
         expect(screen.getByText('DELL')).toBeTruthy();
 
+        // Inline SVG placeholder skips boxed SVG and renders clean borderless wordmark
+        rerender(<BrandLogoTile brand={{ id: 3, nameBrands: 'Lenovo', logo: 'data:image/svg+xml,<svg/>' }} onSelect={onSelect} />);
+        expect(screen.queryByRole('img')).toBeNull();
+        expect(screen.getByText('LENOVO')).toBeTruthy();
+
         rerender(<BrandLogoTile brand={{ id: 2, nameBrands: 'Asus' }} onSelect={onSelect} />);
         expect(screen.getByText('ASUS')).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Asus' }));
@@ -167,5 +175,65 @@ describe('Catalog filter bar, dual-thumb price slider & compact repair banner', 
         fireEvent.click(screen.getByLabelText('Chỉ hiện điểm khác biệt'));
         expect(screen.queryByText('Bộ nhớ RAM')).toBeNull();
         expect(screen.getByText('Vi xử lý (CPU)')).toBeTruthy();
+    });
+
+    it('opens large hover mega menu in HeroMegaMenu and applies brand filter on click', () => {
+        const onApplyFilter = vi.fn();
+        render(
+            <MemoryRouter>
+                <AuthProvider>
+                    <HeroMegaMenu
+                        brands={[
+                            { id: 1, nameBrands: 'Dell' },
+                            { id: 2, nameBrands: 'Asus' }
+                        ]}
+                        categories={[
+                            { id: 10, nameCategories: 'Laptop Gaming', groupType: 'LAPTOP' }
+                        ]}
+                        onApplyFilter={onApplyFilter}
+                        onChangeSortMode={vi.fn()}
+                        onToggleInStock={vi.fn()}
+                    />
+                </AuthProvider>
+            </MemoryRouter>
+        );
+
+        const sidebarLaptopBtn = screen.getAllByRole('button', { name: /^Laptop$/i })
+            .find((btn) => btn.classList.contains('hero-cat-item'));
+        fireEvent.mouseEnter(sidebarLaptopBtn);
+
+        // Large white mega panel renders brand logo grid + usage needs + price slider
+        expect(screen.getByText('Hãng Laptop')).toBeTruthy();
+        expect(screen.getByText('Nhu cầu sử dụng')).toBeTruthy();
+        expect(screen.getByLabelText('Giá tối thiểu')).toBeTruthy();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Dell' }));
+        expect(onApplyFilter).toHaveBeenCalledWith({
+            group: 'LAPTOP',
+            brand: '1',
+            category: ''
+        });
+    });
+
+    it('displays removable active filter chips in ActiveFilterToolbar', () => {
+        const onRemoveFilter = vi.fn();
+        render(
+            <ActiveFilterToolbar
+                totalElements={8}
+                headingLabel="Laptop chính hãng"
+                selectedGroup="LAPTOP"
+                selectedBrand="1"
+                brands={[{ id: 1, nameBrands: 'Dell' }]}
+                priceRange={{ min: 10000000, max: 20000000 }}
+                onRemoveFilter={onRemoveFilter}
+                onResetFilters={vi.fn()}
+            />
+        );
+
+        expect(screen.getByText('Hãng: Dell')).toBeTruthy();
+        expect(screen.getByText('Giá: 10tr – 20tr')).toBeTruthy();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Bỏ lọc Hãng: Dell' }));
+        expect(onRemoveFilter).toHaveBeenCalledWith('brand');
     });
 });

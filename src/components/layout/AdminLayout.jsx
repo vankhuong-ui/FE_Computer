@@ -169,12 +169,12 @@ export function AdminLayout() {
                             <ExternalLink size={13} aria-hidden="true" />
                         </Link>
                         <NotificationBell isAdminPortal={true} />
-                        <span className="badge badge-info" style={{ fontWeight: 600 }}>
+                        <span className="badge badge-info admin-topbar-user-badge" style={{ fontWeight: 600 }}>
                             {user?.accountname || user?.gmail || 'Admin'}
                         </span>
                         <button
                             type="button"
-                            className="btn btn-outline btn-sm text-danger"
+                            className="btn btn-outline btn-sm text-danger admin-topbar-logout-btn"
                             onClick={() => logout(true)}
                             title="Đăng xuất quản trị"
                         >

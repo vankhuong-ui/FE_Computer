@@ -26,7 +26,9 @@ export function BrandLogoTile({ brand, active = false, onSelect }) {
     const name = brand.nameBrands || brand.name || 'Hãng';
     const upper = String(name).trim().toUpperCase();
     const logoUrl = brand.logo ? resolveMediaUrl(brand.logo) : '';
-    const showImage = Boolean(logoUrl) && !imgFailed;
+    // Skip generated inline SVG placeholders that already draw an inner rounded box border
+    const isInlineSvgPlaceholder = /^data:image\/svg\+xml/i.test(logoUrl);
+    const showImage = Boolean(logoUrl) && !isInlineSvgPlaceholder && !imgFailed;
     const brandColor = BRAND_COLORS[upper] || 'var(--text-primary)';
     const wordmarkStyle = BRAND_WORDMARK_STYLE[upper] || {
         fontWeight: 700,

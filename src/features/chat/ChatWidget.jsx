@@ -150,50 +150,17 @@ export function ChatWidget() {
                     className="ai-fab"
                     aria-label="Mở trợ lý tư vấn sản phẩm"
                     onClick={() => setIsOpen(true)}
-                    style={{
-                        position: 'fixed',
-                        bottom: 20,
-                        right: 20,
-                        height: 44,
-                        padding: '0 16px',
-                        background: 'var(--brand-blue)',
-                        color: 'var(--text-inverse)',
-                        border: '1px solid rgba(255,255,255,0.2)',
-                        borderRadius: 'var(--radius-pill)',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 8,
-                        fontSize: 13,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        zIndex: 950,
-                        boxShadow: 'var(--shadow-hover)'
-                    }}
                 >
-                    <MessageSquare size={16} strokeWidth={2} aria-hidden="true" />
-                    <span>Tư vấn sản phẩm</span>
+                    <MessageSquare size={17} strokeWidth={2.1} aria-hidden="true" />
+                    <span className="ai-fab-label">Tư vấn sản phẩm</span>
                 </button>
             )}
 
             {isOpen && (
                 <div
                     role="dialog"
+                    className="ai-chat-panel"
                     aria-label="Trợ lý tư vấn sản phẩm HK COMPUTER"
-                    style={{
-                        position: 'fixed',
-                        bottom: 20,
-                        right: 20,
-                        width: 'min(380px, calc(100vw - 24px))',
-                        height: 'min(540px, calc(100dvh - 100px))',
-                        background: 'var(--surface)',
-                        border: '1px solid var(--border)',
-                        borderRadius: 'var(--radius-lg)',
-                        boxShadow: 'var(--shadow-modal)',
-                        zIndex: 960,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        overflow: 'hidden'
-                    }}
                 >
                     <div style={{
                         padding: '12px 16px',

@@ -1,16 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { CONFIG } from '../lib/config.js';
-import {
-    ACCESSORY_BRAND_SET,
-    BRAND_COLORS,
-    inferCategoryGroup
-} from '../lib/catalog-helpers.js';
 import { toast } from '../lib/toast.js';
 import { useAuth } from '../features/auth/AuthContext.jsx';
 import { Pagination } from '../components/ui/Pagination.jsx';
-import { CatalogFilterBar } from '../components/catalog/CatalogFilterBar.jsx';
+import { HeroMegaMenu } from '../components/catalog/HeroMegaMenu.jsx';
+import { ActiveFilterToolbar } from '../components/catalog/ActiveFilterToolbar.jsx';
 import { ProductCard } from '../components/catalog/ProductCard.jsx';
 import { CompactRepairBanner } from '../components/catalog/CompactRepairBanner.jsx';
 import { ProductCompareBar, ProductCompareModal } from '../components/catalog/ProductCompare.jsx';
@@ -186,21 +182,6 @@ export function HomePage() {
         return () => ctrl.abort();
     }, [page, loadCatalog]);
 
-    const visibleCategories = useMemo(() => categories.filter((c) => (
-        selectedGroup === 'ALL' || inferCategoryGroup(c) === selectedGroup
-    )), [categories, selectedGroup]);
-
-    const visibleBrands = useMemo(() => brands.filter((b) => {
-        const upper = String(b.nameBrands || b.name || '').toUpperCase();
-        if (selectedGroup === 'ACCESSORY') return ACCESSORY_BRAND_SET.has(upper) || !BRAND_COLORS[upper];
-        if (selectedGroup === 'LAPTOP') return !ACCESSORY_BRAND_SET.has(upper);
-        return true;
-    }), [brands, selectedGroup]);
-
-    const hasActiveFilter = Boolean(
-        selectedGroup !== 'ALL' || selectedCategory || selectedBrand || hasPriceFilter || inStockOnly || searchQuery || sortMode !== 'featured'
-    );
-
     const headingLabel = selectedGroup === 'LAPTOP'
         ? 'Laptop chính hãng'
         : (selectedGroup === 'PC'
@@ -219,11 +200,29 @@ export function HomePage() {
         });
     };
 
-    const handleSelectGroup = (nextGroup) => {
-        setSelectedGroup(nextGroup);
-        setSelectedCategory('');
-        setSelectedBrand('');
-        setPriceRange({ min: null, max: null });
+    const handleApplyHeroFilter = (patch = {}) => {
+        if (patch.group !== undefined) setSelectedGroup(patch.group);
+        if (patch.brand !== undefined) setSelectedBrand(patch.brand);
+        if (patch.category !== undefined) setSelectedCategory(patch.category);
+        if (patch.price !== undefined) setPriceRange(patch.price);
+        setPage(0);
+    };
+
+    const handleRemoveFilter = (key) => {
+        if (key === 'group') {
+            setSelectedGroup('ALL');
+            setSelectedBrand('');
+            setSelectedCategory('');
+            setPriceRange({ min: null, max: null });
+        } else if (key === 'brand') {
+            setSelectedBrand('');
+        } else if (key === 'category') {
+            setSelectedCategory('');
+        } else if (key === 'price') {
+            setPriceRange({ min: null, max: null });
+        } else if (key === 'search') {
+            navigate('/');
+        }
         setPage(0);
     };
 
@@ -240,47 +239,41 @@ export function HomePage() {
 
     return (
         <>
-            {/* 1. Interactive Hover Popover Filter Bar & Dual-Thumb Price Slider */}
-            <CatalogFilterBar
+            {/* 1. 3-Column CellphoneS-Inspired Hero: Category Sidebar + Hover Mega Menu + Banner Slider + Utility Rail */}
+            <HeroMegaMenu
+                brands={brands}
+                categories={categories}
                 selectedGroup={selectedGroup}
-                onSelectGroup={handleSelectGroup}
                 selectedBrand={selectedBrand}
-                visibleBrands={visibleBrands}
-                onSelectBrand={(brandId) => { setSelectedBrand(brandId); setPage(0); }}
                 selectedCategory={selectedCategory}
-                visibleCategories={visibleCategories}
-                onSelectCategory={(catId) => { setSelectedCategory(catId); setPage(0); }}
                 priceRange={priceRange}
-                onChangePriceRange={(range) => { setPriceRange(range); setPage(0); }}
                 sortMode={sortMode}
-                onChangeSortMode={(mode) => { setSortMode(mode); setPage(0); }}
                 inStockOnly={inStockOnly}
+                onApplyFilter={handleApplyHeroFilter}
+                onChangeSortMode={(mode) => { setSortMode(mode); setPage(0); }}
                 onToggleInStock={(checked) => { setInStockOnly(checked); setPage(0); }}
-                hasActiveFilter={hasActiveFilter}
-                onResetFilters={handleResetFilters}
             />
 
             <main className="container">
-                <div className="catalog-intro">
-                    <div>
-                        <span className="catalog-eyebrow">HK COMPUTER · Danh mục sản phẩm</span>
-                        <h1 className="catalog-title">Thiết bị công nghệ cho mọi nhu cầu</h1>
-                        <p className="catalog-description">Laptop, PC, linh kiện và phụ kiện chính hãng — chọn nhanh theo nhu cầu của bạn.</p>
-                    </div>
-                    <div className="catalog-result-pill">
-                        {loadError ? 'Không thể tải danh sách sản phẩm' : `${totalElements} ${headingLabel}`}
-                    </div>
-                </div>
-
-                {/* 2. Dual 50/50 Event Banners */}
-                <section className="tgdd-banners-grid" aria-label="Chương trình nổi bật">
-                    <Link to="/san-pham/laptop-dell-latitude-7490" className="tgdd-banner-card" aria-label="Xem Laptop Dell Latitude 7490">
-                        <img className="tgdd-banner-full-img" src="https://hethong.24hlaptop.com/image_event/laptop-dell-latitude-7490-1741774237237.jpg" alt="Laptop Dell Latitude 7490" fetchPriority="high" />
-                    </Link>
-                    <Link to="/san-pham/laptop-dell-latitude-5500" className="tgdd-banner-card" aria-label="Xem Laptop Dell Latitude 5500">
-                        <img className="tgdd-banner-full-img" src="https://hethong.24hlaptop.com/image_event/laptop-dell-latitude-5500-1741774260012.jpg" alt="Laptop Dell Latitude 5500" fetchPriority="high" />
-                    </Link>
-                </section>
+                {/* 2. Compact Active Filters & Quick Sort Toolbar */}
+                <ActiveFilterToolbar
+                    totalElements={totalElements}
+                    headingLabel={headingLabel}
+                    loadError={loadError}
+                    selectedGroup={selectedGroup}
+                    selectedBrand={selectedBrand}
+                    brands={brands}
+                    selectedCategory={selectedCategory}
+                    categories={categories}
+                    priceRange={priceRange}
+                    searchQuery={searchQuery}
+                    sortMode={sortMode}
+                    inStockOnly={inStockOnly}
+                    onChangeSortMode={(mode) => { setSortMode(mode); setPage(0); }}
+                    onToggleInStock={(checked) => { setInStockOnly(checked); setPage(0); }}
+                    onRemoveFilter={handleRemoveFilter}
+                    onResetFilters={handleResetFilters}
+                />
 
                 {/* 3. Refined Responsive Product Grid */}
                 <section id="catalog" className="onlap-catalog-section">
@@ -288,7 +281,7 @@ export function HomePage() {
                         {loading ? (
                             Array.from({ length: 10 }, (_, idx) => (
                                 <div key={idx} className="onlap-product-card onlap-product-card--skeleton">
-                                    <div className="skeleton" style={{ aspectRatio: '4 / 3', borderRadius: '10px' }} />
+                                    <div className="skeleton" style={{ aspectRatio: '4 / 3', borderRadius: '8px' }} />
                                     <div className="skeleton" style={{ height: 15, width: '68%' }} />
                                     <div className="skeleton" style={{ height: 15, width: '92%' }} />
                                     <div className="skeleton" style={{ height: 20, width: '55%', marginTop: 4 }} />

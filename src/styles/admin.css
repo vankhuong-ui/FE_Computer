@@ -594,7 +594,7 @@ a.metric-card:hover {
     min-width: 680px;
 }
 
-.modal-box {
+.admin-layout .modal-box {
     box-shadow: var(--shadow-modal);
     border-radius: 14px;
 }
@@ -685,11 +685,13 @@ a.metric-card:hover {
         width: 100%;
     }
 
-    .admin-topbar-store-btn span {
+    .admin-topbar-store-btn span,
+    .admin-topbar-logout-btn span,
+    .admin-topbar-user-badge {
         display: none;
     }
 
-    .modal-box {
+    .admin-layout .modal-box {
         width: calc(100vw - 20px);
         max-height: 90dvh;
         overflow-y: auto;
