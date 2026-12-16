@@ -110,7 +110,7 @@ export function consumeOAuthCallbackFromUrl(win = (typeof window !== 'undefined'
     return { status: 'none' };
 }
 
-export async function loginWithPassword(gmail, password, portal = 'CUSTOMER') {
+export async function loginWithPassword(gmail, password, portal = '') {
     const response = await api.post(CONFIG.ENDPOINTS.AUTH.LOGIN, { gmail, password, portal });
     if (response && typeof sessionStorage !== 'undefined') {
         sessionStorage.setItem('accountInfo', JSON.stringify(response));

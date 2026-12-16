@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { api, setAccessToken } from '../../lib/api.js';
-import { CONFIG } from '../../lib/config.js';
+import { api } from '../../lib/api.js';
+import { isAdminUser } from '../../lib/auth-session.js';
+import { CONFIG, spaNavigate } from '../../lib/config.js';
 import { toast } from '../../lib/toast.js';
 import { useAuth } from './AuthContext.jsx';
 
@@ -40,21 +41,15 @@ export function AuthModal() {
         e.preventDefault();
         setSubmitting(true);
         try {
-            const acc = await login(loginEmail.trim(), loginPass, 'CUSTOMER');
-            const role = String(acc?.role || acc?.authorities?.[0]?.authority || '').toUpperCase();
-            if (role.includes('ADMIN')) {
-                setAccessToken(null);
-                sessionStorage.removeItem('accountInfo');
-                try {
-                    await fetch(`${CONFIG.API_BASE_URL}${CONFIG.ENDPOINTS.AUTH.LOGOUT}`, { method: 'POST', credentials: 'include' });
-                } catch (_) {}
-                window.dispatchEvent(new CustomEvent('hk:auth-changed', { detail: null }));
-                toast.error('Email hoặc mật khẩu không chính xác.');
+            const acc = await login(loginEmail.trim(), loginPass);
+            setLoginPass('');
+            closeAuthModal();
+            if (isAdminUser(acc)) {
+                toast.success(`Xin chào Quản trị viên ${acc?.accountname || ''}!`);
+                spaNavigate(CONFIG.ROUTES.ADMIN_DASHBOARD);
                 return;
             }
             toast.success(`Xin chào ${acc?.accountname || 'quý khách'}!`);
-            setLoginPass('');
-            closeAuthModal();
         } catch (err) {
             toast.error(err.message || 'Email hoặc mật khẩu không chính xác.');
         } finally {

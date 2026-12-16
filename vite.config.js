@@ -13,6 +13,9 @@ export default defineConfig({
         sourcemap: false,
         rollupOptions: {
             output: {
+                entryFileNames: 'assets/app-[hash].js',
+                chunkFileNames: 'assets/chunk-[hash].js',
+                assetFileNames: 'assets/asset-[hash][extname]',
                 manualChunks: {
                     'vendor-react': ['react', 'react-dom', 'react-router-dom']
                 }

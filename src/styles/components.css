@@ -8,7 +8,9 @@
    ========================================================================== */
 .header {
     min-height: var(--header-height);
-    background-color: #FFFFFF;
+    background-color: var(--surface-glass);
+    backdrop-filter: saturate(180%) blur(12px);
+    -webkit-backdrop-filter: saturate(180%) blur(12px);
     border-bottom: 1px solid var(--border);
     position: sticky;
     top: 0;
@@ -935,6 +937,55 @@
     display: flex;
 }
 
+.hk-modal-backdrop.active .hk-modal-box,
+.modal-backdrop.active .modal-box {
+    animation: hkModalSpringIn 220ms var(--ease-spring);
+}
+
+@keyframes hkModalSpringIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.975);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes hkSheetSlideUp {
+    from {
+        opacity: 0.4;
+        transform: translateY(28px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes hkDockSlideUp {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 16px);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+}
+
+@keyframes hkCartBump {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.32); }
+    75% { transform: scale(0.93); }
+    100% { transform: scale(1); }
+}
+
+.cart-badge-bump {
+    animation: hkCartBump 420ms var(--ease-spring);
+}
+
 .hk-modal-box,
 .modal-box {
     background: var(--surface);
@@ -963,6 +1014,11 @@
         border-bottom: none;
         padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px));
         max-height: 90dvh;
+    }
+
+    .hk-modal-backdrop.active .hk-modal-box,
+    .modal-backdrop.active .modal-box {
+        animation: hkSheetSlideUp 240ms var(--ease-spring);
     }
 
     .qr-grid-2 {
@@ -1625,6 +1681,7 @@ body.has-compare-bar .ai-fab {
 
 .compare-floating-bar.active {
     display: flex;
+    animation: hkDockSlideUp 220ms var(--ease-spring);
 }
 
 @media (max-width: 767px) {

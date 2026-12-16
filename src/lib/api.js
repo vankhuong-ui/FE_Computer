@@ -162,13 +162,14 @@ export async function request(endpoint, options = {}) {
                     if (typeof window !== 'undefined') {
                         window.dispatchEvent(new CustomEvent('hk:auth-changed', { detail: null }));
                     }
-                    // Redirect to login if user was in a protected route
+                    // Redirect to storefront if user was in a protected route
                     const path = window.location.pathname;
-                    if (path.includes('admin')) {
+                    if (path.startsWith(CONFIG.ADMIN_BASE_PATH)) {
                         toast.error('Phiên đăng nhập quản trị đã hết hạn. Vui lòng đăng nhập lại.');
+                        spaNavigate(CONFIG.ROUTES.HOME, { replace: true });
                         setTimeout(() => {
-                            spaNavigate(CONFIG.ROUTES.ADMIN_LOGIN, { replace: true });
-                        }, 600);
+                            window.openHkAuthModal?.('login');
+                        }, 300);
                     } else if (path.includes('tai-khoan') || path.includes('profile') || path.includes('thanh-toan') || path.includes('checkout') || path.includes('don-hang') || path.includes('order') || path.includes('gio-hang') || path.includes('cart')) {
                         toast.error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
                         window.openHkAuthModal?.('login');

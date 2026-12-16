@@ -31,8 +31,7 @@
     { "source": "/trangchu", "destination": "/", "permanent": true },
     { "source": "/dang-nhap", "destination": "/", "permanent": false },
     { "source": "/dang-ky", "destination": "/", "permanent": false },
-    { "source": "/xac-thuc-otp", "destination": "/", "permanent": false },
-    { "source": "/admin/chi-nhanh", "destination": "/admin/ton-kho", "permanent": true }
+    { "source": "/xac-thuc-otp", "destination": "/", "permanent": false }
   ],
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }

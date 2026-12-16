@@ -55,16 +55,16 @@ const MENU_GROUPS = [
 ];
 
 const PAGE_TITLES = {
-    '/admin': 'Bảng điều khiển BI',
-    '/admin/san-pham': 'Quản lý Sản phẩm & Đánh giá',
-    '/admin/danh-muc': 'Quản lý Danh mục',
-    '/admin/thuong-hieu': 'Quản lý Thương hiệu',
-    '/admin/ton-kho': 'Quản lý Kho hàng',
-    '/admin/don-hang': 'Quản lý Đơn hàng',
-    '/admin/thanh-toan': 'Lịch sử Giao dịch Thanh toán',
-    '/admin/sua-chua': 'Quản lý Lịch hẹn Sửa chữa',
-    '/admin/bao-hanh': 'Quản lý Bảo hành Điện tử',
-    '/admin/tai-khoan': 'Quản lý Tài khoản'
+    [CONFIG.ROUTES.ADMIN_DASHBOARD]: 'Bảng điều khiển BI',
+    [CONFIG.ROUTES.ADMIN_PRODUCTS]: 'Quản lý Sản phẩm & Đánh giá',
+    [CONFIG.ROUTES.ADMIN_CATEGORIES]: 'Quản lý Danh mục',
+    [CONFIG.ROUTES.ADMIN_BRANDS]: 'Quản lý Thương hiệu',
+    [CONFIG.ROUTES.ADMIN_INVENTORY]: 'Quản lý Kho hàng',
+    [CONFIG.ROUTES.ADMIN_ORDERS]: 'Quản lý Đơn hàng',
+    [CONFIG.ROUTES.ADMIN_PAYMENTS]: 'Lịch sử Giao dịch Thanh toán',
+    [CONFIG.ROUTES.ADMIN_REPAIRS]: 'Quản lý Lịch hẹn Sửa chữa',
+    [CONFIG.ROUTES.ADMIN_WARRANTY]: 'Quản lý Bảo hành Điện tử',
+    [CONFIG.ROUTES.ADMIN_ACCOUNTS]: 'Quản lý Tài khoản'
 };
 
 export function AdminLayout() {
@@ -95,8 +95,26 @@ export function AdminLayout() {
             .catch(() => {});
     }, [isAuthenticated, isAdmin, location.pathname]);
 
+    useEffect(() => {
+        if (!isAuthenticated || !isAdmin) return undefined;
+        let meta = document.querySelector('meta[name="robots"]');
+        const created = !meta;
+        const prevContent = meta?.getAttribute('content') || '';
+        if (!meta) {
+            meta = document.createElement('meta');
+            meta.setAttribute('name', 'robots');
+            document.head.appendChild(meta);
+        }
+        meta.setAttribute('content', 'noindex, nofollow');
+        return () => {
+            if (created) meta.remove();
+            else if (prevContent) meta.setAttribute('content', prevContent);
+            else meta.remove();
+        };
+    }, [isAuthenticated, isAdmin]);
+
     if (!isAuthenticated || !isAdmin) {
-        return <Navigate to={CONFIG.ROUTES.ADMIN_LOGIN} replace />;
+        return <Navigate to={CONFIG.ROUTES.HOME} replace />;
     }
 
     const todayText = new Date().toLocaleDateString('vi-VN', {
@@ -121,7 +139,7 @@ export function AdminLayout() {
                         <React.Fragment key={group.label}>
                             <li className="admin-menu-section-label">{group.label}</li>
                             {group.items.map(({ id, to, label, Icon, badgeKey }) => {
-                                const isActive = location.pathname === to || (id === 'dashboard' && location.pathname === '/trangchu-admin.html');
+                                const isActive = location.pathname === to;
                                 const badgeCount = badgeKey && summary ? Number(summary[badgeKey] || 0) : 0;
                                 return (
                                     <li className="admin-menu-item" key={id}>

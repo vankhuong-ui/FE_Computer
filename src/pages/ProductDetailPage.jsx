@@ -1,14 +1,16 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { Cpu, CreditCard, MessageSquare, Share2, ShieldCheck, ShoppingCart, Trash2, Wrench } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Cpu, CreditCard, MessageSquare, Share2, ShieldCheck, ShoppingCart, Trash2, Wrench, X, ZoomIn } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { CONFIG, STORE_INFO, buildProductPath, parseProductRouteParams } from '../lib/config.js';
 import { clearChatProductContext, openChatWithProduct, setChatProductContext } from '../lib/chat-markdown.js';
+import { triggerFlyToCart } from '../lib/fly-to-cart.js';
 import { buildShareableProductUrl, updateProductMetaTags } from '../lib/product-share.js';
 import { toast } from '../lib/toast.js';
 import { formatDate, formatPrice, formatStockStatus, resolveMediaUrl, resolveProductInStock } from '../lib/utils.js';
 import { useAuth } from '../features/auth/AuthContext.jsx';
 import { useCart } from '../features/cart/CartContext.jsx';
+import { useTilt3D } from '../hooks/useTilt3D.js';
 import { Pagination } from '../components/ui/Pagination.jsx';
 
 const MAX_ORDER_QTY = 10;
@@ -29,7 +31,10 @@ export function ProductDetailPage() {
     const [inStock, setInStock] = useState(false);
     const [gallery, setGallery] = useState([]);
     const [galleryIdx, setGalleryIdx] = useState(0);
+    const [lightboxOpen, setLightboxOpen] = useState(false);
     const [qty, setQty] = useState(1);
+    const mainImgRef = useRef(null);
+    const { ref: stageTiltRef, tiltProps: stageTiltProps } = useTilt3D({ maxTilt: 5.5 });
     const [shareCopied, setShareCopied] = useState(false);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -121,6 +126,17 @@ export function ProductDetailPage() {
         };
     }, [loadDetail]);
 
+    useEffect(() => {
+        if (!lightboxOpen) return undefined;
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') setLightboxOpen(false);
+            else if (e.key === 'ArrowRight' && gallery.length > 1) setGalleryIdx((i) => (i + 1) % gallery.length);
+            else if (e.key === 'ArrowLeft' && gallery.length > 1) setGalleryIdx((i) => (i - 1 + gallery.length) % gallery.length);
+        };
+        document.addEventListener('keydown', onKeyDown);
+        return () => document.removeEventListener('keydown', onKeyDown);
+    }, [lightboxOpen, gallery.length]);
+
     const handleShare = async () => {
         if (!product) return;
         const shareUrl = buildShareableProductUrl(product);
@@ -176,6 +192,15 @@ export function ProductDetailPage() {
         image: gallery[galleryIdx] || product.image
     } : null;
 
+    const handleAddToCart = async (event) => {
+        if (!cartPayload) return;
+        const triggerEl = event?.currentTarget;
+        const ok = await addItem(cartPayload, qty);
+        if (ok) {
+            triggerFlyToCart(mainImgRef.current || triggerEl, cartPayload.image);
+        }
+    };
+
     const avgRating = (product?.avgRating != null && Number(product.reviewCount || 0) > 0)
         ? Number(product.avgRating).toFixed(1)
         : (reviews.length ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1) : null);
@@ -214,11 +239,28 @@ export function ProductDetailPage() {
                     <div className="product-detail-grid">
                         {/* Left Column */}
                         <div className="detail-media-col">
-                            <div className="detail-image-card">
+                            <div ref={stageTiltRef} {...stageTiltProps} className="detail-image-card has-3d-stage">
                                 {gallery.length > 1 && (
                                     <button type="button" className="gallery-arrow gallery-prev" aria-label="Ảnh trước" onClick={() => setGalleryIdx((i) => (i - 1 + gallery.length) % gallery.length)}>‹</button>
                                 )}
-                                <img src={gallery[galleryIdx] || FALLBACK_IMG} alt={product.nameProduct} />
+                                <img
+                                    key={gallery[galleryIdx] || FALLBACK_IMG}
+                                    ref={mainImgRef}
+                                    className="detail-stage-img"
+                                    src={gallery[galleryIdx] || FALLBACK_IMG}
+                                    alt={product.nameProduct}
+                                    onClick={() => setLightboxOpen(true)}
+                                />
+                                <span className="card-3d-glare" aria-hidden="true" />
+                                <button
+                                    type="button"
+                                    className="detail-zoom-btn"
+                                    aria-label="Phóng to ảnh sản phẩm"
+                                    onClick={() => setLightboxOpen(true)}
+                                >
+                                    <ZoomIn size={14} aria-hidden="true" />
+                                    <span>Phóng to</span>
+                                </button>
                                 {gallery.length > 1 && (
                                     <button type="button" className="gallery-arrow gallery-next" aria-label="Ảnh tiếp theo" onClick={() => setGalleryIdx((i) => (i + 1) % gallery.length)}>›</button>
                                 )}
@@ -339,7 +381,7 @@ export function ProductDetailPage() {
                                         </div>
 
                                         <div className="cta-btn-row">
-                                            <button type="button" className="btn btn-cart-outline btn-lg" onClick={() => addItem(cartPayload, qty)}>
+                                            <button type="button" className="btn btn-cart-outline btn-lg" onClick={handleAddToCart}>
                                                 <ShoppingCart size={17} />
                                                 <span>Thêm vào giỏ</span>
                                             </button>
@@ -481,8 +523,63 @@ export function ProductDetailPage() {
                                 <span>Giá bán</span>
                                 <strong className="tabular-nums">{formatPrice(product.price)}</strong>
                             </div>
-                            <button type="button" className="btn btn-cart-outline" onClick={() => addItem(cartPayload, qty)}>Giỏ hàng</button>
+                            <button type="button" className="btn btn-cart-outline" onClick={handleAddToCart}>Giỏ hàng</button>
                             <button type="button" className="btn btn-primary" onClick={() => buyNow(cartPayload, qty)}>Mua ngay</button>
+                        </div>
+                    )}
+
+                    {/* Product Image Zoom Lightbox */}
+                    {lightboxOpen && (
+                        <div
+                            className="modal-backdrop active detail-lightbox-backdrop"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label={`Phóng to ảnh ${product.nameProduct}`}
+                            onClick={(e) => {
+                                if (e.target === e.currentTarget) setLightboxOpen(false);
+                            }}
+                        >
+                            <div className="modal-box detail-lightbox-box">
+                                <div className="detail-lightbox-head">
+                                    <span className="detail-lightbox-title">{product.nameProduct}</span>
+                                    <button
+                                        type="button"
+                                        className="modal-close-btn"
+                                        aria-label="Đóng xem ảnh"
+                                        onClick={() => setLightboxOpen(false)}
+                                    >
+                                        <X size={18} />
+                                    </button>
+                                </div>
+                                <div className="detail-lightbox-stage">
+                                    {gallery.length > 1 && (
+                                        <button
+                                            type="button"
+                                            className="gallery-arrow gallery-prev"
+                                            aria-label="Ảnh trước"
+                                            onClick={() => setGalleryIdx((i) => (i - 1 + gallery.length) % gallery.length)}
+                                        >
+                                            <ChevronLeft size={20} />
+                                        </button>
+                                    )}
+                                    <img
+                                        key={`lb-${gallery[galleryIdx] || FALLBACK_IMG}`}
+                                        className="detail-stage-img"
+                                        src={gallery[galleryIdx] || FALLBACK_IMG}
+                                        alt={product.nameProduct}
+                                    />
+                                    {gallery.length > 1 && (
+                                        <button
+                                            type="button"
+                                            className="gallery-arrow gallery-next"
+                                            aria-label="Ảnh tiếp theo"
+                                            onClick={() => setGalleryIdx((i) => (i + 1) % gallery.length)}
+                                        >
+                                            <ChevronRight size={20} />
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
                         </div>
                     )}
                 </>

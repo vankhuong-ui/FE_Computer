@@ -45,19 +45,19 @@ export function AuthProvider({ children }) {
         };
     }, [openAuthModal]);
 
-    const login = useCallback(async (gmail, password, portal = 'CUSTOMER') => {
+    const login = useCallback(async (gmail, password, portal = '') => {
         const acc = await loginWithPassword(gmail, password, portal);
         setUser(acc || getStoredUser());
         window.dispatchEvent(new CustomEvent('hk:auth-changed', { detail: acc }));
         return acc;
     }, []);
 
-    const logout = useCallback(async (fromAdminPortal = false) => {
+    const logout = useCallback(async () => {
         await logoutSession();
         setUser(null);
         window.dispatchEvent(new CustomEvent('hk:auth-changed', { detail: null }));
         toast.info('Đã đăng xuất thành công.');
-        spaNavigate(fromAdminPortal ? CONFIG.ROUTES.ADMIN_LOGIN : CONFIG.ROUTES.HOME, { replace: true });
+        spaNavigate(CONFIG.ROUTES.HOME, { replace: true });
     }, []);
 
     const isAuthenticated = Boolean(user);

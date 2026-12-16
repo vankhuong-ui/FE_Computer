@@ -6,6 +6,8 @@ const hostname = typeof window !== 'undefined' ? window.location.hostname : 'loc
 const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1';
 const envApiUrl = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) || '';
 const defaultApiUrl = envApiUrl || (isLocalhost ? 'http://localhost:8080' : 'https://be-computer.onrender.com');
+const rawAdminPath = ((typeof import.meta !== 'undefined' && import.meta.env?.VITE_ADMIN_BASE_PATH) || '/hk-ops-portal').trim();
+const ADMIN_BASE_PATH = ('/' + rawAdminPath.replace(/^\/+|\/+$/g, '')) || '/hk-ops-portal';
 
 const safeStorage = {
     get(key) {
@@ -39,6 +41,7 @@ export const CONFIG = {
     HOTLINE: '1800 6889',
     OPEN_HOURS: '08:00 - 21:00 (T2 - CN)',
     STORE: STORE_INFO,
+    ADMIN_BASE_PATH,
     API_BASE_URL: (isDevEnv ? safeStorage.get('CUSTOM_API_BASE_URL') : null) || defaultApiUrl,
 
     ENDPOINTS: {
@@ -173,17 +176,17 @@ export const CONFIG = {
         REVIEW: '/danh-gia',
         WARRANTY: '/bao-hanh',
         CHANGE_PASSWORD: '/doi-mat-khau',
-        ADMIN_DASHBOARD: '/admin',
-        ADMIN_PRODUCTS: '/admin/san-pham',
-        ADMIN_CATEGORIES: '/admin/danh-muc',
-        ADMIN_BRANDS: '/admin/thuong-hieu',
-        ADMIN_INVENTORY: '/admin/ton-kho',
-        ADMIN_ORDERS: '/admin/don-hang',
-        ADMIN_PAYMENTS: '/admin/thanh-toan',
-        ADMIN_WARRANTY: '/admin/bao-hanh',
-        ADMIN_REPAIRS: '/admin/sua-chua',
-        ADMIN_ACCOUNTS: '/admin/tai-khoan',
-        ADMIN_LOGIN: '/admin/dang-nhap',
+        ADMIN_DASHBOARD: ADMIN_BASE_PATH,
+        ADMIN_PRODUCTS: `${ADMIN_BASE_PATH}/san-pham`,
+        ADMIN_CATEGORIES: `${ADMIN_BASE_PATH}/danh-muc`,
+        ADMIN_BRANDS: `${ADMIN_BASE_PATH}/thuong-hieu`,
+        ADMIN_INVENTORY: `${ADMIN_BASE_PATH}/ton-kho`,
+        ADMIN_ORDERS: `${ADMIN_BASE_PATH}/don-hang`,
+        ADMIN_PAYMENTS: `${ADMIN_BASE_PATH}/thanh-toan`,
+        ADMIN_WARRANTY: `${ADMIN_BASE_PATH}/bao-hanh`,
+        ADMIN_REPAIRS: `${ADMIN_BASE_PATH}/sua-chua`,
+        ADMIN_ACCOUNTS: `${ADMIN_BASE_PATH}/tai-khoan`,
+        ADMIN_LOGIN: '/',
         PAYMENT_RESULT: '/ket-qua-thanh-toan',
     }
 };

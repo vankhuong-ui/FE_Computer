@@ -291,7 +291,11 @@ export function HomePage() {
                         ) : loadError ? (
                             <div className="catalog-state-box">
                                 <p style={{ color: 'var(--text-primary)', fontWeight: 600, marginBottom: 6 }}>Không thể tải danh sách sản phẩm lúc này</p>
-                                <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', marginBottom: 14 }}>Vui lòng kiểm tra kết nối mạng và thử tải lại.</p>
+                                <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', marginBottom: 14 }}>
+                                    {CONFIG.API_BASE_URL.includes('localhost:8080')
+                                        ? 'Đang gọi API local (http://localhost:8080) — hãy bật Backend Spring Boot hoặc cấu hình VITE_API_BASE_URL.'
+                                        : 'Vui lòng kiểm tra kết nối mạng và thử tải lại.'}
+                                </p>
                                 <button type="button" className="btn btn-primary btn-sm" onClick={() => loadCatalog(page)}>Tải lại</button>
                             </div>
                         ) : items.length === 0 ? (

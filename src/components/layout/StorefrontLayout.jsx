@@ -17,7 +17,25 @@ export function StorefrontLayout() {
 
     const [searchText, setSearchText] = useState(() => new URLSearchParams(location.search).get('q') || '');
     const [menuOpen, setMenuOpen] = useState(false);
+    const [cartBump, setCartBump] = useState(false);
     const menuRef = useRef(null);
+
+    useEffect(() => {
+        let timer = null;
+        const onCartBump = () => {
+            setCartBump(false);
+            clearTimeout(timer);
+            requestAnimationFrame(() => {
+                setCartBump(true);
+                timer = setTimeout(() => setCartBump(false), 430);
+            });
+        };
+        window.addEventListener('hk:cart-bump', onCartBump);
+        return () => {
+            window.removeEventListener('hk:cart-bump', onCartBump);
+            clearTimeout(timer);
+        };
+    }, []);
 
     useEffect(() => {
         setSearchText(new URLSearchParams(location.search).get('q') || '');
@@ -47,7 +65,7 @@ export function StorefrontLayout() {
         navigate(q ? `/?q=${encodeURIComponent(q)}` : '/');
     };
 
-    const showCustomerUser = isAuthenticated && !isAdmin;
+    const showLoggedInUser = isAuthenticated;
     const displayName = user?.accountname || user?.gmail || 'Tài khoản';
     const initial = displayName.charAt(0).toUpperCase();
 
@@ -108,7 +126,13 @@ export function StorefrontLayout() {
 
                         <NotificationBell isAdminPortal={false} />
 
-                        <Link to={CONFIG.ROUTES.CART} className="cart-icon-btn" aria-label="Giỏ hàng" title="Giỏ hàng của bạn">
+                        <Link
+                            to={CONFIG.ROUTES.CART}
+                            className={`cart-icon-btn ${cartBump ? 'cart-badge-bump' : ''}`}
+                            data-cart-target="desktop"
+                            aria-label="Giỏ hàng"
+                            title="Giỏ hàng của bạn"
+                        >
                             <ShoppingBag size={18} strokeWidth={1.9} aria-hidden="true" />
                             {count > 0 && (
                                 <span className="cart-icon-badge" style={{ display: 'inline-flex' }}>{count}</span>
@@ -116,7 +140,7 @@ export function StorefrontLayout() {
                         </Link>
 
                         <div id="authNavArea">
-                            {showCustomerUser ? (
+                            {showLoggedInUser ? (
                                 <div className="user-menu-wrapper" ref={menuRef}>
                                     <button
                                         type="button"
@@ -137,6 +161,18 @@ export function StorefrontLayout() {
                                             <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-primary)' }}>{displayName}</div>
                                             <div style={{ fontSize: 11, color: 'var(--text-secondary)', wordBreak: 'break-all' }}>{user?.gmail || ''}</div>
                                         </div>
+                                        {isAdmin && (
+                                            <>
+                                                <Link
+                                                    to={CONFIG.ROUTES.ADMIN_DASHBOARD}
+                                                    className="dropdown-item"
+                                                    style={{ fontWeight: 700, color: 'var(--brand-blue)' }}
+                                                >
+                                                    Bảng điều khiển Quản trị
+                                                </Link>
+                                                <div className="dropdown-divider" />
+                                            </>
+                                        )}
                                         <Link to={CONFIG.ROUTES.PROFILE} className="dropdown-item">Quản lý tài khoản cá nhân</Link>
                                         <Link to={CONFIG.ROUTES.ORDERS} className="dropdown-item">Đơn hàng của tôi</Link>
                                         <Link to={CONFIG.ROUTES.CART} className="dropdown-item">
@@ -237,7 +273,12 @@ export function StorefrontLayout() {
                     <Package size={19} strokeWidth={1.9} />
                     <span>Đơn hàng</span>
                 </Link>
-                <Link to={CONFIG.ROUTES.CART} className={`mobile-nav-item ${location.pathname.includes('gio-hang') ? 'active' : ''}`} style={{ position: 'relative' }}>
+                <Link
+                    to={CONFIG.ROUTES.CART}
+                    data-cart-target="mobile"
+                    className={`mobile-nav-item ${location.pathname.includes('gio-hang') ? 'active' : ''} ${cartBump ? 'cart-badge-bump' : ''}`}
+                    style={{ position: 'relative' }}
+                >
                     <ShoppingBag size={19} strokeWidth={1.9} />
                     <span>Giỏ hàng</span>
                     {count > 0 && <span className="mobile-nav-badge">{count}</span>}

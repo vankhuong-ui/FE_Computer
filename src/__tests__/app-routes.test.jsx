@@ -4,6 +4,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '../App.jsx';
 import { api } from '../lib/api.js';
+import { CONFIG } from '../lib/config.js';
 
 vi.mock('../lib/api.js', () => ({
     api: {
@@ -37,15 +38,43 @@ describe('AppRoutes integration & legacy compatibility', () => {
         window.scrollTo = vi.fn();
     });
 
-    it('redirects unauthenticated visitors from /admin to /admin/dang-nhap', async () => {
-        render(
+    it('hides admin portal from unauthenticated and non-admin users, and grants access only to ROLE_ADMIN', async () => {
+        api.get.mockResolvedValue({ content: [], totalPages: 0, totalElements: 0 });
+
+        // 1. Unauthenticated visitor probing /admin and stealth path is silently sent to storefront
+        const first = render(
             <MemoryRouter initialEntries={['/admin']}>
                 <AppRoutes />
             </MemoryRouter>
         );
-
         await waitFor(() => {
-            expect(screen.getByRole('heading', { name: /Đăng nhập Quản trị/i })).toBeTruthy();
+            expect(screen.queryByRole('heading', { name: /Đăng nhập Quản trị/i })).toBeNull();
+            expect(screen.getByRole('search')).toBeTruthy();
+        });
+        first.unmount();
+
+        // 2. Non-admin USER probing stealth admin path is silently redirected to storefront
+        window.sessionStorage.setItem('accountInfo', JSON.stringify({ id: 2, accountname: 'KhachHang', role: 'USER' }));
+        const second = render(
+            <MemoryRouter initialEntries={[CONFIG.ROUTES.ADMIN_DASHBOARD]}>
+                <AppRoutes />
+            </MemoryRouter>
+        );
+        await waitFor(() => {
+            expect(screen.queryByText(/Bảng điều khiển BI/i)).toBeNull();
+            expect(screen.getByRole('search')).toBeTruthy();
+        });
+        second.unmount();
+
+        // 3. Authenticated ADMIN accessing stealth admin path renders AdminLayout
+        window.sessionStorage.setItem('accountInfo', JSON.stringify({ id: 1, accountname: 'RootAdmin', role: 'ADMIN' }));
+        render(
+            <MemoryRouter initialEntries={[CONFIG.ROUTES.ADMIN_DASHBOARD]}>
+                <AppRoutes />
+            </MemoryRouter>
+        );
+        await waitFor(() => {
+            expect(screen.getByText(/Bảng điều khiển BI/i)).toBeTruthy();
         });
     });
 

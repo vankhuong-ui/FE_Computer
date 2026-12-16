@@ -80,7 +80,7 @@ export function HeroMegaMenu({
     onChangeSortMode,
     onToggleInStock
 }) {
-    const { user, openAuthModal } = useAuth();
+    const { user, isAdmin, openAuthModal } = useAuth();
     const [activeSlide, setActiveSlide] = useState(0);
     const [bannerPaused, setBannerPaused] = useState(false);
 
@@ -171,8 +171,6 @@ export function HeroMegaMenu({
         setMobileDrawerOpen(false);
         scrollToCatalog();
     };
-
-    const currentSlide = HERO_SLIDES[activeSlide];
 
     return (
         <section className="hero-shell" aria-label="Danh mục và chương trình nổi bật">
@@ -305,14 +303,26 @@ export function HeroMegaMenu({
                         onMouseLeave={() => setBannerPaused(false)}
                     >
                         <div className="hero-slide-viewport">
-                            <Link to={currentSlide.to} className="hero-slide-link" aria-label={`Xem ${currentSlide.alt}`}>
-                                <img
-                                    src={currentSlide.img}
-                                    alt={currentSlide.alt}
-                                    className="hero-slide-img"
-                                    fetchPriority="high"
-                                />
-                            </Link>
+                            {HERO_SLIDES.map((slide, idx) => {
+                                const isActive = activeSlide === idx;
+                                return (
+                                    <Link
+                                        key={slide.id}
+                                        to={slide.to}
+                                        className={`hero-slide-link hero-slide-layer ${isActive ? 'is-active' : ''}`}
+                                        aria-label={`Xem ${slide.alt}`}
+                                        aria-hidden={!isActive}
+                                        tabIndex={isActive ? 0 : -1}
+                                    >
+                                        <img
+                                            src={slide.img}
+                                            alt={slide.alt}
+                                            className="hero-slide-img"
+                                            fetchPriority={idx === 0 ? 'high' : 'auto'}
+                                        />
+                                    </Link>
+                                );
+                            })}
 
                             <button
                                 type="button"
@@ -362,14 +372,27 @@ export function HeroMegaMenu({
                                         </div>
                                     </div>
                                     <div className="hero-account-links">
-                                        <Link to={CONFIG.ROUTES.ORDERS} className="hero-quick-link">
-                                            <Package size={14} aria-hidden="true" />
-                                            <span>Đơn hàng</span>
-                                        </Link>
-                                        <Link to={CONFIG.ROUTES.WARRANTY} className="hero-quick-link">
-                                            <ShieldCheck size={14} aria-hidden="true" />
-                                            <span>Bảo hành</span>
-                                        </Link>
+                                        {isAdmin ? (
+                                            <Link
+                                                to={CONFIG.ROUTES.ADMIN_DASHBOARD}
+                                                className="hero-quick-link"
+                                                style={{ gridColumn: '1 / -1', borderColor: 'var(--brand-blue)', color: 'var(--brand-blue)' }}
+                                            >
+                                                <ShieldCheck size={14} aria-hidden="true" />
+                                                <span>Bảng điều khiển Quản trị</span>
+                                            </Link>
+                                        ) : (
+                                            <>
+                                                <Link to={CONFIG.ROUTES.ORDERS} className="hero-quick-link">
+                                                    <Package size={14} aria-hidden="true" />
+                                                    <span>Đơn hàng</span>
+                                                </Link>
+                                                <Link to={CONFIG.ROUTES.WARRANTY} className="hero-quick-link">
+                                                    <ShieldCheck size={14} aria-hidden="true" />
+                                                    <span>Bảo hành</span>
+                                                </Link>
+                                            </>
+                                        )}
                                     </div>
                                 </>
                             ) : (

@@ -19,7 +19,6 @@ const WarrantyPage = lazy(() => import('./pages/WarrantyPage.jsx').then((m) => (
 
 // Code-split entire Admin portal (including AdminLayout + admin.css)
 const AdminLayout = lazy(() => import('./components/layout/AdminLayout.jsx').then((m) => ({ default: m.AdminLayout })));
-const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage.jsx'));
 const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage.jsx'));
 const AdminProductsPage = lazy(() => import('./pages/admin/AdminProductsPage.jsx'));
 const AdminCategoriesPage = lazy(() => import('./pages/admin/AdminCategoriesPage.jsx'));
@@ -101,11 +100,8 @@ export function AppRoutes() {
                         <Route path={CONFIG.ROUTES.CHANGE_PASSWORD} element={<SetPasswordPage />} />
                         <Route path="/setpassword.html" element={<SetPasswordPage />} />
 
-                        {/* Admin Portal (Lazy-loaded) */}
-                        <Route path={CONFIG.ROUTES.ADMIN_LOGIN} element={<AdminLoginPage />} />
-                        <Route path="/dang-nhap-admin.html" element={<Navigate to={CONFIG.ROUTES.ADMIN_LOGIN} replace />} />
-
-                        <Route path="/admin" element={<AdminLayout />}>
+                        {/* Stealth Role-Gated Admin Portal (no public /admin login URL or redirects) */}
+                        <Route path={CONFIG.ADMIN_BASE_PATH} element={<AdminLayout />}>
                             <Route index element={<AdminDashboardPage />} />
                             <Route path="san-pham" element={<AdminProductsPage />} />
                             <Route path="danh-muc" element={<AdminCategoriesPage />} />
@@ -117,18 +113,6 @@ export function AppRoutes() {
                             <Route path="bao-hanh" element={<AdminWarrantyPage />} />
                             <Route path="tai-khoan" element={<AdminAccountsPage />} />
                         </Route>
-
-                        {/* Legacy Admin .html redirects */}
-                        <Route path="/trangchu-admin.html" element={<Navigate to={CONFIG.ROUTES.ADMIN_DASHBOARD} replace />} />
-                        <Route path="/admin-product.html" element={<Navigate to={CONFIG.ROUTES.ADMIN_PRODUCTS} replace />} />
-                        <Route path="/admin-category.html" element={<Navigate to={CONFIG.ROUTES.ADMIN_CATEGORIES} replace />} />
-                        <Route path="/admin-brand.html" element={<Navigate to={CONFIG.ROUTES.ADMIN_BRANDS} replace />} />
-                        <Route path="/admin-inventory.html" element={<Navigate to={CONFIG.ROUTES.ADMIN_INVENTORY} replace />} />
-                        <Route path="/admin-orders.html" element={<Navigate to={CONFIG.ROUTES.ADMIN_ORDERS} replace />} />
-                        <Route path="/admin-payment.html" element={<Navigate to={CONFIG.ROUTES.ADMIN_PAYMENTS} replace />} />
-                        <Route path="/admin-repairs.html" element={<Navigate to={CONFIG.ROUTES.ADMIN_REPAIRS} replace />} />
-                        <Route path="/admin-warranty.html" element={<Navigate to={CONFIG.ROUTES.ADMIN_WARRANTY} replace />} />
-                        <Route path="/admin-account.html" element={<Navigate to={CONFIG.ROUTES.ADMIN_ACCOUNTS} replace />} />
 
                         {/* Catch-all */}
                         <Route path="*" element={<Navigate to="/" replace />} />

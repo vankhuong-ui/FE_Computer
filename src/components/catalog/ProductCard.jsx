@@ -10,6 +10,7 @@ import {
     resolveMediaUrl,
     resolveProductInStock
 } from '../../lib/utils.js';
+import { useTilt3D } from '../../hooks/useTilt3D.js';
 
 const FALLBACK_IMG = 'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=500&q=80';
 
@@ -35,9 +36,15 @@ export function ProductCard({
         ? ` (${String(product.specs).replace(/\s*\|\s*/g, ' / ')})`
         : '';
     const displayTitle = `${name}${specSuffix}`;
+    const { ref: tiltRef, tiltProps } = useTilt3D({ maxTilt: 4.5 });
 
     return (
-        <article className="onlap-product-card">
+        <article
+            ref={tiltRef}
+            {...tiltProps}
+            className="onlap-product-card has-3d-tilt"
+            style={{ '--stagger-idx': Math.min(index, 11) }}
+        >
             <div className="onlap-card-media">
                 <Link to={detailHref} className="onlap-card-img-wrap" aria-label={`Xem chi tiết ${name}`}>
                     <img
@@ -46,6 +53,7 @@ export function ProductCard({
                         loading={index < 5 ? 'eager' : 'lazy'}
                         decoding="async"
                     />
+                    <span className="card-3d-glare" aria-hidden="true" />
                 </Link>
                 <button
                     type="button"

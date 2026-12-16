@@ -101,7 +101,8 @@ describe('HK COMPUTER Core Modules', () => {
         expect(formatRelativeTime('2026-11-29T15:59:40Z', baseNow)).toBe('Vừa xong');
         expect(formatRelativeTime('2026-11-29T15:45:00Z', baseNow)).toBe('15 phút trước');
         expect(resolveNotificationTarget('order.html')).toBe('/don-hang');
-        expect(resolveNotificationTarget('admin-orders.html')).toBe('/admin/don-hang');
+        expect(resolveNotificationTarget('admin-orders.html')).toBe(CONFIG.ROUTES.ADMIN_ORDERS);
+        expect(resolveNotificationTarget('/admin/don-hang')).toBe(CONFIG.ROUTES.ADMIN_ORDERS);
     });
 
     it('loads 63 Vietnam provinces and parses/matches GPS hints', async () => {

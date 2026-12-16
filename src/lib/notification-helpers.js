@@ -35,7 +35,11 @@ export function resolveNotificationTarget(rawUrl) {
         'admin-repairs.html': CONFIG.ROUTES.ADMIN_REPAIRS,
         'admin-product.html': CONFIG.ROUTES.ADMIN_PRODUCTS
     };
-    return map[clean] || clean;
+    if (map[clean]) return map[clean];
+    if (clean === '/admin' || clean.startsWith('/admin/')) {
+        return `${CONFIG.ADMIN_BASE_PATH}${clean.slice('/admin'.length)}`;
+    }
+    return clean;
 }
 
 export function getNotificationTypeMeta(type) {

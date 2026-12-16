@@ -15,16 +15,17 @@
 
     --price-red: #D70018;
 
-    /* Clean Light Canvas & Surfaces */
-    --canvas: #F6F8FA;
+    /* Clean Light Canvas & Soothing Pearl Surfaces */
+    --canvas: #F2F5F9;
     --surface: #FFFFFF;
-    --surface-glass: rgba(255, 255, 255, 0.92);
-    --surface-subtle: #F8FAFC;
-    --surface-hover: #F1F5F9;
+    --surface-glass: rgba(255, 255, 255, 0.88);
+    --surface-subtle: #F7F9FC;
+    --surface-hover: #EEF3F8;
+    --surface-stage: linear-gradient(180deg, #F9FBFD 0%, #F0F4FA 100%);
 
     /* Structural Borders */
-    --border: #E5E7EB;
-    --border-subtle: #F1F5F9;
+    --border: #E2E8F0;
+    --border-subtle: #EDF2F7;
     --border-hover: #CBD5E1;
 
     /* Typographic Colors (WCAG AA+) */
@@ -73,12 +74,13 @@
 
     /* Subtle Retail Shadows */
     --shadow-none: none;
-    --shadow-subtle: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
-    --shadow-hover: 0 8px 22px -4px rgba(15, 23, 42, 0.09), 0 3px 8px -3px rgba(15, 23, 42, 0.04);
+    --shadow-subtle: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 12px -2px rgba(15, 23, 42, 0.04);
+    --shadow-hover: 0 16px 32px -10px rgba(15, 23, 42, 0.13), 0 4px 12px -3px rgba(0, 114, 188, 0.08);
     --shadow-modal: 0 22px 44px -10px rgba(15, 23, 42, 0.20);
 
     /* Transitions */
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
     --transition-fast: 150ms var(--ease-out);
     --transition-normal: 240ms var(--ease-out);
 
