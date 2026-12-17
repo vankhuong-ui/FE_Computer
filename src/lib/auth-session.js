@@ -112,8 +112,21 @@ export function consumeOAuthCallbackFromUrl(win = (typeof window !== 'undefined'
 
 export async function loginWithPassword(gmail, password, portal = '') {
     const response = await api.post(CONFIG.ENDPOINTS.AUTH.LOGIN, { gmail, password, portal });
-    if (response && typeof sessionStorage !== 'undefined') {
-        sessionStorage.setItem('accountInfo', JSON.stringify(response));
+    let directAccessToken = null;
+    let accountInfo = response;
+    if (response && typeof response === 'object' && 'accessToken' in response) {
+        const { accessToken: tokenFromLogin, ...rest } = response;
+        directAccessToken = tokenFromLogin || null;
+        accountInfo = rest;
+    }
+
+    if (accountInfo && typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem('accountInfo', JSON.stringify(accountInfo));
+    }
+
+    if (directAccessToken) {
+        setAccessToken(directAccessToken);
+        return accountInfo;
     }
 
     try {
@@ -130,7 +143,7 @@ export async function loginWithPassword(gmail, password, portal = '') {
         }
     } catch (_) {}
 
-    return response;
+    return accountInfo;
 }
 
 export async function logoutSession() {
