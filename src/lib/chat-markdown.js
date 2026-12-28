@@ -16,7 +16,7 @@ export function formatChatMarkdown(text) {
         const isAllowed =
             isProduct ||
             /^(\/|\/(gio-hang|thanh-toan|don-hang|bao-hanh)|checkout\.html|cart\.html|warranty\.html|order\.html|index\.html(#repair-center)?|\/#repair-center)$/i.test(cleanHref) ||
-            /^https:\/\/vankhuongdev\.id\.vn\/[a-z0-9\-._~:/?#=&]*$/i.test(cleanHref);
+            /^https:\/\/hk-computer\.vercel\.app\/[a-z0-9\-._~:/?#=&]*$/i.test(cleanHref);
         if (!isAllowed) {
             return label;
         }

@@ -5,7 +5,7 @@
 import { formatVnd } from './utils.js';
 
 export function buildShareableProductUrl(product, locObj = (typeof window !== 'undefined' ? window.location : null)) {
-    const origin = locObj?.origin || 'https://vankhuongdev.id.vn';
+    const origin = locObj?.origin || 'https://hk-computer.vercel.app';
     const slug = product?.slug ? String(product.slug).trim() : '';
     const id = product?.id;
 

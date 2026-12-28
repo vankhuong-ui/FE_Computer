@@ -83,9 +83,9 @@ describe('HK COMPUTER Core Modules', () => {
 
         const prod = { id: 7, slug: 'laptop-dell-latitude-7490', nameProduct: 'Dell Latitude 7490', price: 8990000 };
         expect(buildProductPath(prod)).toBe('/san-pham/laptop-dell-latitude-7490');
-        expect(buildShareableProductUrl(prod, { origin: 'https://vankhuongdev.id.vn' }))
-            .toBe('https://vankhuongdev.id.vn/san-pham/laptop-dell-latitude-7490');
-        const links = buildSocialShareLinks('https://vankhuongdev.id.vn/san-pham/laptop-dell-latitude-7490', prod.nameProduct, prod.price);
+        expect(buildShareableProductUrl(prod, { origin: 'https://hk-computer.vercel.app' }))
+            .toBe('https://hk-computer.vercel.app/san-pham/laptop-dell-latitude-7490');
+        const links = buildSocialShareLinks('https://hk-computer.vercel.app/san-pham/laptop-dell-latitude-7490', prod.nameProduct, prod.price);
         expect(links.facebook).toContain('facebook.com/sharer');
     });
 
